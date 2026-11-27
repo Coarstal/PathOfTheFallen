@@ -912,21 +912,29 @@ namespace CoarstalsEnemyOverhaul
             }
 
             // 3) Handful of Coins (scales with biome tier -> helps fund Hildir's 1000g Rebirth Scroll in RP Classes!)
+            Heightmap.Biome champBiome = Heightmap.Biome.BlackForest;
+            ZNetView champNv = champion.GetComponent<ZNetView>();
+            if (champNv != null && champNv.IsValid() && champNv.GetZDO() != null)
+            {
+                champBiome = (Heightmap.Biome)champNv.GetZDO().GetInt(ZdoChampBiome, (int)Heightmap.Biome.BlackForest);
+            }
+            else if (WorldGenerator.instance != null)
+            {
+                champBiome = WorldGenerator.instance.GetBiome(champion.transform.position);
+            }
+
             GameObject coinsPrefab = ZNetScene.instance.GetPrefab("Coins");
             if (coinsPrefab != null)
             {
-                Heightmap.Biome b = Heightmap.Biome.BlackForest;
-                ZNetView nv = champion.GetComponent<ZNetView>();
-                if (nv != null && nv.IsValid() && nv.GetZDO() != null)
-                {
-                    b = (Heightmap.Biome)nv.GetZDO().GetInt(ZdoChampBiome, (int)Heightmap.Biome.BlackForest);
-                }
-                float biomeCoinScale = GetBiomeTierCoinMultiplier(b);
+                float biomeCoinScale = GetBiomeTierCoinMultiplier(champBiome);
                 int minC = Mathf.Max(1, Mathf.RoundToInt(EnemyOverhaulConfig.ChampionMinCoins.Value * biomeCoinScale));
                 int maxC = Mathf.Max(minC, Mathf.RoundToInt(EnemyOverhaulConfig.ChampionMaxCoins.Value * biomeCoinScale));
                 int coinAmount = UnityEngine.Random.Range(minC, maxC + 1);
                 DropItemStack(coinsPrefab, coinAmount, dropCenter);
             }
+
+            // 4) 10% chance to drop a regional Blessed Idol (Battle or Protection) matching the Champion's biome!
+            WeaponAttributesMod.SacredIdolsSystem.TryDropChampionBlessedIdol(champion, champBiome, dropCenter);
         }
 
         private static GameObject FindTrophyPrefabForCreature(Character ch, string speciesPrefab)

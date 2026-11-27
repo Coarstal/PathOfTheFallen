@@ -100,7 +100,53 @@ namespace WeaponAttributesMod
                 { "wa_msg_missing_empty_crystal", "Empty Soul Crystal not found in inventory!" },
                 { "wa_msg_soul_extracted_ok", "Extracted {0}!\n«{1}» broke (repair at Forge/Workbench)." },
                 { "wa_msg_cauldron_won_boss", "Boss Soul recovered! Received: 1x {0} and {1}x {2}!" },
-                { "wa_msg_cauldron_mob_only", "Crystal dissolved! Received: {0}x {1} (Boss Soul dissipated)." }
+                { "wa_msg_cauldron_mob_only", "Crystal dissolved! Received: {0}x {1} (Boss Soul dissipated)." },
+
+                // Blessed Idols (16) & Idols of Destruction (16)
+                { "wa_idol_blessed_t0_weapon", "Blessed Wooden Battle Idol" },
+                { "wa_idol_blessed_t1_weapon", "Blessed Bronze Battle Idol" },
+                { "wa_idol_blessed_t2_weapon", "Blessed Iron Battle Idol" },
+                { "wa_idol_blessed_t3_weapon", "Blessed Silver Battle Idol" },
+                { "wa_idol_blessed_t4_weapon", "Blessed Black Metal Battle Idol" },
+                { "wa_idol_blessed_t5_weapon", "Blessed Black Marble Battle Idol" },
+                { "wa_idol_blessed_t6_weapon", "Blessed Flametal Battle Idol" },
+                { "wa_idol_blessed_t7_weapon", "Blessed Bloodgold Battle Idol" },
+
+                { "wa_idol_blessed_t0_armor", "Blessed Wooden Protection Idol" },
+                { "wa_idol_blessed_t1_armor", "Blessed Bronze Protection Idol" },
+                { "wa_idol_blessed_t2_armor", "Blessed Iron Protection Idol" },
+                { "wa_idol_blessed_t3_armor", "Blessed Silver Protection Idol" },
+                { "wa_idol_blessed_t4_armor", "Blessed Black Metal Protection Idol" },
+                { "wa_idol_blessed_t5_armor", "Blessed Black Marble Protection Idol" },
+                { "wa_idol_blessed_t6_armor", "Blessed Flametal Protection Idol" },
+                { "wa_idol_blessed_t7_armor", "Blessed Bloodgold Protection Idol" },
+
+                { "wa_idol_destr_t0_weapon", "Wooden Battle Idol of Destruction" },
+                { "wa_idol_destr_t1_weapon", "Bronze Battle Idol of Destruction" },
+                { "wa_idol_destr_t2_weapon", "Iron Battle Idol of Destruction" },
+                { "wa_idol_destr_t3_weapon", "Silver Battle Idol of Destruction" },
+                { "wa_idol_destr_t4_weapon", "Black Metal Battle Idol of Destruction" },
+                { "wa_idol_destr_t5_weapon", "Black Marble Battle Idol of Destruction" },
+                { "wa_idol_destr_t6_weapon", "Flametal Battle Idol of Destruction" },
+                { "wa_idol_destr_t7_weapon", "Bloodgold Battle Idol of Destruction" },
+
+                { "wa_idol_destr_t0_armor", "Wooden Protection Idol of Destruction" },
+                { "wa_idol_destr_t1_armor", "Bronze Protection Idol of Destruction" },
+                { "wa_idol_destr_t2_armor", "Iron Protection Idol of Destruction" },
+                { "wa_idol_destr_t3_armor", "Silver Protection Idol of Destruction" },
+                { "wa_idol_destr_t4_armor", "Black Metal Protection Idol of Destruction" },
+                { "wa_idol_destr_t5_armor", "Black Marble Protection Idol of Destruction" },
+                { "wa_idol_destr_t6_armor", "Flametal Protection Idol of Destruction" },
+                { "wa_idol_destr_t7_armor", "Bloodgold Protection Idol of Destruction" },
+
+                { "wa_idol_blessed_desc", "A sacred idol haloed in golden light (drops from regional Hunt Champions).\nAt the <color=#FFD700>Forge of Potential</color>, a failed upgrade <color=#FFE066>never destroys your item</color> — instead resetting its upgrade level to 1." },
+                { "wa_idol_destr_desc", "A volatile crimson idol dropped by Forsaken Bosses.\nAt the <color=#FFD700>Forge of Potential</color>, a failed upgrade <color=#FF6666>breaks nothing and loses no levels</color> — the idol absorbs the entire failure." },
+                { "wa_upgrader_tag_blessed", "Blessed" },
+                { "wa_upgrader_tag_destr", "Destruction" },
+                { "wa_upgrader_note_blessed", "• Blessed Idol: on failure, item is NOT destroyed (quality resets to Lv. 1)." },
+                { "wa_upgrader_note_destr", "• Idol of Destruction: safe attempt — on failure, item and current level are preserved." },
+                { "wa_msg_blessed_idol_reset", "Upgrade failed! Blessed Idol saved «{0}» from breaking (reset to Lv. 1)." },
+                { "wa_msg_destr_idol_saved", "Attempt failed! Idol of Destruction absorbed the backlash — «{0}» (Lv. {1}) is unharmed." }
             });
 
             string rus = "Russian";
@@ -180,7 +226,53 @@ namespace WeaponAttributesMod
                 { "wa_msg_missing_empty_crystal", "Пустой кристалл душ не найден в инвентаре!" },
                 { "wa_msg_soul_extracted_ok", "Получена {0}!\nОружие «{1}» сломано (почините на кузнице)." },
                 { "wa_msg_cauldron_won_boss", "Душа босса вернулась! Получено: {0} и {1}x {2}!" },
-                { "wa_msg_cauldron_mob_only", "Кристалл разбит! Получено: {0}x {1} (душа босса рассеялась)." }
+                { "wa_msg_cauldron_mob_only", "Кристалл разбит! Получено: {0}x {1} (душа босса рассеялась)." },
+
+                // Благословенные идолы (16) и Идолы Разрушения (16)
+                { "wa_idol_blessed_t0_weapon", "Благословенный деревянный боевой идол" },
+                { "wa_idol_blessed_t1_weapon", "Благословенный бронзовый боевой идол" },
+                { "wa_idol_blessed_t2_weapon", "Благословенный железный боевой идол" },
+                { "wa_idol_blessed_t3_weapon", "Благословенный серебряный боевой идол" },
+                { "wa_idol_blessed_t4_weapon", "Благословенный чернометаллический боевой идол" },
+                { "wa_idol_blessed_t5_weapon", "Благословенный черномраморный боевой идол" },
+                { "wa_idol_blessed_t6_weapon", "Благословенный огнеметаллический боевой идол" },
+                { "wa_idol_blessed_t7_weapon", "Благословенный кроваво-золотой боевой идол" },
+
+                { "wa_idol_blessed_t0_armor", "Благословенный деревянный защитный идол" },
+                { "wa_idol_blessed_t1_armor", "Благословенный бронзовый защитный идол" },
+                { "wa_idol_blessed_t2_armor", "Благословенный железный защитный идол" },
+                { "wa_idol_blessed_t3_armor", "Благословенный серебряный защитный идол" },
+                { "wa_idol_blessed_t4_armor", "Благословенный чернометаллический защитный идол" },
+                { "wa_idol_blessed_t5_armor", "Благословенный черномраморный защитный идол" },
+                { "wa_idol_blessed_t6_armor", "Благословенный огнеметаллический защитный идол" },
+                { "wa_idol_blessed_t7_armor", "Благословенный кроваво-золотой защитный идол" },
+
+                { "wa_idol_destr_t0_weapon", "Деревянный боевой идол Разрушения" },
+                { "wa_idol_destr_t1_weapon", "Бронзовый боевой идол Разрушения" },
+                { "wa_idol_destr_t2_weapon", "Железный боевой идол Разрушения" },
+                { "wa_idol_destr_t3_weapon", "Серебряный боевой идол Разрушения" },
+                { "wa_idol_destr_t4_weapon", "Чернометаллический боевой идол Разрушения" },
+                { "wa_idol_destr_t5_weapon", "Черномраморный боевой идол Разрушения" },
+                { "wa_idol_destr_t6_weapon", "Огнеметаллический боевой идол Разрушения" },
+                { "wa_idol_destr_t7_weapon", "Кроваво-золотой боевой идол Разрушения" },
+
+                { "wa_idol_destr_t0_armor", "Деревянный защитный идол Разрушения" },
+                { "wa_idol_destr_t1_armor", "Бронзовый защитный идол Разрушения" },
+                { "wa_idol_destr_t2_armor", "Железный защитный идол Разрушения" },
+                { "wa_idol_destr_t3_armor", "Серебряный защитный идол Разрушения" },
+                { "wa_idol_destr_t4_armor", "Чернометаллический защитный идол Разрушения" },
+                { "wa_idol_destr_t5_armor", "Черномраморный защитный идол Разрушения" },
+                { "wa_idol_destr_t6_armor", "Огнеметаллический защитный идол Разрушения" },
+                { "wa_idol_destr_t7_armor", "Кроваво-золотой защитный идол Разрушения" },
+
+                { "wa_idol_blessed_desc", "Священный идол в золотистом сиянии (с шансом 10% выпадает с Чемпионов региона).\nВ <color=#FFD700>Кузнице возможностей</color> при неудаче <color=#FFE066>НЕ уничтожает предмет</color>, а лишь сбрасывает уровень его улучшения до 1." },
+                { "wa_idol_destr_desc", "Обугленный багровой мощью идол (выпадает с боссов биомов).\nВ <color=#FFD700>Кузнице возможностей</color> при неудаче <color=#FF6666>не ломает предмет и не снижает его уровень</color> — попытка просто сгорает без потерь." },
+                { "wa_upgrader_tag_blessed", "Благословенный" },
+                { "wa_upgrader_tag_destr", "Разрушение" },
+                { "wa_upgrader_note_blessed", "• Благословенный идол: при неудаче предмет НЕ ломается, а сбрасывается до Ур. 1." },
+                { "wa_upgrader_note_destr", "• Идол Разрушения: безопасная попытка — при неудаче предмет и его уровень сохраняются." },
+                { "wa_msg_blessed_idol_reset", "Неудача! Благословенный идол спас «{0}» от поломки (уровень сброшен до 1)." },
+                { "wa_msg_destr_idol_saved", "Попытка не удалась! Идол Разрушения поглотил отдачу — «{0}» (Ур. {1}) не пострадал." }
             });
 
             s_registered = true;

@@ -4,6 +4,30 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.0.8] — 2026-11-27
+
+### English
+- **16 Blessed Idols (`BlessedUpgrader0Weapon..7Weapon` & `BlessedUpgrader0Armor..7Armor`):**
+  - Drop with a **`10%` chance** (`ChampionBlessedIdolDropChance = 10%`) from slain **Hunt Champions**, matching the Champion's biome tier (`0` Wooden / Meadows up to `7` Bloodgold / Deep North; `50/50` Battle or Protection).
+  - Preserves 100% of the original vanilla Idol sprite and 3D mesh while adding a **golden-yellow sacred outline** and soft golden ground glow.
+  - **Forge of Potential Protection:** Appears as a dedicated `<Item> [Blessed]` row in the Forge of Potential's *Upgrade* tab when carried. Uses exact vanilla upgrade RNG, and on failure **never destroys your weapon or armor** — instead resetting its upgrade quality to **Level `1`** while preserving all Boss Soul enchantments.
+- **16 Idols of Destruction (`DestructionUpgrader0Weapon..7Weapon` & `DestructionUpgrader0Armor..7Armor`):**
+  - Drop with a **`25%` chance** (`BossDestructionIdolDropChance = 25%`) from slain **Main Biome Bosses** (*Eikthyr*, *The Elder*, *Bonemass*, *Moder*, *Yagluth*, *The Queen*, *Fader*, and the *Deep North Boss*; `50/50` Battle or Protection).
+  - Preserves 100% of the original vanilla Idol sprite and 3D mesh while adding a **jagged crimson-red outline & destructive embers** around the silhouette.
+  - **Risk-Free Upgrade Attempt:** Appears as `<Item> [Destruction]` in the Forge of Potential's *Upgrade* tab when carried. On failure, **neither breaks the item nor lowers its current upgrade level** — only the Idol of Destruction is consumed.
+
+### Русский
+- **16 Благословенных идолов (`BlessedUpgrader0Weapon..7Weapon` и `BlessedUpgrader0Armor..7Armor`):**
+  - Выпадают с **`10%` шансом** (`ChampionBlessedIdolDropChance = 10%`) с убитых **Чемпионов Охоты** строго по региону Чемпиона (`0` Деревянный / Луга .. `7` Кроваво-золотой / Дальний Север; `50/50` боевой или защитный).
+  - Полностью сохраняют оригинальный визуал ванильного идола, добавляя снаружи **желтоватую благословенную обводку** и золотистое свечение на земле.
+  - **Защита от поломки в Кузнице возможностей:** при наличии идола в инвентаре во вкладке *«Улучшить»* появляется отдельная строка `<Предмет> [Благословенный]`. При любой неудаче предмет **НЕ уничтожается**, а лишь сбрасывает уровень улучшения до **`1`** (все чары душ боссов полностью сохраняются).
+- **16 Идолов Разрушения (`DestructionUpgrader0Weapon..7Weapon` и `DestructionUpgrader0Armor..7Armor`):**
+  - Выпадают с **`25%` шансом** (`BossDestructionIdolDropChance = 25%`) с **главных боссов биомов** (*Эйктюр, Древний, Масса Костей, Матерь, Яглут, Королева, Прородитель и босс Дальнего Севера*; `50/50` боевой или защитный).
+  - Сохраняют оригинальный спрайт ванильного идола, окружённый снаружи **красной рваной обводкой и разрушительными искрами**.
+  - **Безопасная попытка заточки:** во вкладке *«Улучшить»* Кузницы возможностей отображается строка `<Предмет> [Разрушение]`. При неудаче **не ломается ни пушка/броня, ни её текущий уровень** — просто сгорает попытка.
+
+---
+
 ## [1.0.7] — 2026-11-26
 
 ### English

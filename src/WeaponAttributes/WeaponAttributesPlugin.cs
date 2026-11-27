@@ -286,6 +286,7 @@ namespace WeaponAttributesMod
                 new ConfigDescription("[Legacy] Replaced by DualAttributeFactorPerElementV2 in v1.0.6+.", null, adminAttr));
 
             SoulExtractionSystem.BindConfigs(config);
+            SacredIdolsSystem.BindConfigs(config);
         }
 
         public static void Init(ManualLogSource logger)
@@ -295,6 +296,7 @@ namespace WeaponAttributesMod
             LoadEmbeddedIcons();
             PrefabManager.OnPrefabsRegistered += CustomEnchantingTable.RegisterCustomTable;
             SoulExtractionSystem.Init();
+            SacredIdolsSystem.Init();
             s_initialized = true;
             if (logger != null)
             {
@@ -306,6 +308,7 @@ namespace WeaponAttributesMod
         {
             PrefabManager.OnPrefabsRegistered -= CustomEnchantingTable.RegisterCustomTable;
             SoulExtractionSystem.Shutdown();
+            SacredIdolsSystem.Shutdown();
             s_initialized = false;
         }
 
@@ -3080,6 +3083,12 @@ namespace WeaponAttributesMod
                 __instance.m_tabUpgrade.gameObject.SetActive(true);
             }
 
+            if (currentStation.m_upgrader)
+            {
+                SacredIdolsSystem.PopulateForgeOfPotentialIdolRows(__instance, player, currentStation);
+                return;
+            }
+
             string sName = currentStation.name != null ? currentStation.name.ToLower() : "";
             string rawStationToken = currentStation.m_name ?? "";
             string locName = !string.IsNullOrEmpty(rawStationToken) ? Localization.instance.Localize(rawStationToken).ToLower() : "";
@@ -3251,6 +3260,12 @@ namespace WeaponAttributesMod
                 PropertyInfo itemDataPropCauldron = rdpObj.GetType().GetProperty("ItemData");
                 ItemDrop.ItemData crystalItem = itemDataPropCauldron != null ? (ItemDrop.ItemData)itemDataPropCauldron.GetValue(rdpObj, null) : null;
                 SoulCauldronGuiHelper.RenderCauldronSelectedRecipe(__instance, player, recipe, crystalItem);
+                return;
+            }
+
+            if (recipe != null && SacredIdolsSystem.IsCustomIdolRecipe(recipe))
+            {
+                SacredIdolsSystem.AppendSelectedRecipeDescription(__instance, recipe);
                 return;
             }
 
@@ -3503,7 +3518,7 @@ namespace WeaponAttributesMod
     {
         public static void Postfix(ItemDrop.ItemData __result)
         {
-            if (__result != null && !string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingEnchant))
+            if (__result != null && !string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingEnchant) && WeaponAttributesPlugin.IsWeapon(__result))
             {
                 if (__result.m_customData == null)
                 {
@@ -3570,6 +3585,51 @@ namespace WeaponAttributesMod
                 if (__instance.CraftingVibration != null)
                 {
                     UnityEngine.Object.Instantiate<GameObject>(__instance.CraftingVibration);
+                }
+                return false;
+            }
+
+            if (SacredIdolsSystem.IsCustomIdolRecipe(recipe))
+            {
+                PropertyInfo idolTargetProp = rdpObj.GetType().GetProperty("ItemData");
+                ItemDrop.ItemData targetUpgradeItem = idolTargetProp != null ? (ItemDrop.ItemData)idolTargetProp.GetValue(rdpObj, null) : null;
+                Player localP = Player.m_localPlayer;
+                if (localP == null) return false;
+
+                if (targetUpgradeItem == null || !localP.GetInventory().ContainsItem(targetUpgradeItem))
+                {
+                    localP.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$msg_missingrequirement"));
+                    return false;
+                }
+
+                int nextQual = targetUpgradeItem.m_quality + 1;
+                bool freeCheat = localP.NoCostCheat() || (ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey(GlobalKeys.NoCraftCost));
+                if (!freeCheat && !localP.HaveRequirements(recipe, false, nextQual, 1))
+                {
+                    localP.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$msg_missingrequirement"));
+                    return false;
+                }
+
+                if (m_craftRecipeField != null) m_craftRecipeField.SetValue(__instance, recipe);
+                if (m_craftUpgradeItemField != null) m_craftUpgradeItemField.SetValue(__instance, targetUpgradeItem);
+                if (m_craftVariantField != null) m_craftVariantField.SetValue(__instance, targetUpgradeItem.m_variant);
+                if (m_multiCraftingField != null) m_multiCraftingField.SetValue(__instance, false);
+                if (m_touchMultiCraftingField != null) m_touchMultiCraftingField.SetValue(__instance, false);
+                if (m_craftTimerField != null) m_craftTimerField.SetValue(__instance, 0f);
+
+                if (__instance.CraftingVibration != null)
+                {
+                    UnityEngine.Object.Instantiate<GameObject>(__instance.CraftingVibration);
+                }
+
+                CraftingStation upgStation = localP.GetCurrentCraftingStation();
+                if (upgStation != null && upgStation.m_craftItemEffects != null)
+                {
+                    upgStation.m_craftItemEffects.Create(localP.transform.position, Quaternion.identity, null, 1f, -1);
+                }
+                else if (__instance.m_craftItemEffects != null)
+                {
+                    __instance.m_craftItemEffects.Create(localP.transform.position, Quaternion.identity, null, 1f, -1);
                 }
                 return false;
             }
@@ -3673,6 +3733,15 @@ namespace WeaponAttributesMod
                     m_updateCraftingPanelMethod.Invoke(__instance, new object[] { false });
                 }
                 return false;
+            }
+
+            if (currentRecipe != null && SacredIdolsSystem.IsCustomIdolRecipe(currentRecipe))
+            {
+                ItemDrop.ItemData targetUpgradeItem = m_craftUpgradeItemField != null ? (ItemDrop.ItemData)m_craftUpgradeItemField.GetValue(__instance) : null;
+                if (SacredIdolsSystem.ExecuteCustomIdolCrafting(__instance, player, currentRecipe, targetUpgradeItem, m_updateCraftingPanelMethod))
+                {
+                    return false;
+                }
             }
 
             if (currentRecipe != null && Patch_InventoryGui_UpdateRecipeList.IsOurRecipe(currentRecipe))

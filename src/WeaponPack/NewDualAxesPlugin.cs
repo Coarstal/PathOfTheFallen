@@ -2809,10 +2809,11 @@ namespace NewDualAxesMod
                 return true;
             }
 
-            // Never block Enchanting Table or Soul Cauldron custom recipes!
+            // Never block Enchanting Table, Soul Cauldron, or Forge of Potential custom idol recipes!
             if (recipe.name != null &&
                 (recipe.name.StartsWith("Recipe_Enchant_", StringComparison.Ordinal) ||
-                 recipe.name.StartsWith("Recipe_SoulCauldron_", StringComparison.Ordinal)))
+                 recipe.name.StartsWith("Recipe_SoulCauldron_", StringComparison.Ordinal) ||
+                 recipe.name.StartsWith("Recipe_PotF_Idol", StringComparison.Ordinal)))
             {
                 return true;
             }
