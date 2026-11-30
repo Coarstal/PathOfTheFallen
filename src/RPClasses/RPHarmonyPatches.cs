@@ -25,10 +25,10 @@ namespace CoarstalsRPClasses
                 RPClassType cls = RPPlayerClassManager.GetPlayerClass(__instance);
                 if (cls == RPClassType.None) return;
 
-                // Beggar "Iron Stomach": +15% more Health, Stamina, and Eitr gained from eaten foods!
-                if (cls == RPClassType.Beggar)
+                // Beggar "Iron Stomach" (+15% base -> +30% Feast -> +45% Chosen Health, Stamina, and Eitr from eaten foods!)
+                if (cls == RPClassType.Beggar && RPClassEvolutionManager.IsRootPassiveUnlocked(__instance, RPClassType.Beggar))
                 {
-                    float foodBonus = RPClassConfig.BeggarFoodStatsBonus.Value;
+                    float foodBonus = RPBeggarEvolutionCombat.GetBeggarFoodBonusMultiplier(__instance);
                     if (foodBonus > 0f)
                     {
                         List<Player.Food> foods = __instance.GetFoods();
@@ -78,6 +78,7 @@ namespace CoarstalsRPClasses
             {
                 if (!__result || __instance == null || item == null || item.m_shared == null) return;
                 if (RPPlayerClassManager.GetPlayerClass(__instance) != RPClassType.Beggar) return;
+                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(__instance, RPClassType.Beggar)) return;
 
                 float durBonus = RPClassConfig.BeggarFoodDurationBonus.Value;
                 if (durBonus <= 0f) return;
@@ -112,6 +113,8 @@ namespace CoarstalsRPClasses
                 if (__instance != Player.m_localPlayer) return;
 
                 RPClassSelectionUI.UpdateTick();
+                RPClassTreeUI.UpdateTick();
+                RPWarriorEvolutionCombat.UpdateLocalPlayerTick(__instance, Time.deltaTime);
 
                 if (__instance.IsDead() || __instance.IsTeleporting() || __instance.InIntro() || __instance.InCutscene())
                 {
@@ -141,6 +144,7 @@ namespace CoarstalsRPClasses
                     {
                         s_syncTimer = 0f;
                         RPPlayerClassManager.SyncClassToZDO(__instance, cls);
+                        RPClassEvolutionManager.SyncEvolutionToZDO(__instance);
                         RPPlayerClassManager.EnsureStatusEffects(__instance, cls);
                     }
                 }
@@ -158,19 +162,20 @@ namespace CoarstalsRPClasses
                 if (cls != RPClassType.None)
                 {
                     RPPlayerClassManager.SyncClassToZDO(__instance, cls);
+                    RPClassEvolutionManager.SyncEvolutionToZDO(__instance);
                     RPPlayerClassManager.EnsureStatusEffects(__instance, cls);
                     RPPlayerClassManager.RefreshMaxVitals(__instance, refill: true);
                 }
             }
         }
 
-        // Block player movement/attacks while the Class Selection UI is open
+        // Block player movement/attacks while the Class Selection UI or Class Tree UI is open
         [HarmonyPatch(typeof(Player), "TakeInput")]
         public static class Patch_Player_TakeInput
         {
             public static bool Prefix(ref bool __result)
             {
-                if (RPClassSelectionUI.IsOpen)
+                if (RPClassSelectionUI.IsOpen || RPClassTreeUI.IsOpen)
                 {
                     __result = false;
                     return false;
@@ -201,72 +206,255 @@ namespace CoarstalsRPClasses
                     }
                 }
 
+                // Warrior & Knight Evolution Defensive Effects on Target Player:
+                if (__instance.IsPlayer())
+                {
+                    Player defPlayer = __instance as Player;
+                    if (RPWarriorEvolutionCombat.HasImmortalRageActive(__instance) ||
+                        RPKnightEvolutionCombat.HasUltimateDefenseActive(__instance) ||
+                        (defPlayer != null &&
+                         RPClassEvolutionManager.HasKnightNode(defPlayer, RPClassEvolutionManager.NodeUltA) &&
+                         SE_RPClass.IsRaisingShield(defPlayer)))
+                    {
+                        hit.m_pushForce = 0f;
+                    }
+                    if (RPWarriorEvolutionCombat.HasTitanShellActive(__instance))
+                    {
+                        SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 0.75f);
+                    }
+                    // Knight Branch A2 ("Shoulder to Shoulder"): -15% incoming Elemental damage while raising shield!
+                    if (defPlayer != null &&
+                        RPClassEvolutionManager.HasKnightNode(defPlayer, RPClassEvolutionManager.NodeA2) &&
+                        SE_RPClass.IsRaisingShield(defPlayer))
+                    {
+                        hit.m_damage.m_fire *= 0.85f;
+                        hit.m_damage.m_frost *= 0.85f;
+                        hit.m_damage.m_lightning *= 0.85f;
+                        hit.m_damage.m_poison *= 0.85f;
+                        hit.m_damage.m_spirit *= 0.85f;
+                    }
+                }
+                else
+                {
+                    // Call of Valhalla / Legacy Sunder
+                    if (RPWarriorEvolutionCombat.IsTargetValhallaSundered(__instance))
+                    {
+                        hit.m_damage.m_damage *= 1.15f;
+                        hit.m_damage.m_blunt *= 1.15f;
+                        hit.m_damage.m_slash *= 1.15f;
+                        hit.m_damage.m_pierce *= 1.15f;
+                    }
+
+                    // Sorcerer Branch A3 ("Elemental Convergence"): +20% Elemental Damage taken!
+                    if (RPSorcererEvolutionCombat.IsTargetElementalBreached(__instance))
+                    {
+                        hit.m_damage.m_fire *= 1.20f;
+                        hit.m_damage.m_frost *= 1.20f;
+                        hit.m_damage.m_lightning *= 1.20f;
+                        hit.m_damage.m_poison *= 1.20f;
+                        hit.m_damage.m_spirit *= 1.20f;
+                    }
+
+                    // Sorcerer Branch B2 ("Blood Covenant Bonds"): Purification Staff wards friendly skeletons (-25% dmg taken)!
+                    SorcererSkeletonEmpowerComponent skelEmp = __instance.GetComponent<SorcererSkeletonEmpowerComponent>();
+                    if (skelEmp != null && skelEmp.HasCovenWard)
+                    {
+                        SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 0.75f);
+                    }
+                }
+
                 Character attackerChar = hit.GetAttacker();
+
+                // Thief Branch B1 ("Envenomed Blades"): Neurotoxin-coated enemies deal 15% less damage to players!
+                if (__instance.IsPlayer() && attackerChar != null && !attackerChar.IsPlayer() &&
+                    RPThiefEvolutionCombat.IsEnemyPoisonedByThief(attackerChar))
+                {
+                    SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 0.85f);
+                }
+
+                // Sorcerer Branch B2 ("Blood Covenant Bonds"): friendly summoned skeletons deal +30% damage!
+                Player localPl = Player.m_localPlayer;
+                if (localPl != null && attackerChar != null && !attackerChar.IsPlayer() &&
+                    RPClassEvolutionManager.HasSorcererNode(localPl, RPClassEvolutionManager.NodeB2) &&
+                    RPSorcererEvolutionCombat.IsFriendlySummonedSkeleton(attackerChar, localPl) &&
+                    Vector3.Distance(localPl.transform.position, attackerChar.transform.position) <= 35f)
+                {
+                    SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1.30f);
+                }
+
                 Player attackerPlayer = attackerChar as Player;
                 if (attackerPlayer != null && __instance != attackerPlayer)
                 {
                     RPClassType atkClass = RPPlayerClassManager.GetPlayerClass(attackerPlayer);
 
-                    // Knight: +30% damage against parried / staggered enemies!
+                    // Knight: +30% damage against parried / staggered enemies (+45% with Branch B1 "Blessed Riposte")!
                     if (atkClass == RPClassType.Knight && !__instance.IsPlayer() && __instance.IsStaggering())
                     {
                         float parryBonus = RPClassConfig.KnightParriedEnemyDamageBonus.Value;
+                        if (RPClassEvolutionManager.HasKnightNode(attackerPlayer, RPClassEvolutionManager.NodeB1))
+                        {
+                            parryBonus += 0.15f;
+                        }
                         if (parryBonus > 0f)
                         {
                             SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1f + parryBonus);
                         }
                     }
 
-                    // Warrior: +25% damage against enemies at full health!
-                    if (atkClass == RPClassType.Warrior && __instance.GetHealthPercentage() >= 0.999f)
+                    // Warrior Base & Evolution Branch B Combat Modifiers:
+                    if (atkClass == RPClassType.Warrior)
                     {
-                        float fullHpBonus = RPClassConfig.WarriorFullHPEnemyDamageBonus.Value;
-                        if (fullHpBonus > 0f)
+                        float victimHpPct = __instance.GetHealthPercentage();
+                        bool hasExecutioner = RPClassEvolutionManager.HasWarriorNode(attackerPlayer, RPClassEvolutionManager.NodeB3);
+
+                        // Full-HP Strike (+25%) + Branch B3 Execute (<30% HP)
+                        if (victimHpPct >= 0.999f || (hasExecutioner && victimHpPct <= 0.30f))
                         {
-                            SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1f + fullHpBonus);
+                            float fullHpBonus = RPClassConfig.WarriorFullHPEnemyDamageBonus.Value;
+                            if (fullHpBonus > 0f)
+                            {
+                                SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1f + fullHpBonus);
+                            }
+                        }
+
+                        // Branch B3 ("Executioner of Champions"): +35% damage against staggered enemies & Champions!
+                        if (hasExecutioner && !__instance.IsPlayer() && __instance.IsStaggering())
+                        {
+                            SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1.35f);
+                        }
+
+                        // Branch B1 ("Weight of Steel"): Heavy 2H Melee deals +25% Stagger & pierces 15% Physical Resistance!
+                        if (!hit.m_ranged && RPClassEvolutionManager.HasWarriorNode(attackerPlayer, RPClassEvolutionManager.NodeB1))
+                        {
+                            ItemDrop.ItemData atkWep = RPClassEvolutionManager.GetEquippedRightWeapon(attackerPlayer);
+                            if (RPClassEvolutionManager.IsHeavyTwoHandedMelee(atkWep))
+                            {
+                                hit.m_staggerMultiplier *= 1.25f;
+                                ApplyWeightOfSteelPhysicalPierce(__instance, ref hit.m_damage);
+                            }
                         }
                     }
 
-                    // Thief: True Positional Backstab (+35% when attacking from behind in combat)
+                    // Thief: True Positional Backstab (+35%) & Evolution Branches A/B
                     if (atkClass == RPClassType.Thief)
                     {
-                        float backBonus = RPClassConfig.ThiefPositionalBackstabBonus.Value;
-                        if (backBonus > 0f)
+                        bool isBackOrLeap = IsPositionalBackstabOrLeap(__instance, attackerPlayer, hit);
+                        if (isBackOrLeap)
                         {
-                            Vector3 victimForward = __instance.transform.forward;
-                            victimForward.y = 0f;
-
-                            Vector3 toAttacker = attackerPlayer.transform.position - __instance.transform.position;
-                            toAttacker.y = 0f;
-
-                            bool isBehind = false;
-                            if (victimForward.sqrMagnitude > 0.001f && toAttacker.sqrMagnitude > 0.001f)
-                            {
-                                victimForward.Normalize();
-                                toAttacker.Normalize();
-                                if (Vector3.Dot(victimForward, toAttacker) < -0.25f)
-                                {
-                                    isBehind = true;
-                                }
-                            }
-                            else if (hit.m_dir.sqrMagnitude > 0.001f && victimForward.sqrMagnitude > 0.001f)
-                            {
-                                Vector3 hitHoriz = new Vector3(hit.m_dir.x, 0f, hit.m_dir.z).normalized;
-                                if (Vector3.Dot(victimForward.normalized, hitHoriz) > 0.25f)
-                                {
-                                    isBehind = true;
-                                }
-                            }
-
-                            if (isBehind)
+                            float backBonus = RPClassConfig.ThiefPositionalBackstabBonus.Value;
+                            if (backBonus > 0f)
                             {
                                 SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1f + backBonus);
                             }
+
+                            // Branch A3 ("Mark of the Dark Brotherhood"): backstabs ignore 30% physical resistance!
+                            if (RPClassEvolutionManager.HasThiefNode(attackerPlayer, RPClassEvolutionManager.NodeA3))
+                            {
+                                RPThiefEvolutionCombat.ApplyDarkBrotherhoodResistancePierce(__instance, ref hit.m_damage);
+                            }
+                        }
+
+                        // Branch B3 ("Surgical Incision"): +20% damage against poisoned/bleeding targets & Undead Poison pierce!
+                        if (RPClassEvolutionManager.HasThiefNode(attackerPlayer, RPClassEvolutionManager.NodeB3))
+                        {
+                            if (RPThiefEvolutionCombat.IsTargetPoisonedOrBleeding(__instance))
+                            {
+                                SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1.20f);
+                            }
+
+                            if (hit.m_damage.m_poison > 0.1f)
+                            {
+                                HitData.DamageModifiers mods = __instance.GetDamageModifiers(null);
+                                if (mods.m_poison == HitData.DamageModifier.Immune ||
+                                    mods.m_poison == HitData.DamageModifier.Ignore ||
+                                    mods.m_poison == HitData.DamageModifier.VeryResistant)
+                                {
+                                    hit.m_damage.m_damage += hit.m_damage.m_poison * 0.60f;
+                                    hit.m_damage.m_poison = 0f;
+                                }
+                            }
+                        }
+                    }
+
+                    // Hunter Evolution Branches A & B:
+                    if (atkClass == RPClassType.Hunter)
+                    {
+                        // Branch A1 ("Taut Bowstring"): up to +25% ranged damage scaling with distance (max at >= 20m)!
+                        if (hit.m_ranged && RPClassEvolutionManager.HasHunterNode(attackerPlayer, RPClassEvolutionManager.NodeA1))
+                        {
+                            float dist = Vector3.Distance(attackerPlayer.transform.position, __instance.transform.position);
+                            if (dist > 4.0f)
+                            {
+                                float distFrac = Mathf.Clamp01((dist - 4.0f) / 16.0f);
+                                SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1.0f + 0.25f * distFrac);
+                            }
+                        }
+
+                        // Branch B3 ("Master of the Wild Trail"): +30% damage against slowed or snared targets!
+                        if (RPClassEvolutionManager.HasHunterNode(attackerPlayer, RPClassEvolutionManager.NodeB3) &&
+                            RPHunterEvolutionCombat.IsTargetSlowedOrSnared(__instance))
+                        {
+                            SE_RPClass.ScaleCombatDamageOnly(ref hit.m_damage, 1.30f);
                         }
                     }
                 }
 
                 return true;
+            }
+
+            public static bool IsPositionalBackstabOrLeap(Character victim, Player attacker, HitData hit)
+            {
+                if (victim == null || attacker == null || hit == null) return false;
+
+                // Branch A1 ("Lethal Leap"): Knife/Claw secondary leap always counts as positional backstab!
+                if (!hit.m_ranged &&
+                    RPClassEvolutionManager.HasThiefNode(attacker, RPClassEvolutionManager.NodeA1) &&
+                    RPThiefEvolutionCombat.IsInKnifeOrClawSecondaryAttack(attacker))
+                {
+                    return true;
+                }
+
+                Vector3 victimForward = victim.transform.forward;
+                victimForward.y = 0f;
+
+                Vector3 toAttacker = attacker.transform.position - victim.transform.position;
+                toAttacker.y = 0f;
+
+                if (victimForward.sqrMagnitude > 0.001f && toAttacker.sqrMagnitude > 0.001f)
+                {
+                    victimForward.Normalize();
+                    toAttacker.Normalize();
+                    if (Vector3.Dot(victimForward, toAttacker) < -0.25f)
+                    {
+                        return true;
+                    }
+                }
+                else if (hit.m_dir.sqrMagnitude > 0.001f && victimForward.sqrMagnitude > 0.001f)
+                {
+                    Vector3 hitHoriz = new Vector3(hit.m_dir.x, 0f, hit.m_dir.z).normalized;
+                    if (Vector3.Dot(victimForward.normalized, hitHoriz) > 0.25f)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private static void ApplyWeightOfSteelPhysicalPierce(Character target, ref HitData.DamageTypes dmg)
+            {
+                if (target == null) return;
+                HitData.DamageModifiers mods = target.GetDamageModifiers(null);
+                dmg.m_blunt *= GetResistancePierceMultiplier(mods.m_blunt);
+                dmg.m_slash *= GetResistancePierceMultiplier(mods.m_slash);
+                dmg.m_pierce *= GetResistancePierceMultiplier(mods.m_pierce);
+            }
+
+            private static float GetResistancePierceMultiplier(HitData.DamageModifier mod)
+            {
+                // Resistant (0.50x -> 0.65x = 1.30x), VeryResistant (0.25x -> 0.40x = 1.60x), Normal/Weak -> +8% raw steel crush
+                if (mod == HitData.DamageModifier.Resistant) return 1.30f;
+                if (mod == HitData.DamageModifier.VeryResistant) return 1.60f;
+                return 1.08f;
             }
         }
 
@@ -280,29 +468,114 @@ namespace CoarstalsRPClasses
                 Player local = Player.m_localPlayer;
                 if (local == null || __instance == local || local.IsDead()) return;
 
-                if (hit.GetAttacker() == local && !hit.m_ranged && SE_RPClass.IsCombatMeleeSkill(hit.m_skill))
+                Character realAttacker = hit.GetAttacker();
+
+                // Sorcerer Branch B3 ("Blood Totem Reaper"): 15% of friendly skeleton damage heals the Sorcerer!
+                if (realAttacker != null && !realAttacker.IsPlayer() && !__instance.IsPlayer() &&
+                    RPClassEvolutionManager.HasSorcererNode(local, RPClassEvolutionManager.NodeB3) &&
+                    RPSorcererEvolutionCombat.IsFriendlySummonedSkeleton(realAttacker, local) &&
+                    Vector3.Distance(local.transform.position, realAttacker.transform.position) <= 32f)
                 {
-                    if (RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Warrior)
+                    HitData skelCalc = hit.Clone();
+                    HitData.DamageModifiers skelMods = __instance.GetDamageModifiers(null);
+                    HitData.DamageModifier skelSig;
+                    skelCalc.ApplyResistance(skelMods, out skelSig);
+                    float skelDealt = Mathf.Min(__instance.GetMaxHealth(), Mathf.Max(0f, skelCalc.GetTotalDamage()));
+                    float skelHeal = skelDealt * 0.15f;
+                    if (skelHeal >= 0.15f)
+                    {
+                        local.Heal(skelHeal, true);
+                    }
+                }
+
+                if (realAttacker == local && !__instance.IsPlayer() &&
+                    RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Sorcerer)
+                {
+                    ItemDrop.ItemData rightWep = RPClassEvolutionManager.GetEquippedRightWeapon(local);
+                    if (RPSorcererEvolutionCombat.IsMagicOrStaffAttack(rightWep, hit.m_skill))
+                    {
+                        RPSorcererEvolutionCombat.OnSorcererMagicDamageDealt(local, __instance, hit);
+                    }
+                }
+
+                if (realAttacker == local && !hit.m_ranged && SE_RPClass.IsCombatMeleeSkill(hit.m_skill))
+                {
+                    if (RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Warrior &&
+                        RPClassEvolutionManager.IsRootPassiveUnlocked(local, RPClassType.Warrior))
                     {
                         SE_RPBraveHeart.RegisterMeleeHit();
                         int stacks = SE_RPBraveHeart.GetActiveStacks();
                         float lsPerStack = Mathf.Max(0f, RPClassConfig.WarriorBloodlustLifestealPerStack.Value);
-                        if (stacks > 0 && lsPerStack > 0f && !__instance.IsPlayer())
+                        if (!__instance.IsPlayer())
                         {
-                            // Estimate post-resistance melee damage dealt to the enemy so lifesteal matches real damage
+                            // Estimate post-resistance melee damage dealt to the enemy so lifesteal & bleed match real damage
                             HitData calc = hit.Clone();
                             HitData.DamageModifiers mods = __instance.GetDamageModifiers(null);
                             HitData.DamageModifier sigMod;
                             calc.ApplyResistance(mods, out sigMod);
                             float dealt = Mathf.Max(0f, calc.GetTotalDamage());
+                            float dealtPhys = Mathf.Max(0f, calc.m_damage.GetTotalPhysicalDamage());
                             float maxReasonable = Mathf.Max(1f, __instance.GetMaxHealth());
                             if (dealt > maxReasonable) dealt = maxReasonable;
+                            if (dealtPhys > maxReasonable) dealtPhys = maxReasonable;
 
-                            float heal = dealt * (stacks * lsPerStack);
-                            if (heal >= 0.05f)
+                            float totalLifestealFrac = stacks * lsPerStack;
+                            if (totalLifestealFrac > 0f)
                             {
-                                local.Heal(heal, true);
+                                // Branch A3 ("Torn Arteries"): +50% (x1.5) lifesteal against bleeding targets!
+                                if (RPWarriorEvolutionCombat.IsTargetBleeding(__instance) &&
+                                    RPClassEvolutionManager.HasWarriorNode(local, RPClassEvolutionManager.NodeA3))
+                                {
+                                    totalLifestealFrac *= 1.5f;
+                                }
+                                // UltA ("Immortal Berserker"): x2 lifesteal while in 4s Immortal Rage!
+                                if (RPWarriorEvolutionCombat.HasImmortalRageActive(local))
+                                {
+                                    totalLifestealFrac *= 2.0f;
+                                }
                             }
+
+                            // Relic Tier 2 ("Vampiric Berserker Rage"): +15% pure melee lifesteal during Berserker Rage!
+                            if (RPWarriorEvolutionCombat.HasBerserkerRageActive(local) &&
+                                RPClassEvolutionManager.HasWarriorNode(local, RPClassEvolutionManager.NodeRelic2))
+                            {
+                                totalLifestealFrac += 0.15f;
+                            }
+
+                            if (totalLifestealFrac > 0f)
+                            {
+                                float heal = dealt * totalLifestealFrac;
+                                if (heal >= 0.05f)
+                                {
+                                    local.Heal(heal, true);
+                                }
+                            }
+
+                            // Track every 4th melee hit for Torn Arteries bleed
+                            RPWarriorEvolutionCombat.RegisterMeleeHitForArteriesAndKills(local, __instance, dealtPhys > 0.1f ? dealtPhys : dealt);
+                        }
+                    }
+                    else if (RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Thief && !__instance.IsPlayer())
+                    {
+                        HitData calc = hit.Clone();
+                        HitData.DamageModifiers mods = __instance.GetDamageModifiers(null);
+                        HitData.DamageModifier sigMod;
+                        calc.ApplyResistance(mods, out sigMod);
+                        float dealt = Mathf.Max(0f, calc.GetTotalDamage());
+                        float dealtPhys = Mathf.Max(0f, calc.m_damage.GetTotalPhysicalDamage());
+                        float maxReasonable = Mathf.Max(1f, __instance.GetMaxHealth());
+                        if (dealt > maxReasonable) dealt = maxReasonable;
+                        if (dealtPhys > maxReasonable) dealtPhys = maxReasonable;
+
+                        bool wasBackOrLeap = Patch_Character_RPC_Damage.IsPositionalBackstabOrLeap(__instance, local, hit);
+                        RPThiefEvolutionCombat.OnThiefMeleeDamageDealt(local, __instance, hit, dealt, dealtPhys, wasBackOrLeap);
+                    }
+                    else if (RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Hunter && !__instance.IsPlayer())
+                    {
+                        if (hit.m_skill == Skills.SkillType.Spears &&
+                            RPClassEvolutionManager.HasHunterNode(local, RPClassEvolutionManager.NodeUltB))
+                        {
+                            RPHunterEvolutionCombat.ApplyWildHuntFuryBuff(local);
                         }
                     }
                 }
@@ -323,9 +596,12 @@ namespace CoarstalsRPClasses
                 if (p == null || p != Player.m_localPlayer) return;
 
                 if (RPPlayerClassManager.GetPlayerClass(p) != RPClassType.Warrior) return;
+                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(p, RPClassType.Warrior)) return;
 
                 int stacks = SE_RPBraveHeart.GetActiveStacks();
-                if (stacks <= 0) return;
+                bool immortalRage = RPWarriorEvolutionCombat.HasImmortalRageActive(p);
+                bool berserkerRage = RPWarriorEvolutionCombat.HasBerserkerRageActive(p);
+                if (stacks <= 0 && !immortalRage && !berserkerRage) return;
 
                 // Only accelerate melee attack animations (when InAttack and not paused by hitstop freeze-frame!)
                 if (!p.InAttack() || SE_RPClass.IsProjectileAttack(p)) return;
@@ -340,6 +616,14 @@ namespace CoarstalsRPClasses
                 if (anim != null && anim.speed > 0.05f)
                 {
                     float targetSpeed = 1f + stacks * RPClassConfig.WarriorBloodlustAttackSpeedPerStack.Value;
+                    if (berserkerRage)
+                    {
+                        targetSpeed += 0.25f; // +25% melee attack speed during Berserker Rage!
+                    }
+                    if (immortalRage)
+                    {
+                        targetSpeed += 0.35f; // +35% attack speed during Immortal Rage!
+                    }
                     if (Mathf.Abs(anim.speed - targetSpeed) > 0.005f)
                     {
                         anim.speed = targetSpeed;
@@ -423,6 +707,7 @@ namespace CoarstalsRPClasses
                 // Detect actual activation: cooldown transitioned from <= 0f to > 0f!
                 if (__instance == null || __state > 0f || __instance.m_guardianPowerCooldown <= 0f) return;
                 if (RPPlayerClassManager.GetPlayerClass(__instance) != RPClassType.Sorcerer) return;
+                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(__instance, RPClassType.Sorcerer)) return;
 
                 // 1) Reduce Sorcerer's Forsaken Power cooldown by 25% (1200s -> 900s = 15 min)
                 float cdReduction = Mathf.Clamp(RPClassConfig.SorcererGuardianCooldownReduction.Value, 0f, 0.90f);
@@ -470,6 +755,7 @@ namespace CoarstalsRPClasses
                 if (__instance == null || statusEffect == null || ___m_character == null) return;
                 Player p = ___m_character as Player;
                 if (p == null || RPPlayerClassManager.GetPlayerClass(p) != RPClassType.Sorcerer) return;
+                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(p, RPClassType.Sorcerer)) return;
                 if (!IsGuardianPowerEffect(statusEffect) || statusEffect.m_ttl <= 0f) return;
 
                 float durBonus = Mathf.Max(0f, RPClassConfig.SorcererGuardianDurationBonus.Value);
@@ -510,6 +796,11 @@ namespace CoarstalsRPClasses
                 get { return s_nextShotEmpowered; }
             }
 
+            public static bool WasProjectileEmpowered(int projId)
+            {
+                return s_empoweredProjectiles.Contains(projId);
+            }
+
             public static bool IsRangedHunterProjectile(Skills.SkillType skill)
             {
                 return skill == Skills.SkillType.Bows
@@ -523,6 +814,7 @@ namespace CoarstalsRPClasses
                 Player p = owner as Player;
                 if (p == null || p != Player.m_localPlayer) return;
                 if (RPPlayerClassManager.GetPlayerClass(p) != RPClassType.Hunter) return;
+                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(p, RPClassType.Hunter)) return;
                 if (!IsRangedHunterProjectile(proj.m_skill)) return;
 
                 int id = proj.GetInstanceID();
@@ -559,6 +851,12 @@ namespace CoarstalsRPClasses
                             {
                                 s_consecutiveHits++;
                                 int req = Mathf.Max(1, RPClassConfig.HunterComboHitsRequired.Value);
+                                // UltA ("Celestial Marksman"): x2 shot triggers on every 3rd hit (after 2 hits)!
+                                if (Player.m_localPlayer != null &&
+                                    RPClassEvolutionManager.HasHunterNode(Player.m_localPlayer, RPClassEvolutionManager.NodeUltA))
+                                {
+                                    req = Mathf.Max(1, req - 1);
+                                }
                                 if (s_consecutiveHits >= req)
                                 {
                                     s_consecutiveHits = 0;
@@ -594,6 +892,14 @@ namespace CoarstalsRPClasses
 
             private static void ResetStreak(int id)
             {
+                // Branch A3 ("Rapid Bolt-Action"): missing deducts only 1 combo stack instead of full reset!
+                if (Player.m_localPlayer != null &&
+                    RPClassEvolutionManager.HasHunterNode(Player.m_localPlayer, RPClassEvolutionManager.NodeA3))
+                {
+                    s_consecutiveHits = Mathf.Max(0, s_consecutiveHits - 1);
+                    return;
+                }
+
                 s_consecutiveHits = 0;
                 if (!s_empoweredProjectiles.Contains(id))
                 {
@@ -678,7 +984,15 @@ namespace CoarstalsRPClasses
                 RPClassType cls = RPPlayerClassManager.GetPlayerClass(__instance);
                 if (cls != RPClassType.Hunter) return;
 
-                float speedBonus = RPClassConfig.HunterBowCrossbowSpeedBonus.Value;
+                float speedBonus = 0f;
+                if (RPClassEvolutionManager.IsRootPassiveUnlocked(__instance, RPClassType.Hunter))
+                {
+                    speedBonus += RPClassConfig.HunterBowCrossbowSpeedBonus.Value;
+                }
+                if (RPHunterEvolutionCombat.HasDeadEyeActive(__instance))
+                {
+                    speedBonus += 0.50f; // Dead Eye: +50% Bow draw speed!
+                }
                 if (speedBonus <= 0f) return;
 
                 float after = (float)s_drawTimeField.GetValue(__instance);
@@ -704,7 +1018,19 @@ namespace CoarstalsRPClasses
                 RPClassType cls = RPPlayerClassManager.GetPlayerClass(__instance);
                 if (cls != RPClassType.Hunter) return;
 
-                float speedBonus = RPClassConfig.HunterBowCrossbowSpeedBonus.Value;
+                float speedBonus = 0f;
+                if (RPClassEvolutionManager.IsRootPassiveUnlocked(__instance, RPClassType.Hunter))
+                {
+                    speedBonus += RPClassConfig.HunterBowCrossbowSpeedBonus.Value;
+                }
+                if (RPClassEvolutionManager.HasHunterNode(__instance, RPClassEvolutionManager.NodeA3))
+                {
+                    speedBonus += 0.25f; // Branch A3 ("Rapid Bolt-Action"): +25% Crossbow reload speed!
+                }
+                if (RPHunterEvolutionCombat.HasDeadEyeActive(__instance))
+                {
+                    speedBonus += 0.50f; // Dead Eye: +50% Crossbow reload speed!
+                }
                 if (speedBonus <= 0f) return;
 
                 IList queue = s_actionQueueField.GetValue(__instance) as IList;
@@ -849,10 +1175,16 @@ namespace CoarstalsRPClasses
         {
             private static int s_castsTowardFree;
             private static Attack s_currentFreeAttack;
+            private static float s_lastFreeEchoTime = -99f;
 
             public static int CastsTowardFree
             {
                 get { return s_castsTowardFree; }
+            }
+
+            public static bool WasLastAttackFreeEcho
+            {
+                get { return Time.time - s_lastFreeEchoTime <= 0.35f; }
             }
 
             public static bool IsNextCastFree
@@ -860,6 +1192,11 @@ namespace CoarstalsRPClasses
                 get
                 {
                     int req = Mathf.Max(2, RPClassConfig.SorcererFreeCastEveryN.Value);
+                    if (Player.m_localPlayer != null &&
+                        RPClassEvolutionManager.HasSorcererNode(Player.m_localPlayer, RPClassEvolutionManager.NodeUltA))
+                    {
+                        req = Mathf.Max(2, req - 1); // UltA ("Supreme Archon"): every 4th cast is free!
+                    }
                     return s_castsTowardFree >= req - 1;
                 }
             }
@@ -875,12 +1212,14 @@ namespace CoarstalsRPClasses
                 Player p = character as Player;
                 if (p == null || p != Player.m_localPlayer) return;
                 if (RPPlayerClassManager.GetPlayerClass(p) != RPClassType.Sorcerer) return;
+                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(p, RPClassType.Sorcerer)) return;
 
                 if (IsNextCastFree)
                 {
-                    // This is the 5th cast -> mark this Attack instance as free & reset counter!
+                    // Mark this Attack instance as free & trigger Double Eitr Echo window!
                     s_currentFreeAttack = atk;
                     s_castsTowardFree = 0;
+                    s_lastFreeEchoTime = Time.time;
                 }
                 else
                 {
@@ -902,6 +1241,7 @@ namespace CoarstalsRPClasses
                 Player p = s_atkCharField.GetValue(__instance) as Player;
                 if (p == null || p != Player.m_localPlayer) return;
                 if (RPPlayerClassManager.GetPlayerClass(p) != RPClassType.Sorcerer) return;
+                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(p, RPClassType.Sorcerer)) return;
 
                 if (SorcererFreeCastTracker.IsAttackCurrentlyFree(__instance) ||
                     (!p.InAttack() && SorcererFreeCastTracker.IsNextCastFree))
@@ -1040,9 +1380,7 @@ namespace CoarstalsRPClasses
                     TextMeshProUGUI nameTmp = s_nameField.GetValue(entry.Value) as TextMeshProUGUI;
                     if (nameTmp == null) continue;
 
-                    string classLabel = Localization.instance != null
-                        ? Localization.instance.Localize(RPClassConfig.GetClassToken(cls))
-                        : cls.ToString();
+                    string classLabel = RPClassEvolutionManager.GetOverheadDisplayLabel(p, cls);
 
                     string hex = RPClassConfig.GetClassHexColor(cls);
                     string basePlayerName = p.GetHoverName();
@@ -1187,6 +1525,7 @@ namespace CoarstalsRPClasses
             private static float s_baseY = 20f;
             private static int s_lastArmorShown = -9999;
             private static bool s_lastBoosted;
+            private static bool s_lastUltDef;
             private static RPClassType s_lastStackClass = RPClassType.None;
             private static int s_lastStackVal = -999;
             private static bool s_lastHunterEmpowered;
@@ -1217,15 +1556,22 @@ namespace CoarstalsRPClasses
 
                 RPClassType cls = RPPlayerClassManager.GetPlayerClass(player);
                 int currentArmor = Mathf.RoundToInt(player.GetBodyArmor());
-                bool shieldBoostActive = (cls == RPClassType.Knight) && SE_RPClass.IsRaisingShield(player);
+                bool ultDefActive = (cls == RPClassType.Knight) && RPKnightEvolutionCombat.HasUltimateDefenseActive(player);
+                bool shieldBoostActive = ultDefActive || ((cls == RPClassType.Knight) && SE_RPClass.IsRaisingShield(player));
 
-                if (currentArmor != s_lastArmorShown || shieldBoostActive != s_lastBoosted)
+                if (currentArmor != s_lastArmorShown || shieldBoostActive != s_lastBoosted || ultDefActive != s_lastUltDef)
                 {
                     s_lastArmorShown = currentArmor;
                     s_lastBoosted = shieldBoostActive;
+                    s_lastUltDef = ultDefActive;
                     s_armorValueTmp.text = currentArmor.ToString();
 
-                    if (shieldBoostActive)
+                    if (ultDefActive)
+                    {
+                        s_armorValueTmp.color = new Color(1.0f, 0.88f, 0.36f, 1f);
+                        if (s_armorShieldImg != null) s_armorShieldImg.color = new Color(1.0f, 0.92f, 0.56f, 1f);
+                    }
+                    else if (shieldBoostActive)
                     {
                         s_armorValueTmp.color = new Color(0.65f, 0.92f, 1.0f, 1f);
                         if (s_armorShieldImg != null) s_armorShieldImg.color = new Color(0.85f, 0.96f, 1.0f, 1f);
@@ -1244,11 +1590,23 @@ namespace CoarstalsRPClasses
             {
                 if (s_stackWidgetObj == null || s_stackWeaponImg == null || s_stackCountTmp == null) return;
 
+                Player local = Player.m_localPlayer;
+                if (local == null || !RPClassEvolutionManager.IsRootPassiveUnlocked(local, cls))
+                {
+                    if (s_stackWidgetObj.activeSelf)
+                    {
+                        s_stackWidgetObj.SetActive(false);
+                        s_lastStackClass = RPClassType.None;
+                    }
+                    return;
+                }
+
                 if (cls == RPClassType.Warrior)
                 {
                     int stacks = SE_RPBraveHeart.GetActiveStacks();
                     if (!s_stackWidgetObj.activeSelf) s_stackWidgetObj.SetActive(true);
 
+                    int maxStacks = SE_RPBraveHeart.GetEffectiveMaxStacks(Player.m_localPlayer);
                     if (s_lastStackClass != cls || s_lastStackVal != stacks)
                     {
                         s_lastStackClass = cls;
@@ -1256,9 +1614,38 @@ namespace CoarstalsRPClasses
                         s_stackWeaponImg.sprite = RPIcons.GetHudWarriorSwordIcon();
                         s_stackWeaponImg.color = stacks > 0 ? Color.white : new Color(0.75f, 0.75f, 0.75f, 0.72f);
                         s_stackCountTmp.text = stacks.ToString();
-                        s_stackCountTmp.color = (stacks >= RPClassConfig.WarriorBloodlustMaxStacks.Value)
+                        s_stackCountTmp.color = (stacks >= maxStacks)
                             ? new Color(1.0f, 0.84f, 0.35f, 1f)
                             : Color.white;
+                    }
+                    s_stackWidgetRt.localScale = Vector3.one;
+                }
+                else if (cls == RPClassType.Knight && RPClassEvolutionManager.HasKnightNode(local, RPClassEvolutionManager.NodeA3))
+                {
+                    int bashStacks = RPKnightEvolutionCombat.CounterBashStacks;
+                    bool charged = bashStacks >= 3;
+                    if (!s_stackWidgetObj.activeSelf) s_stackWidgetObj.SetActive(true);
+
+                    if (s_lastStackClass != cls || s_lastStackVal != bashStacks)
+                    {
+                        s_lastStackClass = cls;
+                        s_lastStackVal = bashStacks;
+                        s_stackWeaponImg.sprite = RPIcons.GetEvolutionNodeIcon("knight_a3");
+                        s_stackWeaponImg.color = bashStacks > 0 ? Color.white : new Color(0.75f, 0.75f, 0.75f, 0.72f);
+                        s_stackCountTmp.text = bashStacks.ToString();
+                        s_stackCountTmp.color = charged
+                            ? new Color(1.0f, 0.86f, 0.34f, 1f)
+                            : Color.white;
+                    }
+
+                    if (charged)
+                    {
+                        float pulse = 1f + Mathf.Sin(Time.time * 7f) * 0.08f;
+                        s_stackWidgetRt.localScale = new Vector3(pulse, pulse, 1f);
+                    }
+                    else
+                    {
+                        s_stackWidgetRt.localScale = Vector3.one;
                     }
                 }
                 else if (cls == RPClassType.Hunter)
@@ -1336,20 +1723,24 @@ namespace CoarstalsRPClasses
                 }
                 else if (cls == RPClassType.Thief)
                 {
-                    bool isNight = EnvMan.IsNight();
-                    int stateVal = isNight ? 1 : 0;
+                    float nightFactor = RPThiefEvolutionCombat.GetNightShroudFactor(local);
+                    int stateVal = nightFactor >= 0.99f ? 2 : (nightFactor > 0.01f ? 1 : 0);
+                    bool showMoon = stateVal >= 1;
                     if (!s_stackWidgetObj.activeSelf) s_stackWidgetObj.SetActive(true);
 
                     if (s_lastStackClass != cls || s_lastStackVal != stateVal)
                     {
                         s_lastStackClass = cls;
                         s_lastStackVal = stateVal;
-                        s_stackWeaponImg.sprite = RPIcons.GetHudThiefDayNightIcon(isNight);
-                        s_stackWeaponImg.color = isNight ? Color.white : new Color(0.92f, 0.88f, 0.78f, 0.78f);
-                        s_stackCountTmp.text = "";
+                        s_stackWeaponImg.sprite = RPIcons.GetHudThiefDayNightIcon(showMoon);
+                        s_stackWeaponImg.color = stateVal == 2
+                            ? Color.white
+                            : (stateVal == 1 ? new Color(0.88f, 0.76f, 1.0f, 0.94f) : new Color(0.92f, 0.88f, 0.78f, 0.78f));
+                        s_stackCountTmp.text = stateVal == 1 ? "50%" : "";
+                        s_stackCountTmp.color = new Color(0.88f, 0.72f, 1.0f, 1f);
                     }
 
-                    if (isNight)
+                    if (stateVal >= 1)
                     {
                         float pulse = 1f + Mathf.Sin(Time.time * 3.5f) * 0.04f;
                         s_stackWidgetRt.localScale = new Vector3(pulse, pulse, 1f);

@@ -97,17 +97,28 @@ namespace WeaponAttributesMod
             return sum; // 1, 6, 16, 31, 51
         }
 
-        public static int GetReturnedMobTrophyCount(int level)
+        public static int GetReturnedMobTrophyCount(int level, Player player = null)
         {
             float pct = (SoulCauldronMobReturnPercent != null ? Mathf.Clamp(SoulCauldronMobReturnPercent.Value, 0f, 100f) : 50f) * 0.01f;
+            Player checkPlayer = player ?? Player.m_localPlayer;
+            if (CoarstalsRPClasses.RPClassEvolutionManager.HasBeggarNode(checkPlayer, CoarstalsRPClasses.RPClassEvolutionManager.NodeB2))
+            {
+                pct = Mathf.Max(pct, 0.75f);
+            }
             if (pct <= 0f) return 0;
             float raw = (float)GetTotalInvestedMobTrophies(level) * pct;
-            return Mathf.Max(1, Mathf.FloorToInt(raw + 0.5f)); // 50% => 1, 3, 8, 16, 26
+            return Mathf.Max(1, Mathf.FloorToInt(raw + 0.5f)); // 50% => 1, 3, 8, 16, 26; 75% (Beggar B2) => higher return
         }
 
-        public static float GetBossReturnChancePercent()
+        public static float GetBossReturnChancePercent(Player player = null)
         {
-            return SoulCauldronBossReturnChance != null ? Mathf.Clamp(SoulCauldronBossReturnChance.Value, 0f, 100f) : 25f;
+            float chance = SoulCauldronBossReturnChance != null ? Mathf.Clamp(SoulCauldronBossReturnChance.Value, 0f, 100f) : 25f;
+            Player checkPlayer = player ?? Player.m_localPlayer;
+            if (CoarstalsRPClasses.RPClassEvolutionManager.HasBeggarNode(checkPlayer, CoarstalsRPClasses.RPClassEvolutionManager.NodeB2))
+            {
+                chance = Mathf.Max(chance, 50f);
+            }
+            return chance;
         }
 
         public static bool IsEmptySoulCrystal(ItemDrop.ItemData item)
@@ -980,10 +991,14 @@ namespace WeaponAttributesMod
 
             s_canvasRootObj.SetActive(true);
             s_overlayObj.SetActive(true);
+            bool wasAlreadyOpen = s_isOpen;
             s_isOpen = true;
             Canvas.ForceUpdateCanvases();
 
-            GUIManager.BlockInput(true);
+            if (!wasAlreadyOpen)
+            {
+                GUIManager.BlockInput(true);
+            }
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }

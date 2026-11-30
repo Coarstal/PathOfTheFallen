@@ -170,9 +170,43 @@ namespace CoarstalsRPClasses
                     break;
                 }
 
+                case RPClassType.Knight:
+                {
+                    // Branch B2 ("Purifying Steel"): with a shield equipped, melee attacks deal +20% of equipment Armor
+                    // against ALL enemies + 15% of equipment Armor as Spirit burn against Undead!
+                    if (IsCombatMeleeSkill(skill) && !IsProjectileAttack(m_character) && HasShieldEquipped(m_character))
+                    {
+                        Player knt = m_character as Player;
+                        if (knt != null && RPClassEvolutionManager.HasKnightNode(knt, RPClassEvolutionManager.NodeB2))
+                        {
+                            float equipArmor = RPKnightEvolutionCombat.GetKnightEquipmentArmorForScaling(knt);
+                            if (equipArmor > 0.5f)
+                            {
+                                float physAdd = equipArmor * 0.20f;
+                                if (skill == Skills.SkillType.Swords || skill == Skills.SkillType.Axes || skill == Skills.SkillType.Knives)
+                                {
+                                    hitData.m_damage.m_slash += physAdd;
+                                }
+                                else if (skill == Skills.SkillType.Spears || skill == Skills.SkillType.Polearms)
+                                {
+                                    hitData.m_damage.m_pierce += physAdd;
+                                }
+                                else
+                                {
+                                    hitData.m_damage.m_blunt += physAdd;
+                                }
+                                hitData.m_damage.m_spirit += equipArmor * 0.15f;
+                            }
+                        }
+                    }
+                    break;
+                }
+
                 case RPClassType.Thief:
                 {
-                    if (skill == Skills.SkillType.Knives)
+                    ItemDrop.ItemData rightWep = RPClassEvolutionManager.GetEquippedRightWeapon(m_character as Humanoid);
+                    if (skill == Skills.SkillType.Knives ||
+                        (!IsProjectileAttack(m_character) && RPClassEvolutionManager.IsThiefKnifeOrClaw(rightWep)))
                     {
                         ScaleCombatDamageOnly(ref hitData.m_damage, 1f + RPClassConfig.ThiefKnifeDamageBonus.Value);
                     }
@@ -185,12 +219,17 @@ namespace CoarstalsRPClasses
 
                 case RPClassType.Hunter:
                 {
+                    Player hnt = m_character as Player;
                     bool isThrownSpear = (skill == Skills.SkillType.Spears && IsProjectileAttack(m_character));
+                    bool allowPolearms = hnt != null && RPClassEvolutionManager.HasHunterNode(hnt, RPClassEvolutionManager.NodeB3);
                     if (IsRangedSkill(skill) || isThrownSpear)
                     {
                         ScaleCombatDamageOnly(ref hitData.m_damage, 1f + RPClassConfig.HunterRangedDamageBonus.Value);
                     }
-                    else if (IsCombatMeleeSkill(skill) && skill != Skills.SkillType.Knives && skill != Skills.SkillType.Spears)
+                    else if (IsCombatMeleeSkill(skill) &&
+                             skill != Skills.SkillType.Knives &&
+                             skill != Skills.SkillType.Spears &&
+                             !(allowPolearms && skill == Skills.SkillType.Polearms))
                     {
                         ScaleCombatDamageOnly(ref hitData.m_damage, Mathf.Max(0.05f, 1f - RPClassConfig.HunterHeavyMeleePenalty.Value));
                     }
@@ -199,7 +238,16 @@ namespace CoarstalsRPClasses
 
                 case RPClassType.Sorcerer:
                 {
-                    if (IsCombatMeleeSkill(skill) || IsRangedSkill(skill))
+                    Player src = m_character as Player;
+                    ItemDrop.ItemData rightWep = RPClassEvolutionManager.GetEquippedRightWeapon(m_character as Humanoid);
+                    if (RPSorcererEvolutionCombat.IsMagicOrStaffAttack(rightWep, skill))
+                    {
+                        if (src != null && RPClassEvolutionManager.HasSorcererNode(src, RPClassEvolutionManager.NodeA1))
+                        {
+                            ScaleCombatDamageOnly(ref hitData.m_damage, 1.15f);
+                        }
+                    }
+                    else if (IsCombatMeleeSkill(skill) || IsRangedSkill(skill))
                     {
                         ScaleCombatDamageOnly(ref hitData.m_damage, Mathf.Max(0.05f, 1f - RPClassConfig.SorcererPhysicalWeaponPenalty.Value));
                     }
@@ -209,6 +257,13 @@ namespace CoarstalsRPClasses
                 case RPClassType.Beggar:
                 {
                     float bonus = RPClassConfig.BeggarAllDamageBonus.Value;
+                    Player beg = m_character as Player;
+                    if (beg != null)
+                    {
+                        bonus += RPBeggarEvolutionCombat.GetTriFeastDamageBonus(beg)
+                               + RPBeggarEvolutionCombat.GetNamelessChosenDamageBonus(beg)
+                               + RPBeggarEvolutionCombat.GetGoldRushDamageBonus(beg);
+                    }
                     if (bonus > 0f)
                     {
                         ScaleCombatDamageOnly(ref hitData.m_damage, 1f + bonus);
@@ -228,6 +283,10 @@ namespace CoarstalsRPClasses
 
                 case RPClassType.Sorcerer:
                     armor *= Mathf.Max(0f, 1f - RPClassConfig.SorcererArmorPenalty.Value);
+                    break;
+
+                case RPClassType.Beggar:
+                    armor += RPBeggarEvolutionCombat.GetGoldRushArmorBonus(m_character as Player);
                     break;
             }
         }
@@ -282,6 +341,18 @@ namespace CoarstalsRPClasses
             if (ClassType == RPClassType.Thief)
             {
                 staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefSneakStaminaReduction.Value);
+            }
+        }
+
+        public override void ModifyBlockStaminaUsage(float baseStaminaUse, ref float staminaUse)
+        {
+            if (ClassType == RPClassType.Knight && HasShieldEquipped(m_character))
+            {
+                Player p = m_character as Player;
+                if (p != null && RPClassEvolutionManager.HasKnightNode(p, RPClassEvolutionManager.NodeA1))
+                {
+                    staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * 0.25f);
+                }
             }
         }
 
@@ -347,6 +418,11 @@ namespace CoarstalsRPClasses
                 else
                 {
                     eitrRegen += RPClassConfig.SorcererEitrRegenBonus.Value;
+                    Player src = m_character as Player;
+                    if (src != null && RPClassEvolutionManager.HasSorcererNode(src, RPClassEvolutionManager.NodeUltA))
+                    {
+                        eitrRegen += 0.35f; // UltA ("Supreme Archon"): +35% bonus Eitr regeneration!
+                    }
                 }
             }
             else if (ClassType == RPClassType.Warrior)
@@ -371,7 +447,7 @@ namespace CoarstalsRPClasses
         {
             if (ClassType == RPClassType.Beggar)
             {
-                limit += RPClassConfig.BeggarCarryWeightBonus.Value;
+                limit += RPClassConfig.BeggarCarryWeightBonus.Value + RPBeggarEvolutionCombat.GetCarryWeightBonus(m_character as Player);
             }
             else if (ClassType == RPClassType.Sorcerer)
             {
@@ -390,6 +466,26 @@ namespace CoarstalsRPClasses
         private static float s_onslaughtExpireTime;
         private static float s_lastStackGrantTime;
 
+        public static int GetEffectiveMaxStacks(Player player)
+        {
+            int maxStacks = Mathf.Max(1, RPClassConfig.WarriorBloodlustMaxStacks.Value);
+            if (player != null && RPClassEvolutionManager.HasWarriorNode(player, RPClassEvolutionManager.NodeA1))
+            {
+                maxStacks += 2; // 5 -> 7 stacks ("Whirlwind of Twin Blades")
+            }
+            return maxStacks;
+        }
+
+        public static float GetEffectiveThreshold(Player player)
+        {
+            float baseThresh = RPClassConfig.WarriorBraveHeartHPThreshold.Value;
+            if (player != null && RPClassEvolutionManager.HasWarriorNode(player, RPClassEvolutionManager.NodeA2))
+            {
+                return Mathf.Max(baseThresh, 0.65f); // 50% -> 65% HP ("Wounded Beast's Thirst")
+            }
+            return baseThresh;
+        }
+
         public static void RegisterMeleeHit()
         {
             float now = Time.time;
@@ -402,9 +498,25 @@ namespace CoarstalsRPClasses
                 s_onslaughtStacks = 0;
             }
 
-            int maxStacks = Mathf.Max(1, RPClassConfig.WarriorBloodlustMaxStacks.Value);
+            int maxStacks = GetEffectiveMaxStacks(Player.m_localPlayer);
             s_onslaughtStacks = Mathf.Min(maxStacks, s_onslaughtStacks + 1);
             s_onslaughtExpireTime = now + Mathf.Max(0.5f, RPClassConfig.WarriorBloodlustDuration.Value);
+        }
+
+        public static void GrantFullOnslaughtStacks(Player player)
+        {
+            int maxStacks = GetEffectiveMaxStacks(player);
+            s_onslaughtStacks = maxStacks;
+            s_onslaughtExpireTime = Time.time + Mathf.Max(0.5f, RPClassConfig.WarriorBloodlustDuration.Value);
+        }
+
+        public static void ClampStacksToCurrentMax(Player player)
+        {
+            int maxStacks = GetEffectiveMaxStacks(player);
+            if (s_onslaughtStacks > maxStacks)
+            {
+                s_onslaughtStacks = maxStacks;
+            }
         }
 
         public static int GetActiveStacks()
@@ -432,7 +544,9 @@ namespace CoarstalsRPClasses
         {
             if (skill == Skills.SkillType.WoodCutting || skill == Skills.SkillType.Pickaxes) return;
 
-            if (m_character != null && m_character.GetHealthPercentage() < RPClassConfig.WarriorBraveHeartHPThreshold.Value)
+            Player p = m_character as Player;
+            float threshold = GetEffectiveThreshold(p);
+            if (m_character != null && m_character.GetHealthPercentage() <= threshold)
             {
                 SE_RPClass.ScaleCombatDamageOnly(ref hitData.m_damage, 1f + RPClassConfig.WarriorBraveHeartDamageBonus.Value);
             }
@@ -533,8 +647,9 @@ namespace CoarstalsRPClasses
 
         public override void ModifySpeed(float baseSpeed, ref float speed, Character character, Vector3 dir)
         {
-            if (!EnvMan.IsNight()) return;
-            float bonus = RPClassConfig.ThiefNightMoveSpeedBonus.Value;
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(character != null ? character : m_character);
+            if (nf <= 0f) return;
+            float bonus = RPClassConfig.ThiefNightMoveSpeedBonus.Value * nf;
             if (bonus <= 0f) return;
 
             if (character != null && character.IsSwimming())
@@ -549,57 +664,64 @@ namespace CoarstalsRPClasses
 
         public override void ModifyRunStaminaDrain(float baseDrain, ref float drain, Vector3 dir)
         {
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                drain = Mathf.Max(0f, drain - baseDrain * RPClassConfig.ThiefNightStaminaReduction.Value);
+                drain = Mathf.Max(0f, drain - baseDrain * RPClassConfig.ThiefNightStaminaReduction.Value * nf);
             }
         }
 
         public override void ModifyJumpStaminaUsage(float baseStaminaUse, ref float staminaUse)
         {
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value);
+                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value * nf);
             }
         }
 
         public override void ModifyAttackStaminaUsage(float baseStaminaUse, ref float staminaUse)
         {
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value);
+                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value * nf);
             }
         }
 
         public override void ModifyDodgeStaminaUsage(float baseStaminaUse, ref float staminaUse)
         {
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value);
+                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value * nf);
             }
         }
 
         public override void ModifySneakStaminaUsage(float baseStaminaUse, ref float staminaUse)
         {
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value);
+                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value * nf);
             }
         }
 
         public override void ModifySwimStaminaUsage(float baseStaminaUse, ref float staminaUse)
         {
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value);
+                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value * nf);
             }
         }
 
         public override void ModifyBlockStaminaUsage(float baseStaminaUse, ref float staminaUse)
         {
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value);
+                staminaUse = Mathf.Max(0f, staminaUse - baseStaminaUse * RPClassConfig.ThiefNightStaminaReduction.Value * nf);
             }
         }
 
@@ -607,9 +729,10 @@ namespace CoarstalsRPClasses
         {
             if (skill == Skills.SkillType.WoodCutting || skill == Skills.SkillType.Pickaxes) return;
 
-            if (EnvMan.IsNight())
+            float nf = RPThiefEvolutionCombat.GetNightShroudFactor(m_character);
+            if (nf > 0f)
             {
-                float nightBonus = RPClassConfig.ThiefNightDamageBonus.Value;
+                float nightBonus = RPClassConfig.ThiefNightDamageBonus.Value * nf;
                 if (nightBonus > 0f)
                 {
                     SE_RPClass.ScaleCombatDamageOnly(ref hitData.m_damage, 1f + nightBonus);
@@ -701,6 +824,11 @@ namespace CoarstalsRPClasses
 
         public override void ModifyRaiseSkill(Skills.SkillType skill, ref float value)
         {
+            Player p = m_character as Player;
+            if (p != null && RPClassEvolutionManager.HasBeggarNode(p, RPClassEvolutionManager.NodeA3))
+            {
+                return;
+            }
             value = Mathf.Max(0.05f, value - RPClassConfig.BeggarSkillXPPenalty.Value);
         }
     }
@@ -776,6 +904,13 @@ namespace CoarstalsRPClasses
             RegisterPassive<SE_RPFalconEye>(RPClassType.Hunter, FalconEyeEffectName, "$rp_se_falcon_eye", RPIcons.GetFalconEyeIcon());
             RegisterPassive<SE_RPArchmage>(RPClassType.Sorcerer, ArchmageEffectName, "$rp_se_archmage", RPIcons.GetArchmageIcon());
             RegisterPassive<SE_RPIneptitude>(RPClassType.Beggar, IneptitudeEffectName, "$rp_se_ineptitude", RPIcons.GetIneptitudeIcon());
+
+            // 3) Warrior, Knight, Thief, Hunter & Sorcerer Evolution Active & Temporary Buffs
+            RPWarriorEvolutionCombat.RegisterEvolutionStatusEffects();
+            RPKnightEvolutionCombat.RegisterEvolutionStatusEffects();
+            RPThiefEvolutionCombat.RegisterEvolutionStatusEffects();
+            RPHunterEvolutionCombat.RegisterEvolutionStatusEffects();
+            RPSorcererEvolutionCombat.RegisterEvolutionStatusEffects();
 
             s_registered = true;
         }

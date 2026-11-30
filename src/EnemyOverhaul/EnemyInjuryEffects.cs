@@ -21,6 +21,18 @@ namespace CoarstalsEnemyOverhaul
         public abstract InjuryType Type { get; }
 
         public const string InjuryCategoryTag = "CoarstalCombatInjury";
+
+        public bool HalveRemainingDuration()
+        {
+            if (m_ttl <= 0f) return false;
+            float rem = Mathf.Max(0f, m_ttl - m_time);
+            if (rem <= 0.75f)
+            {
+                return true; // Caller should remove immediately
+            }
+            m_ttl = m_time + rem * 0.50f;
+            return false;
+        }
     }
 
     // ====================================================================
@@ -467,6 +479,32 @@ namespace CoarstalsEnemyOverhaul
         }
 
         /// <summary>
+        /// Halves the remaining duration of all active Combat Injuries on the target player
+        /// (used by Knight Evolution Branch B3 "Tempered in Wounds" on Perfect Parry).
+        /// </summary>
+        public static int HalveActiveInjuryDurations(Player target)
+        {
+            if (target == null || target.IsDead()) return 0;
+            SEMan seman = target.GetSEMan();
+            if (seman == null) return 0;
+
+            int affected = 0;
+            foreach (KeyValuePair<InjuryType, int> kv in s_effectHashes)
+            {
+                SE_CombatInjuryBase injury = seman.GetStatusEffect(kv.Value) as SE_CombatInjuryBase;
+                if (injury != null && injury.m_ttl > 0f)
+                {
+                    if (injury.HalveRemainingDuration())
+                    {
+                        seman.RemoveStatusEffect(kv.Value, false);
+                    }
+                    affected++;
+                }
+            }
+            return affected;
+        }
+
+        /// <summary>
         /// Evaluates unblocked enemy hit data & attacker species/stars to roll and apply a matching tactical injury.
         /// </summary>
         public static void TryInflictFromEnemyHit(Player victim, Character attacker, HitData hit)
@@ -474,6 +512,13 @@ namespace CoarstalsEnemyOverhaul
             if (!EnemyOverhaulConfig.EnableInjuries.Value) return;
             if (victim == null || victim != Player.m_localPlayer || victim.IsDead()) return;
             if (attacker == null || attacker.IsPlayer() || hit == null) return;
+
+            // Knight Evolution UltA ("Unbreakable Colossus"): immune to Combat Injuries while raising a shield!
+            if (CoarstalsRPClasses.RPClassEvolutionManager.HasKnightNode(victim, CoarstalsRPClasses.RPClassEvolutionManager.NodeUltA) &&
+                CoarstalsRPClasses.SE_RPClass.IsRaisingShield(victim))
+            {
+                return;
+            }
 
             float totalDmg = hit.GetTotalDamage();
             if (totalDmg <= 0.5f) return;

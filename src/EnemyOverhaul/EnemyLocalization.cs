@@ -34,28 +34,28 @@ namespace CoarstalsEnemyOverhaul
             {
                 // 6 Combat Injuries
                 { "ceo_se_bleeding", "Laceration" },
-                { "ceo_se_bleeding_tip", "Deep bleeding wound.\n• Periodic blood loss.\n• <color=#FF6E6E>Sprinting or dodge-rolling doubles bleed damage!</color>\n• Standing or walking lets the wound clot faster." },
-                { "ceo_se_bleeding_start", "Lacerated! Don't sprint!" },
+                { "ceo_se_bleeding_tip", "<color=#D8C8A8><i>Deep open wound causing continuous blood loss.</i></color>\n\n• Periodic Health Loss: <color=#FF6E6E>Active</color>\n• Sprint & Dodge Bleed Damage: <color=#FF6E6E>x2</color>\n• <color=#FFD278>Recovery</color>: Standing or walking accelerates clotting" },
+                { "ceo_se_bleeding_start", "Lacerated" },
 
                 { "ceo_se_hamstrung", "Pierced Tendon" },
-                { "ceo_se_hamstrung_tip", "Crippled leg tendon.\n• Movement speed: <color=#FF6E6E>-{0}%</color>\n• Jump & dodge stamina cost: <color=#FF6E6E>+{1}%</color>" },
-                { "ceo_se_hamstrung_start", "Pierced Tendon!" },
+                { "ceo_se_hamstrung_tip", "<color=#D8C8A8><i>Severely damaged leg tendon hindering mobility.</i></color>\n\n• Movement Speed: <color=#FF6E6E>-{0}%</color>\n• Jump & Dodge Stamina Cost: <color=#FF6E6E>+{1}%</color>" },
+                { "ceo_se_hamstrung_start", "Pierced Tendon" },
 
                 { "ceo_se_armorsunder", "Sundered Armor" },
-                { "ceo_se_armorsunder_tip", "Crushing impact cracked your defenses.\n• Total Armor: <color=#FF6E6E>-{0}%</color>" },
-                { "ceo_se_armorsunder_start", "Armor Sundered!" },
+                { "ceo_se_armorsunder_tip", "<color=#D8C8A8><i>Crushing impact compromised your armor plates.</i></color>\n\n• Total Armor: <color=#FF6E6E>-{0}%</color>" },
+                { "ceo_se_armorsunder_start", "Sundered Armor" },
 
                 { "ceo_se_winded", "Winded" },
-                { "ceo_se_winded_tip", "Heavy blow knocked the wind out of you.\n• Stamina regeneration: <color=#FF6E6E>-{0}%</color>" },
-                { "ceo_se_winded_start", "Winded!" },
+                { "ceo_se_winded_tip", "<color=#D8C8A8><i>Heavy blow knocked the breath from your lungs.</i></color>\n\n• Stamina Regeneration: <color=#FF6E6E>-{0}%</color>" },
+                { "ceo_se_winded_start", "Winded" },
 
                 { "ceo_se_eitrburn", "Eitr Burn" },
-                { "ceo_se_eitrburn_tip", "Unstable arcane backlash.\n• Eitr regeneration: <color=#FF6E6E>-{0}%</color>\n• <color=#FF6E6E>Spending Eitr burns {1}% of spent Eitr from your Health!</color>" },
-                { "ceo_se_eitrburn_start", "Eitr Burn!" },
+                { "ceo_se_eitrburn_tip", "<color=#D8C8A8><i>Unstable arcane feedback scorching your veins.</i></color>\n\n• Eitr Regeneration: <color=#FF6E6E>-{0}%</color>\n• <color=#FF6E6E>Backlash</color>: Spending Eitr burns <color=#FF6E6E>{1}%</color> of spent Eitr from Health" },
+                { "ceo_se_eitrburn_start", "Eitr Burn" },
 
                 { "ceo_se_rot", "Putrid Rot" },
-                { "ceo_se_rot_tip", "Festering necrosis in your veins.\n• All incoming healing & regen: <color=#FF6E6E>-{0}%</color>" },
-                { "ceo_se_rot_start", "Inflicted with Putrid Rot!" },
+                { "ceo_se_rot_tip", "<color=#D8C8A8><i>Festering necrosis suppressing natural recovery.</i></color>\n\n• Incoming Healing & Health Regeneration: <color=#FF6E6E>-{0}%</color>" },
+                { "ceo_se_rot_start", "Putrid Rot" },
 
                 // Champion tags & Blood Dominion immunity
                 { "ceo_champ_dominion_immune", "A Champion's will cannot be dominated!" },
@@ -80,28 +80,28 @@ namespace CoarstalsEnemyOverhaul
             {
                 // 6 Боевых Травм
                 { "ceo_se_bleeding", "Рваная рана" },
-                { "ceo_se_bleeding_tip", "Глубокое кровотечение.\n• Периодическая потеря крови.\n• <color=#FF6E6E>Бег на спринте и перекаты усиливают кровотечение в 2 раза!</color>\n• Шаг или остановка ускоряют заживление раны." },
-                { "ceo_se_bleeding_start", "Рваная рана! Не бегите!" },
+                { "ceo_se_bleeding_tip", "<color=#D8C8A8><i>Глубокое рассечение с непрерывной потерей крови.</i></color>\n\n• Периодическая потеря здоровья: <color=#FF6E6E>Активна</color>\n• Урон кровотечения при беге и перекате: <color=#FF6E6E>x2</color>\n• <color=#FFD278>Свёртывание</color>: шаг или остановка ускоряют заживление раны" },
+                { "ceo_se_bleeding_start", "Рваная рана" },
 
                 { "ceo_se_hamstrung", "Простреленное сухожилие" },
-                { "ceo_se_hamstrung_tip", "Повреждено сухожилие ноги.\n• Скорость передвижения: <color=#FF6E6E>-{0}%</color>\n• Расход выносливости на прыжок и перекат: <color=#FF6E6E>+{1}%</color>" },
-                { "ceo_se_hamstrung_start", "Прострелено сухожилие!" },
+                { "ceo_se_hamstrung_tip", "<color=#D8C8A8><i>Тяжёлое повреждение сухожилия сковывает шаг.</i></color>\n\n• Скорость передвижения: <color=#FF6E6E>-{0}%</color>\n• Расход выносливости на прыжок и перекат: <color=#FF6E6E>+{1}%</color>" },
+                { "ceo_se_hamstrung_start", "Простреленное сухожилие" },
 
                 { "ceo_se_armorsunder", "Раскол брони" },
-                { "ceo_se_armorsunder_tip", "Сокрушительный удар проломил защиту.\n• Общая броня: <color=#FF6E6E>-{0}%</color>" },
-                { "ceo_se_armorsunder_start", "Раскол брони!" },
+                { "ceo_se_armorsunder_tip", "<color=#D8C8A8><i>Сокрушительный удар ослабил защитные пластины.</i></color>\n\n• Общая броня: <color=#FF6E6E>-{0}%</color>" },
+                { "ceo_se_armorsunder_start", "Раскол брони" },
 
                 { "ceo_se_winded", "Выбитое дыхание" },
-                { "ceo_se_winded_tip", "Тяжёлая контузия сбила дыхание.\n• Восстановление выносливости: <color=#FF6E6E>-{0}%</color>" },
-                { "ceo_se_winded_start", "Сбито дыхание!" },
+                { "ceo_se_winded_tip", "<color=#D8C8A8><i>Тяжёлая контузия мешает восстановить дыхание.</i></color>\n\n• Восстановление выносливости: <color=#FF6E6E>-{0}%</color>" },
+                { "ceo_se_winded_start", "Выбитое дыхание" },
 
                 { "ceo_se_eitrburn", "Ожог Эйтра" },
-                { "ceo_se_eitrburn_tip", "Нестабильное магическое выгорание.\n• Восстановление Эйтра: <color=#FF6E6E>-{0}%</color>\n• <color=#FF6E6E>Трата Эйтра сжигает здоровье ({1}% от потраченного Эйтра)!</color>" },
-                { "ceo_se_eitrburn_start", "Ожог Эйтра!" },
+                { "ceo_se_eitrburn_tip", "<color=#D8C8A8><i>Нестабильное магическое выгорание поражает сосуды.</i></color>\n\n• Восстановление Эйтра: <color=#FF6E6E>-{0}%</color>\n• <color=#FF6E6E>Отдача</color>: трата Эйтра отнимает здоровье (<color=#FF6E6E>{1}%</color> от затрат Эйтра)" },
+                { "ceo_se_eitrburn_start", "Ожог Эйтра" },
 
                 { "ceo_se_rot", "Заражение" },
-                { "ceo_se_rot_tip", "Трупное гниение отравляет кровь.\n• Эффективность любого лечения и регенерации: <color=#FF6E6E>-{0}%</color>" },
-                { "ceo_se_rot_start", "Трупное заражение!" },
+                { "ceo_se_rot_tip", "<color=#D8C8A8><i>Трупный яд подавляет естественное заживление ран.</i></color>\n\n• Эффективность исцеления и восстановления здоровья: <color=#FF6E6E>-{0}%</color>" },
+                { "ceo_se_rot_start", "Заражение" },
 
                 // Чемпионы и иммунитет к Посоху Крови
                 { "ceo_champ_dominion_immune", "Волю Чемпиона невозможно подчинить!" },

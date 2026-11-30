@@ -327,7 +327,7 @@ namespace CoarstalsEnemyOverhaul
             { "GoblinArcher", "TrophyGoblin" },
             { "GoblinBrute", "TrophyGoblinBrute" },
             { "GoblinShaman", "TrophyGoblinShaman" },
-            { "Deathsquito", "Needle" },
+            { "Deathsquito", "TrophyDeathsquito" },
             { "Lox", "TrophyLox" },
             { "BlobTar", "TrophyGrowth" },
             { "Seeker", "TrophySeeker" },
@@ -930,6 +930,11 @@ namespace CoarstalsEnemyOverhaul
                 int minC = Mathf.Max(1, Mathf.RoundToInt(EnemyOverhaulConfig.ChampionMinCoins.Value * biomeCoinScale));
                 int maxC = Mathf.Max(minC, Mathf.RoundToInt(EnemyOverhaulConfig.ChampionMaxCoins.Value * biomeCoinScale));
                 int coinAmount = UnityEngine.Random.Range(minC, maxC + 1);
+                if (CoarstalsRPClasses.RPBeggarEvolutionCombat.HasNearbyBeggarWithNode(
+                    champion.transform.position, 35f, CoarstalsRPClasses.RPClassEvolutionManager.NodeB2))
+                {
+                    coinAmount = Mathf.Max(coinAmount + 1, Mathf.RoundToInt(coinAmount * 1.35f));
+                }
                 DropItemStack(coinsPrefab, coinAmount, dropCenter);
             }
 

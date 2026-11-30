@@ -55,6 +55,8 @@ namespace NewDualAxesMod
         public static ConfigEntry<float> SwampSpiritDamage;
         public static ConfigEntry<float> SwampSpiritPerLevel;
         public static ConfigEntry<float> SwampEnemySlowPercent;
+        public static ConfigEntry<float> SwampEnemySlowPerLevel;
+        public static ConfigEntry<float> SwampEnemyMaxSlowPercent;
         public static ConfigEntry<string> SwampStaffRecipe;
 
         public static ConfigEntry<float> MountainDrawEitrPerSec;
@@ -148,8 +150,9 @@ namespace NewDualAxesMod
         internal static EffectList s_vanillaPoisonBombHitEffects;
         internal static EffectList s_vanillaBloodHitEffects;
 
-        // Active Swamp Miasma resistance-strip & slow registry (Character -> expiry Time.time)
+        // Active Swamp Miasma resistance-strip & slow registry (Character -> expiry Time.time & slow %)
         internal static readonly Dictionary<Character, float> s_miasmaAfflicted = new Dictionary<Character, float>();
+        internal static readonly Dictionary<Character, float> s_miasmaSlowPercent = new Dictionary<Character, float>();
 
         // Active Plains Blood-Harvest Totem instances globally & per caster Player (strictly max 1 active totem per caster)
         internal static readonly HashSet<PlainsBloodHarvestTotemZone> s_allActivePlainsTotems = new HashSet<PlainsBloodHarvestTotemZone>();
@@ -207,12 +210,14 @@ namespace NewDualAxesMod
             SwampEitrCost = config.Bind(secSwamp, "EitrCost", 80f, new ConfigDescription("Eitr cost per Spirit Miasma cast.", null, adminAttr));
             SwampCloudDuration = config.Bind(secSwamp, "CloudDurationSeconds", 8.0f, new ConfigDescription("Duration of the resistance-stripping Spirit Miasma cloud.", null, adminAttr));
             SwampCloudRadius = config.Bind(secSwamp, "CloudRadiusMeters", 7.2f, new ConfigDescription("Radius of the Spirit Miasma cloud in meters.", null, adminAttr));
-            SwampTickInterval = config.Bind(secSwamp, "TickIntervalSecondsV2", 2.0f, new ConfigDescription("Interval in seconds between Spirit Miasma cloud damage ticks (default 2.0s).", null, adminAttr));
-            SwampPoisonDamage = config.Bind(secSwamp, "PoisonDamagePerTickV3", 5f, new ConfigDescription("Base Poison damage dealt per tick at level 1 (5 Poison).", null, adminAttr));
-            SwampPoisonPerLevel = config.Bind(secSwamp, "PoisonDamagePerLevelV2", 5f, new ConfigDescription("Additional Poison damage per tick per upgrade level (+5/lvl => 5 / 10 / 15 / 20).", null, adminAttr));
-            SwampSpiritDamage = config.Bind(secSwamp, "SpiritDamagePerTickV2", 5f, new ConfigDescription("Base Spirit damage dealt per tick at level 1 (5 Spirit).", null, adminAttr));
-            SwampSpiritPerLevel = config.Bind(secSwamp, "SpiritDamagePerLevelV2", 5f, new ConfigDescription("Additional Spirit damage per tick per upgrade level (+5/lvl => 5 / 10 / 15 / 20).", null, adminAttr));
-            SwampEnemySlowPercent = config.Bind(secSwamp, "EnemyMoveSpeedSlowPercent", 20f, new ConfigDescription("Movement speed reduction (%) applied to enemies inside the Spirit Miasma cloud (default 20%).", null, adminAttr));
+            SwampTickInterval = config.Bind(secSwamp, "TickIntervalSecondsV2", 2.0f, new ConfigDescription("Interval in seconds between Spirit Miasma cloud pulses (default 2.0s).", null, adminAttr));
+            SwampPoisonDamage = config.Bind(secSwamp, "PoisonDamagePerTickV3", 5f, new ConfigDescription("Base Poison DoT damage applied per cloud pulse (5 Poison).", null, adminAttr));
+            SwampPoisonPerLevel = config.Bind(secSwamp, "PoisonDamagePerLevelV3", 0f, new ConfigDescription("Additional Poison damage per upgrade level (0 = fixed 5 Poison; upgrades scale enemy slow instead).", null, adminAttr));
+            SwampSpiritDamage = config.Bind(secSwamp, "SpiritDamagePerTickV2", 5f, new ConfigDescription("Base Spirit DoT damage applied per cloud pulse (5 Spirit).", null, adminAttr));
+            SwampSpiritPerLevel = config.Bind(secSwamp, "SpiritDamagePerLevelV3", 0f, new ConfigDescription("Additional Spirit damage per upgrade level (0 = fixed 5 Spirit; upgrades scale enemy slow instead).", null, adminAttr));
+            SwampEnemySlowPercent = config.Bind(secSwamp, "BaseEnemySlowPercentV2", 10f, new ConfigDescription("Base movement speed reduction (%) at staff level 1 inside the Spirit Miasma cloud (default 10%).", null, adminAttr));
+            SwampEnemySlowPerLevel = config.Bind(secSwamp, "ExtraSlowPercentPerLevelV2", 5f, new ConfigDescription("Additional movement speed reduction (%) per staff upgrade level (+5%/lvl => 10% / 15% / 20% / 25%).", null, adminAttr));
+            SwampEnemyMaxSlowPercent = config.Bind(secSwamp, "MaxEnemySlowPercentV2", 25f, new ConfigDescription("Maximum movement speed reduction (%) from staff upgrades (default 25% cap).", null, adminAttr));
             SwampStaffRecipe = config.Bind(
                 secSwamp,
                 "Recipe",
@@ -267,18 +272,18 @@ namespace NewDualAxesMod
                 { "item_staff_meadows", "Staff of Whispering Wind" },
                 { "item_staff_meadows_desc", "Assembled from forgotten Meadows relics. Releases piercing crescent blades of compressed wind with powerful knockback (21m range)." },
                 { "item_staff_blackforest", "Staff of Purification" },
-                { "item_staff_blackforest_desc", "A shamanic Black Forest staff crowned with a living emerald heart. Releases a radiant 10m wave of forest vitality that cleanses all combat injuries and negative status effects before restoring health (+30/40/50/60 HP by level; x1.5 stronger inside a Blood Totem field)." },
+                { "item_staff_blackforest_desc", "A shamanic Black Forest staff crowned with a living emerald heart. Releases a radiant 10m wave of forest vitality that cleanses all combat injuries and negative status effects on allies and summoned skeletons before restoring health (+30/40/50/60 HP by level; x1.5 stronger inside a Blood Totem field)." },
                 { "item_staff_swamp", "Censer of Restless Spirit" },
-                { "item_staff_swamp_desc", "A rusted iron censer forged from crypt chains and bog roots. Hurls spirit miasma that detonates into an 8-second cloud dealing damage every 2 seconds, slowing enemies by 20%, and stripping ALL enemy damage resistances." },
+                { "item_staff_swamp_desc", "A rusted iron censer forged from crypt chains and bog roots. Hurls spirit miasma that detonates into an 8-second cloud pulsing Poison and Spirit DoT ticks every 2 seconds, slowing enemies by 10/15/20/25% by level (max 25%), and stripping ALL enemy damage resistances." },
                 { "item_staff_mountain", "Thor's Thunder Tuning Staff" },
                 { "item_staff_mountain_desc", "A silver-obsidian tuning fork etched with Thor's knot. Hold to charge and release a piercing hitscan lightning railgun beam through foes, trees, and structures." },
                 { "item_staff_mountain_eitrhold", "Eitr drain" },
                 { "item_staff_mountain_chargetime", "Charge time" },
                 { "item_staff_plains", "Staff of Blood Harvest" },
-                { "item_staff_plains_desc", "A Black Metal ritual staff that deploys a Blood Ritual Totem (15/30/45/60s by level, max 1 active totem) summoning a crimson rainstorm. Inside the blood rain, the aura has no timer (and lingers 5s after leaving), enemies move 40% slower, Staff of Purification healing is 1.5x stronger, and players gain +10% move speed, +50% HP & Eitr regen, and -30% to all action costs." },
+                { "item_staff_plains_desc", "A Black Metal ritual staff that deploys a Blood Ritual Totem (15/30/45/60s by level, max 1 active totem) summoning a crimson rainstorm. Inside the blood rain, the aura has no timer (and lingers 5s after leaving), enemies move 40% slower, Staff of Purification healing is 1.5x stronger, and players & summoned skeletons gain +10% move speed, +50% HP & Eitr regen, and -30% to all action costs." },
 
                 { "se_plains_bloodfield_name", "Blood Totem Aura" },
-                { "se_plains_bloodfield_tooltip", "Movement speed +10%\nHealth regeneration +50%\nEitr regeneration +50%\nAll stamina, eitr & health action costs -30%\nStaff of Purification healing x1.5\nEnemies in field slowed by 40%" },
+                { "se_plains_bloodfield_tooltip", "<color=#D8C8A8><i>Empowered within the crimson rain of the Blood Harvest Totem.</i></color>\n\n• Movement Speed: <color=#80E878>+10%</color>\n• Health Regeneration (Players & Skeletons): <color=#80E878>+50%</color>\n• Eitr Regeneration: <color=#80E878>+50%</color>\n• Stamina, Eitr & Health Action Costs: <color=#80E878>-30%</color>\n• Staff of Purification Healing: <color=#80E878>x1.5</color>\n• <color=#FFD278>Field Debuff</color>: Enemies inside are slowed by <color=#80E878>40%</color>" },
 
                 { "msg_bf_cleansed", "Purified" },
                 { "msg_mtn_fizzle", "Charge aborted! Hold until 100% charged" }
@@ -297,18 +302,18 @@ namespace NewDualAxesMod
                 { "item_staff_meadows", "Посох Шепчущего Ветра" },
                 { "item_staff_meadows_desc", "Собранный из древних реликвий Лугов посох магии стихий. Выпускает мощно отбрасывающие пронзающие серпы сжатого ветра на дальность 21 м." },
                 { "item_staff_blackforest", "Посох Очищения" },
-                { "item_staff_blackforest_desc", "Шаманский посох Чёрного Леса с живым изумрудным кристаллом на магии крови. Выпускает вокруг заклинателя целебную волну радиусом 10 м, снимающую все боевые травмы и негативные эффекты и восстанавливающую здоровье (+30/40/50/60 HP по уровню; в 1,5 раза сильнее в поле Кровавого Тотема)." },
+                { "item_staff_blackforest_desc", "Шаманский посох Чёрного Леса с живым изумрудным кристаллом на магии крови. Выпускает вокруг заклинателя целебную волну радиусом 10 м, снимающую все боевые травмы и негативные эффекты и восстанавливающую здоровье игрокам и призванным скелетам (+30/40/50/60 HP по уровню; в 1,5 раза сильнее в поле Кровавого Тотема)." },
                 { "item_staff_swamp", "Кадило Беспокойного Духа" },
-                { "item_staff_swamp_desc", "Болотное кадило магии стихий на ржавых цепях. Взрывает духовную миазму, оставляя на 8 секунд широкое облако дыма: наносит урон каждые 2 секунды, замедляет бег врагов на 20% и полностью снимает все сопротивления и иммунитеты к урону." },
+                { "item_staff_swamp_desc", "Болотное кадило магии стихий на ржавых цепях. Взрывает духовную миазму, оставляя на 8 секунд широкое облако дыма: накладывает тикающий урон ядом и духом каждые 2 секунды, замедляет бег врагов на 10/15/20/25% по уровню (макс. 25%) и полностью снимает все сопротивления и иммунитеты к урону." },
                 { "item_staff_mountain", "Громовой Камертон Тора" },
                 { "item_staff_mountain_desc", "Серебряно-обсидиановый рейлган магии стихий со знаком Тора. При полной зарядке выпускает мощный луч молнии навылет сквозь врагов, деревья и постройки." },
                 { "item_staff_mountain_eitrhold", "Расход эйтра" },
                 { "item_staff_mountain_chargetime", "Время зарядки" },
                 { "item_staff_plains", "Посох Кровавой Жатвы" },
-                { "item_staff_plains_desc", "Ритуальный посох Равнин на магии крови (75 Эйтра и 50 HP, 15/30/45/60 сек. по уровню, лимит: 1 тотем). Призывает кровавый дождь в области тотема: пока вы внутри круга, бафф действует без таймера (а при выходе длится ещё 5 сек.), враги замедлены на 40%, исцеление Посоха Очищения усилено в 1,5 раза, а игроки получают +10% скорости, -30% всех затрат и +50% регенерации HP и эйтра." },
+                { "item_staff_plains_desc", "Ритуальный посох Равнин на магии крови (75 Эйтра и 50 HP, 15/30/45/60 сек. по уровню, лимит: 1 тотем). Призывает кровавый дождь в области тотема: пока вы внутри круга, бафф действует без таймера (а при выходе длится ещё 5 сек.), враги замедлены на 40%, исцеление Посоха Очищения усилено в 1,5 раза, а игроки и призванные скелеты получают +10% скорости, -30% всех затрат и +50% регенерации HP и эйтра." },
 
                 { "se_plains_bloodfield_name", "Поле Кровавого Тотема" },
-                { "se_plains_bloodfield_tooltip", "Скорость передвижения: +10%\nВосстановление здоровья: +50%\nВосстановление эйтра: +50%\nВсе затраты выносливости, эйтра и здоровья: -30%\nИсцеление Посоха Очищения: x1,5\nВраги в поле замедлены на 40%" },
+                { "se_plains_bloodfield_tooltip", "<color=#D8C8A8><i>Благословение ритуального дождя Посоха Кровавой Жатвы.</i></color>\n\n• Скорость передвижения: <color=#80E878>+10%</color>\n• Восстановление здоровья (игроки и скелеты): <color=#80E878>+50%</color>\n• Восстановление Эйтра: <color=#80E878>+50%</color>\n• Затраты выносливости, Эйтра и здоровья: <color=#80E878>-30%</color>\n• Исцеление Посоха Очищения: <color=#80E878>x1.5</color>\n• <color=#FFD278>Подавление</color>: враги в круге замедлены на <color=#80E878>40%</color>" },
 
                 { "msg_bf_cleansed", "Очищение" },
                 { "msg_mtn_fizzle", "Заряд сорвался! Удерживайте до полной зарядки" }
@@ -2268,16 +2273,40 @@ namespace NewDualAxesMod
         }
 
         // ====================================================================================================
-        // HELPER: Swamp Miasma Resistance Stripper
+        // HELPER: Swamp Miasma Resistance Stripper & Level-Scaled Slow (10% / 15% / 20% / 25%, Max 25%)
         // ====================================================================================================
-        internal static void MarkCharacterMiasmaAfflicted(Character c, float graceSeconds)
+        public static float GetSwampSlowPercentForQuality(int quality)
+        {
+            int q = Mathf.Max(1, quality);
+            float baseSlow = SwampEnemySlowPercent != null ? SwampEnemySlowPercent.Value : 10f;
+            float perLvl = SwampEnemySlowPerLevel != null ? SwampEnemySlowPerLevel.Value : 5f;
+            float maxSlow = SwampEnemyMaxSlowPercent != null ? Mathf.Clamp(SwampEnemyMaxSlowPercent.Value, 0f, 95f) : 25f;
+            return Mathf.Clamp(baseSlow + perLvl * (q - 1), 0f, maxSlow);
+        }
+
+        internal static void MarkCharacterMiasmaAfflicted(Character c, float graceSeconds, float slowPercent)
         {
             if (c == null) return;
-            float exp = Time.time + graceSeconds;
-            float cur;
-            if (!s_miasmaAfflicted.TryGetValue(c, out cur) || exp > cur)
+            float maxSlow = SwampEnemyMaxSlowPercent != null ? Mathf.Clamp(SwampEnemyMaxSlowPercent.Value, 0f, 95f) : 25f;
+            float clampedSlow = Mathf.Clamp(slowPercent, 0f, maxSlow);
+
+            float now = Time.time;
+            float exp = now + graceSeconds;
+            float curExp;
+            bool wasActive = s_miasmaAfflicted.TryGetValue(c, out curExp) && now <= curExp;
+            if (!wasActive || exp > curExp)
             {
                 s_miasmaAfflicted[c] = exp;
+            }
+
+            float prevSlow;
+            if (!wasActive || !s_miasmaSlowPercent.TryGetValue(c, out prevSlow))
+            {
+                s_miasmaSlowPercent[c] = clampedSlow;
+            }
+            else
+            {
+                s_miasmaSlowPercent[c] = Mathf.Min(maxSlow, Mathf.Max(prevSlow, clampedSlow));
             }
         }
 
@@ -2289,7 +2318,34 @@ namespace NewDualAxesMod
             {
                 if (Time.time <= exp) return true;
                 s_miasmaAfflicted.Remove(c);
+                s_miasmaSlowPercent.Remove(c);
             }
+            return false;
+        }
+
+        internal static float GetCharacterMiasmaSlowPercent(Character c)
+        {
+            if (c == null) return 0f;
+            float maxSlow = SwampEnemyMaxSlowPercent != null ? Mathf.Clamp(SwampEnemyMaxSlowPercent.Value, 0f, 95f) : 25f;
+            float pct;
+            if (s_miasmaSlowPercent.TryGetValue(c, out pct))
+            {
+                return Mathf.Clamp(pct, 0f, maxSlow);
+            }
+            return GetSwampSlowPercentForQuality(1);
+        }
+
+        internal static bool IsSummonedFriendlySkeleton(Character ch, Character referenceAlly)
+        {
+            if (ch == null || ch.IsDead() || ch.IsPlayer()) return false;
+            string pName = Utils.GetPrefabName(ch.gameObject);
+            if (string.IsNullOrEmpty(pName)) return false;
+            string low = pName.ToLowerInvariant();
+            if (!low.Contains("skeleton")) return false;
+            if (low.StartsWith("skeleton_friendly", StringComparison.Ordinal)) return true;
+            if (ch.IsTamed()) return true;
+            Character ally = referenceAlly != null ? referenceAlly : Player.m_localPlayer;
+            if (ally != null && !BaseAI.IsEnemy(ally, ch)) return true;
             return false;
         }
 
@@ -2529,14 +2585,15 @@ namespace NewDualAxesMod
             return sem != null && s_plainsBuffStatusHash != 0 && sem.HaveStatusEffect(s_plainsBuffStatusHash);
         }
 
-        public static void ApplyPurificationAndHealLocal(Player target, float healAmount)
+        public static void ApplyPurificationAndHealCharacterLocal(Character target, float healAmount)
         {
             if (target == null || target.IsDead()) return;
 
-            // 1. Cleanse all 6 Combat Injuries FIRST (including Rot -50% healing penalty so the heal applies at 100% strength!)
-            if (EnemyOverhaulModule.IsActive)
+            // 1. Cleanse all 6 Combat Injuries FIRST if target is a Player (including Rot -50% healing penalty so heal applies at 100% strength!)
+            Player targetPlayer = target as Player;
+            if (targetPlayer != null && EnemyOverhaulModule.IsActive)
             {
-                EnemyInjuryManager.ClearAllInjuries(target);
+                EnemyInjuryManager.ClearAllInjuries(targetPlayer);
             }
 
             // 2. Cleanse vanilla combat/weather debuffs (Burning, Poison, Frost, Tared, Lightning, Spirit, Smoked, Wet)
@@ -2554,7 +2611,7 @@ namespace NewDualAxesMod
                 }
             }
 
-            // 3. Apply full heal (+25 / +35 / +45 / +55 HP) and show floating green heal number even if already at 100% HP
+            // 3. Apply full heal (+30 / +40 / +50 / +60 HP, x1.5 in Blood Totem field) and show floating green heal number even if already at 100% HP
             if (healAmount > 0.01f)
             {
                 float hpBefore = target.GetHealth();
@@ -2565,6 +2622,11 @@ namespace NewDualAxesMod
                     DamageText.instance.ShowText(DamageText.TextType.Heal, target.GetTopPoint(), healAmount, true);
                 }
             }
+        }
+
+        public static void ApplyPurificationAndHealLocal(Player target, float healAmount)
+        {
+            ApplyPurificationAndHealCharacterLocal(target, healAmount);
         }
 
         internal static void ExecutePurificationWave(Character owner, ItemDrop.ItemData weapon)
@@ -2593,7 +2655,7 @@ namespace NewDualAxesMod
                 }
             }
 
-            // Cleanse & heal every living player within 10m (including the caster)
+            // 1) Cleanse & heal every living Player within 10m (including the caster)
             float rSq = radius * radius;
             List<Player> players = Player.GetAllPlayers();
             int affectedCount = 0;
@@ -2616,8 +2678,37 @@ namespace NewDualAxesMod
                         }
                         else
                         {
-                            ApplyPurificationAndHealLocal(p, finalHeal);
+                            ApplyPurificationAndHealCharacterLocal(p, finalHeal);
                         }
+                        RPSorcererEvolutionCombat.ApplyCovenWardFromPurification(owner, p);
+                        affectedCount++;
+                    }
+                }
+            }
+
+            // 2) Cleanse & heal all friendly summoned Skeletons from Dead Raiser ("Воскрешатель") within 10m!
+            List<Character> allChars = Character.GetAllCharacters();
+            if (allChars != null)
+            {
+                for (int i = 0; i < allChars.Count; i++)
+                {
+                    Character skel = allChars[i];
+                    if (!IsSummonedFriendlySkeleton(skel, owner)) continue;
+                    if ((skel.transform.position - center).sqrMagnitude <= rSq)
+                    {
+                        bool empowered = casterInTotem || IsPlayerEmpoweredByPlainsTotemForHeal(skel);
+                        float finalHeal = empowered ? (baseHealAmount * totemHealMult) : baseHealAmount;
+
+                        ZNetView nv = skel.GetComponent<ZNetView>();
+                        if (nv != null && nv.IsValid() && !nv.IsOwner())
+                        {
+                            nv.InvokeRPC(RpcPurifyPlayer, finalHeal);
+                        }
+                        else
+                        {
+                            ApplyPurificationAndHealCharacterLocal(skel, finalHeal);
+                        }
+                        RPSorcererEvolutionCombat.ApplyCovenWardFromPurification(owner, skel);
                         affectedCount++;
                     }
                 }
@@ -3149,11 +3240,21 @@ namespace NewDualAxesMod
     [HarmonyPatch(typeof(Character), "RPC_Damage")]
     public static class Character_RPCDamage_SwampMiasmaImmunityBypass_Patch
     {
-        private static void Prefix(Character __instance, out HitData.DamageModifiers __state)
+        public struct MiasmaRpcState
         {
-            __state = __instance.m_damageModifiers;
-            if (__instance != null && MagicStavesModule.IsCharacterMiasmaAfflicted(__instance))
+            public HitData.DamageModifiers SavedMods;
+            public bool HadFrostHit;
+        }
+
+        private static void Prefix(Character __instance, HitData hit, out MiasmaRpcState __state)
+        {
+            __state = new MiasmaRpcState();
+            if (__instance == null) return;
+            __state.SavedMods = __instance.m_damageModifiers;
+
+            if (MagicStavesModule.IsCharacterMiasmaAfflicted(__instance))
             {
+                __state.HadFrostHit = (hit != null && hit.m_damage.m_frost > 0.05f);
                 __instance.m_damageModifiers.m_blunt = MagicStavesModule.StripResistModifier(__instance.m_damageModifiers.m_blunt);
                 __instance.m_damageModifiers.m_slash = MagicStavesModule.StripResistModifier(__instance.m_damageModifiers.m_slash);
                 __instance.m_damageModifiers.m_pierce = MagicStavesModule.StripResistModifier(__instance.m_damageModifiers.m_pierce);
@@ -3165,39 +3266,67 @@ namespace NewDualAxesMod
             }
         }
 
-        private static void Postfix(Character __instance, HitData.DamageModifiers __state)
+        private static void Postfix(Character __instance, MiasmaRpcState __state)
         {
-            if (__instance != null)
+            if (__instance == null) return;
+            __instance.m_damageModifiers = __state.SavedMods;
+
+            // Ensure Frost Boss Soul enchantments inside the Miasma Cloud apply a reliable, visible SE_Frost chill & slow
+            // even against high-HP enemies/bosses where vanilla `frostDmg / MaxHP * freezeTime` would otherwise expire in <0.1s!
+            if (__state.HadFrostHit)
             {
-                __instance.m_damageModifiers = __state;
+                SEMan sem = __instance.GetSEMan();
+                if (sem != null)
+                {
+                    StatusEffect frostSe = sem.GetStatusEffect(SEMan.s_statusEffectFrost);
+                    if (frostSe != null)
+                    {
+                        float minChillDuration = 2.4f;
+                        if (frostSe.m_ttl < minChillDuration)
+                        {
+                            frostSe.m_ttl = minChillDuration;
+                        }
+                        frostSe.ResetTime();
+                    }
+                }
             }
         }
     }
 
     /// <summary>
-    /// Registers the atomic co-op RPC for the Black Forest Staff of Purification on every spawned Player
-    /// so cleansing injuries/debuffs and healing (+25..+55 HP) execute in strict sequence on remote allies!
+    /// Registers the atomic co-op RPC for the Black Forest Staff of Purification on every spawned Player and friendly summoned Skeleton
+    /// so cleansing injuries/debuffs and healing (+30..+60 HP) execute in strict sequence on remote allies & minions!
     /// </summary>
     [HarmonyPatch(typeof(Character), "Awake")]
     public static class Character_Awake_PurificationRpc_Patch
     {
         private static void Postfix(Character __instance)
         {
-            Player p = __instance as Player;
-            if (p == null) return;
-            ZNetView nv = p.GetComponent<ZNetView>();
+            if (__instance == null) return;
+            bool isPlayer = (__instance is Player);
+            if (!isPlayer)
+            {
+                string pName = Utils.GetPrefabName(__instance.gameObject);
+                if (string.IsNullOrEmpty(pName) || pName.IndexOf("skeleton", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    return;
+                }
+            }
+
+            ZNetView nv = __instance.GetComponent<ZNetView>();
             if (nv == null || !nv.IsValid()) return;
 
+            Character targetRef = __instance;
             nv.Register<float>(MagicStavesModule.RpcPurifyPlayer, delegate(long sender, float healAmount)
             {
-                MagicStavesModule.ApplyPurificationAndHealLocal(p, healAmount);
+                MagicStavesModule.ApplyPurificationAndHealCharacterLocal(targetRef, healAmount);
             });
         }
     }
 
     /// <summary>
-    /// Slows enemies inside the Swamp Miasma Cloud by 20% (`speed *= 0.80f`) and inside the Plains Blood Totem field by 40% (`speed *= 0.60f`).
-    /// Note: Player +10% move speed, +50% HP & Eitr regen, and -30% ALL stamina costs are handled natively by `SE_PlainsBloodFieldBuff` (`SE_Stats`)!
+    /// Slows enemies inside the Swamp Miasma Cloud by 10/15/20/25% (capped at 25%) and inside the Plains Blood Totem field by 40% (`speed *= 0.60f`).
+    /// Note: Player & Skeleton +10% move speed, +50% HP & Eitr regen, and -30% ALL stamina costs are handled by `SE_PlainsBloodFieldBuff` (`SE_Stats`)!
     /// </summary>
     [HarmonyPatch(typeof(SEMan), "ApplyStatusEffectSpeedMods")]
     public static class SEMan_ApplyStatusEffectSpeedMods_PlainsFieldSlow_Patch
@@ -3208,9 +3337,7 @@ namespace NewDualAxesMod
 
             if (MagicStavesModule.IsCharacterMiasmaAfflicted(___m_character))
             {
-                float swampSlowPct = MagicStavesModule.SwampEnemySlowPercent != null
-                    ? Mathf.Clamp(MagicStavesModule.SwampEnemySlowPercent.Value, 0f, 95f)
-                    : 20f;
+                float swampSlowPct = MagicStavesModule.GetCharacterMiasmaSlowPercent(___m_character);
                 speed *= (1f - swampSlowPct * 0.01f);
             }
 
@@ -3642,14 +3769,14 @@ namespace NewDualAxesMod
             if (MagicStavesModule.IsRussianLanguageSelected())
             {
                 return string.Format(
-                    "\n<color=#55ff99>Волна очищения (радиус {0:F0} м):\n• Снимает все боевые травмы и негативные эффекты\n• Восстанавливает здоровье: +{1:F0} HP (+{2:F0} HP в поле Кровавого Тотема)</color>",
+                    "\n<color=#55ff99>Волна очищения (радиус {0:F0} м):\n• Снимает все боевые травмы и негативные эффекты\n• Лечит игроков и скелетов «Воскрешателя»: +{1:F0} HP (+{2:F0} HP в поле Кровавого Тотема)</color>",
                     rad,
                     heal,
                     boostedHeal
                 );
             }
             return string.Format(
-                "\n<color=#55ff99>Purification Wave ({0:F0} m radius):\n• Cleanses all combat injuries & negative status effects\n• Restores health: +{1:F0} HP (+{2:F0} HP in Blood Totem field)</color>",
+                "\n<color=#55ff99>Purification Wave ({0:F0} m radius):\n• Cleanses all combat injuries & negative status effects\n• Heals players & Dead Raiser skeletons: +{1:F0} HP (+{2:F0} HP in Blood Totem field)</color>",
                 rad,
                 heal,
                 boostedHeal
@@ -3945,12 +4072,13 @@ namespace NewDualAxesMod
             float dur = MagicStavesModule.SwampCloudDuration != null ? MagicStavesModule.SwampCloudDuration.Value : 8.0f;
             float rad = MagicStavesModule.SwampCloudRadius != null ? MagicStavesModule.SwampCloudRadius.Value : 7.2f;
             float interval = MagicStavesModule.SwampTickInterval != null ? Mathf.Max(0.2f, MagicStavesModule.SwampTickInterval.Value) : 2.0f;
-            float slowPct = MagicStavesModule.SwampEnemySlowPercent != null ? MagicStavesModule.SwampEnemySlowPercent.Value : 20f;
+            float slowPct = MagicStavesModule.GetSwampSlowPercentForQuality(itemQuality);
+            float maxSlow = MagicStavesModule.SwampEnemyMaxSlowPercent != null ? MagicStavesModule.SwampEnemyMaxSlowPercent.Value : 25f;
             if (MagicStavesModule.IsRussianLanguageSelected())
             {
-                return string.Format("\n<color=#55ffaa>Облако духа ({0:F0} сек., радиус {1:F1} м, урон каждые {2:0.#} сек.):\n• Замедляет врагов на {3:F0}%\n• Снимает ВСЕ сопротивления урону у врагов</color>", dur, rad, interval, slowPct);
+                return string.Format("\n<color=#55ffaa>Облако духа ({0:F0} сек., радиус {1:F1} м, импульс каждые {2:0.#} сек.):\n• Замедляет врагов на {3:F0}% (макс. {4:F0}%)\n• Снимает ВСЕ сопротивления урону у врагов</color>", dur, rad, interval, slowPct, maxSlow);
             }
-            return string.Format("\n<color=#55ffaa>Spirit cloud ({0:F0} s, radius {1:F1} m, every {2:0.#} s):\n• Slows enemies by {3:F0}%\n• Strips ALL enemy damage resistances</color>", dur, rad, interval, slowPct);
+            return string.Format("\n<color=#55ffaa>Spirit cloud ({0:F0} s, radius {1:F1} m, pulse every {2:0.#} s):\n• Slows enemies by {3:F0}% (max {4:F0}%)\n• Strips ALL enemy damage resistances</color>", dur, rad, interval, slowPct, maxSlow);
         }
 
         private void Update()
@@ -4175,6 +4303,7 @@ namespace NewDualAxesMod
         private ZNetView m_nview;
         private bool m_visualsBuilt;
         private Character m_owner;
+        private int m_quality = 1;
         private float m_duration = 8.0f;
         private float m_radius = 7.2f;
         private float m_tickInterval = 2.0f;
@@ -4194,7 +4323,16 @@ namespace NewDualAxesMod
             m_nview = GetComponent<ZNetView>();
             if (m_nview != null && m_nview.IsValid() && !m_nview.IsOwner())
             {
-                m_duration = m_nview.GetZDO().GetFloat(MagicStavesModule.ZdoKeyDuration, MagicStavesModule.SwampCloudDuration != null ? MagicStavesModule.SwampCloudDuration.Value : 8.0f);
+                ZDO zdo = m_nview.GetZDO();
+                if (zdo != null)
+                {
+                    m_duration = zdo.GetFloat(MagicStavesModule.ZdoKeyDuration, MagicStavesModule.SwampCloudDuration != null ? MagicStavesModule.SwampCloudDuration.Value : 8.0f);
+                    m_quality = Mathf.Max(1, zdo.GetInt(MagicStavesModule.ZdoKeyQuality, 1));
+                }
+                else
+                {
+                    m_duration = MagicStavesModule.SwampCloudDuration != null ? MagicStavesModule.SwampCloudDuration.Value : 8.0f;
+                }
                 m_radius = MagicStavesModule.SwampCloudRadius != null ? MagicStavesModule.SwampCloudRadius.Value : 7.2f;
                 m_charMask = LayerMask.GetMask(new string[] { "character", "character_net", "character_ghost", "hitbox", "character_noenv" });
                 SwampMiasmaProjectile.SpawnImpactDetonation(transform.position + Vector3.up * 0.25f, transform.position, false);
@@ -4206,30 +4344,29 @@ namespace NewDualAxesMod
         {
             if (m_nview == null) m_nview = GetComponent<ZNetView>();
             m_owner = owner;
+            m_quality = Mathf.Max(1, quality);
             m_duration = MagicStavesModule.SwampCloudDuration != null ? MagicStavesModule.SwampCloudDuration.Value : 8.0f;
             m_radius = MagicStavesModule.SwampCloudRadius != null ? MagicStavesModule.SwampCloudRadius.Value : 7.2f;
             m_tickInterval = MagicStavesModule.SwampTickInterval != null ? Mathf.Max(0.25f, MagicStavesModule.SwampTickInterval.Value) : 2.0f;
             if (m_nview != null && m_nview.IsValid() && m_nview.GetZDO() != null)
             {
                 m_nview.GetZDO().Set(MagicStavesModule.ZdoKeyDuration, m_duration);
+                m_nview.GetZDO().Set(MagicStavesModule.ZdoKeyQuality, m_quality);
             }
 
-            int q = Mathf.Max(1, quality);
-            float skillMult = 1.0f + 0.5f * skillFactor;
             float basePoison = (MagicStavesModule.SwampPoisonDamage != null ? MagicStavesModule.SwampPoisonDamage.Value : 5f)
-                             + (MagicStavesModule.SwampPoisonPerLevel != null ? MagicStavesModule.SwampPoisonPerLevel.Value : 5f) * (q - 1);
+                             + (MagicStavesModule.SwampPoisonPerLevel != null ? MagicStavesModule.SwampPoisonPerLevel.Value : 0f) * (m_quality - 1);
             float baseSpirit = (MagicStavesModule.SwampSpiritDamage != null ? MagicStavesModule.SwampSpiritDamage.Value : 5f)
-                             + (MagicStavesModule.SwampSpiritPerLevel != null ? MagicStavesModule.SwampSpiritPerLevel.Value : 5f) * (q - 1);
+                             + (MagicStavesModule.SwampSpiritPerLevel != null ? MagicStavesModule.SwampSpiritPerLevel.Value : 0f) * (m_quality - 1);
 
-            m_poisonPerTick = basePoison * skillMult;
-            m_spiritPerTick = baseSpirit * skillMult;
+            m_poisonPerTick = Mathf.Max(0f, basePoison);
+            m_spiritPerTick = Mathf.Max(0f, baseSpirit);
             m_bonusEnchantPerTick = bonusEnchant;
-            m_bonusEnchantPerTick.Modify(skillMult);
             m_charMask = LayerMask.GetMask(new string[] { "character", "character_net", "character_ghost", "hitbox", "character_noenv" });
 
             SwampMiasmaProjectile.SpawnImpactDetonation(impactPt, transform.position, true);
             BuildCloudVisuals();
-            // Immediate initial tick on impact!
+            // Immediate initial pulse on impact!
             DoMiasmaTick();
         }
 
@@ -4469,6 +4606,7 @@ namespace NewDualAxesMod
 
         private void RefreshResistanceStripInZone(float grace)
         {
+            float slowPct = MagicStavesModule.GetSwampSlowPercentForQuality(m_quality);
             Collider[] cols = Physics.OverlapSphere(transform.position, m_radius, m_charMask, QueryTriggerInteraction.Collide);
             for (int i = 0; i < cols.Length; i++)
             {
@@ -4476,12 +4614,13 @@ namespace NewDualAxesMod
                 if (ch == null || ch == m_owner || ch.IsDead() || ch.IsPlayer()) continue;
                 Character refChar = m_owner != null ? m_owner : Player.m_localPlayer;
                 if (refChar != null && !BaseAI.IsEnemy(refChar, ch)) continue;
-                MagicStavesModule.MarkCharacterMiasmaAfflicted(ch, grace);
+                MagicStavesModule.MarkCharacterMiasmaAfflicted(ch, grace, slowPct);
             }
         }
 
         private void DoMiasmaTick()
         {
+            float slowPct = MagicStavesModule.GetSwampSlowPercentForQuality(m_quality);
             Collider[] cols = Physics.OverlapSphere(transform.position, m_radius, m_charMask, QueryTriggerInteraction.Collide);
             HashSet<Character> hitOnce = new HashSet<Character>();
 
@@ -4493,39 +4632,25 @@ namespace NewDualAxesMod
                 if (hitOnce.Contains(ch)) continue;
                 hitOnce.Add(ch);
 
-                // Strip ALL resistances BEFORE applying damage so even Spirit-immune / Poison-immune enemies take full damage!
-                MagicStavesModule.MarkCharacterMiasmaAfflicted(ch, m_tickInterval + 0.45f);
-
-                // Calculate exact unresisted Poison (5 + 5/lvl) + Spirit (5 + 5/lvl) + bonus enchantment damage
-                // and deliver as a single clean hit once every 2.0 seconds (zero rapid DoT sub-tick spam!)
-                HitData rawCheck = new HitData();
-                rawCheck.m_damage.m_poison = m_poisonPerTick;
-                rawCheck.m_damage.m_spirit = m_spiritPerTick;
-                rawCheck.m_damage.Add(m_bonusEnchantPerTick, 1);
-                rawCheck.m_skill = Skills.SkillType.ElementalMagic;
-                if (m_owner != null)
-                {
-                    rawCheck.SetAttacker(m_owner);
-                    SEMan seman = m_owner.GetSEMan();
-                    if (seman != null)
-                    {
-                        seman.ModifyAttack(Skills.SkillType.ElementalMagic, ref rawCheck);
-                    }
-                }
-
-                HitData.DamageModifiers mods = ch.GetDamageModifiers(null);
-                HitData.DamageModifier sigMod;
-                rawCheck.ApplyResistance(mods, out sigMod);
-                float cleanDirectTickDamage = rawCheck.GetTotalDamage();
+                // Strip ALL resistances & apply level-scaled miasma slow (10/15/20/25% max 25%) BEFORE applying damage
+                // so Spirit-immune and Poison-immune enemies receive real Poison + Spirit DoT ticks & VFX, plus any Boss Soul attribute (e.g. Frost)!
+                MagicStavesModule.MarkCharacterMiasmaAfflicted(ch, m_tickInterval + 0.45f, slowPct);
 
                 HitData hit = new HitData();
-                hit.m_damage.m_damage = cleanDirectTickDamage;
+                hit.m_damage.m_poison = m_poisonPerTick;
+                hit.m_damage.m_spirit = m_spiritPerTick;
+                hit.m_damage.Add(m_bonusEnchantPerTick, 1);
                 hit.m_point = ch.GetCenterPoint();
                 hit.m_dir = (ch.transform.position - transform.position).normalized;
                 hit.m_skill = Skills.SkillType.ElementalMagic;
                 if (m_owner != null)
                 {
                     hit.SetAttacker(m_owner);
+                    SEMan seman = m_owner.GetSEMan();
+                    if (seman != null)
+                    {
+                        seman.ModifyAttack(Skills.SkillType.ElementalMagic, ref hit);
+                    }
                 }
                 ch.Damage(hit);
             }
@@ -5108,16 +5233,18 @@ namespace NewDualAxesMod
     // ========================================================================================================
     public class SE_PlainsBloodFieldAura : SE_Stats
     {
+        private float m_minionRegenTimer;
+
         public override void UpdateStatusEffect(float dt)
         {
             base.UpdateStatusEffect(dt);
-            if (m_character == null) return;
+            if (m_character == null || m_character.IsDead()) return;
 
             bool insideCircle = MagicStavesModule.IsPositionInsideAnyActivePlainsTotem(m_character.transform.position);
             if (insideCircle)
             {
                 // Keep buff completely timerless (no number under icon) while standing inside the circle,
-                // and keep resource-discount registry alive!
+                // and keep resource-discount & x1.5 heal registry alive!
                 if (m_ttl != 0f) m_ttl = 0f;
                 ResetTime();
 
@@ -5128,13 +5255,35 @@ namespace NewDualAxesMod
             }
             else if (m_ttl <= 0f)
             {
-                // The exact moment the player steps out of the circle (or the totem expires), start the 5s countdown timer!
+                // The exact moment the player/skeleton steps out of the circle (or the totem expires), start the 5s countdown timer!
                 float linger = MagicStavesModule.PlainsBuffLingerSeconds != null
                     ? Mathf.Max(0.5f, MagicStavesModule.PlainsBuffLingerSeconds.Value)
                     : 5.0f;
                 m_ttl = linger;
                 ResetTime();
                 MagicStavesModule.s_plainsBuffedPlayers[m_character] = Time.time + linger;
+            }
+
+            // Non-player allies (Dead Raiser summoned skeletons) do not run Player.UpdateFood -> ModifyHealthRegen natively,
+            // so grant them active Blood-Totem HP regeneration every 2.0s while injured!
+            if (!m_character.IsPlayer())
+            {
+                m_minionRegenTimer += dt;
+                if (m_minionRegenTimer >= 2.0f)
+                {
+                    m_minionRegenTimer -= 2.0f;
+                    ZNetView znv = m_character.GetComponent<ZNetView>();
+                    if (znv == null || !znv.IsValid() || znv.IsOwner())
+                    {
+                        float curHp = m_character.GetHealth();
+                        float maxHp = m_character.GetMaxHealth();
+                        if (curHp > 0f && curHp < maxHp - 0.1f)
+                        {
+                            float regenTick = Mathf.Max(4f, maxHp * 0.05f);
+                            m_character.Heal(regenTick, true);
+                        }
+                    }
+                }
             }
         }
     }
@@ -5163,14 +5312,14 @@ namespace NewDualAxesMod
             if (MagicStavesModule.IsRussianLanguageSelected())
             {
                 return string.Format(
-                    "\n<color=#ff4455>Поле Тотема ({0:F0} сек., лимит: 1 тотем, бафф без таймера внутри и +{1:F0} сек. при выходе):\n• Враги: -40% к скорости передвижения\n• Посох Очищения: исцеление x{2:0.#}\n• Игроки: +10% к скорости, +50% к регенерации HP и эйтра, -30% ко всем расходам</color>",
+                    "\n<color=#ff4455>Поле Тотема ({0:F0} сек., лимит: 1 тотем, бафф без таймера внутри и +{1:F0} сек. при выходе):\n• Враги: -40% к скорости передвижения\n• Посох Очищения: исцеление x{2:0.#}\n• Игроки и скелеты «Воскрешателя»: +10% к скорости, +50% к регенерации HP и эйтра, -30% ко всем расходам</color>",
                     dur,
                     linger,
                     healMult
                 );
             }
             return string.Format(
-                "\n<color=#ff4455>Totem Aura ({0:F0} s, max 1 totem, timerless inside & +{1:F0}s after leaving):\n• Enemies: -40% movement speed\n• Staff of Purification: healing x{2:0.#}\n• Players: +10% move speed, +50% HP & Eitr regen, -30% to all action costs</color>",
+                "\n<color=#ff4455>Totem Aura ({0:F0} s, max 1 totem, timerless inside & +{1:F0}s after leaving):\n• Enemies: -40% movement speed\n• Staff of Purification: healing x{2:0.#}\n• Players & Dead Raiser skeletons: +10% move speed, +50% HP & Eitr regen, -30% to all action costs</color>",
                 dur,
                 linger,
                 healMult
@@ -5297,8 +5446,13 @@ namespace NewDualAxesMod
             if (m_nview == null) m_nview = GetComponent<ZNetView>();
             m_alive = true;
             m_owner = owner;
-            m_duration = Mathf.Max(1f, durationSeconds);
             Player p = owner as Player;
+            if (p != null && RPClassEvolutionManager.HasSorcererNode(p, RPClassEvolutionManager.NodeUltB))
+            {
+                durationSeconds *= 1.35f;
+                m_radius = MagicStavesModule.PlainsTotemZoneRadius * 1.35f;
+            }
+            m_duration = Mathf.Max(1f, durationSeconds);
             m_ownerPlayerId = (p != null) ? p.GetPlayerID() : 0L;
             if (m_nview != null && m_nview.IsValid() && m_nview.GetZDO() != null)
             {
@@ -5594,6 +5748,21 @@ namespace NewDualAxesMod
                     // Only apply `AddStatusEffect` + resource-cost discount onto `Player.m_localPlayer` on EACH client
                     // so every co-op player inside the crimson rainstorm receives the exact buff locally without cross-peer SEMan conflicts!
                     if (ch == Player.m_localPlayer)
+                    {
+                        MagicStavesModule.MarkPlayerPlainsBuffed(ch, 0.45f);
+                    }
+                }
+                else if (MagicStavesModule.IsSummonedFriendlySkeleton(ch, m_owner))
+                {
+                    // Track buffed skeleton locally on all clients (for x1.5 Purification heal synergy)
+                    // and apply `SE_PlainsBloodFieldBuff` (+10% speed, active HP regen, 5s linger) on the skeleton's ZNetView owner!
+                    float linger = MagicStavesModule.PlainsBuffLingerSeconds != null
+                        ? Mathf.Max(0.5f, MagicStavesModule.PlainsBuffLingerSeconds.Value)
+                        : 5.0f;
+                    MagicStavesModule.s_plainsBuffedPlayers[ch] = Time.time + linger;
+
+                    ZNetView chNv = ch.GetComponent<ZNetView>();
+                    if (chNv == null || !chNv.IsValid() || chNv.IsOwner())
                     {
                         MagicStavesModule.MarkPlayerPlainsBuffed(ch, 0.45f);
                     }

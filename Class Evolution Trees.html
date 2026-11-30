@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Evolution Trees — Valheim: Path of the Fallen v1.1.0</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0c0b09;
+      --foreground: #f5efe6;
+      --card: #15120e;
+      --card-border: #2e2519;
+      --sidebar: #1e1913;
+      --border: #4d3d24;
+      --muted-foreground: #b8a88f;
+      --primary: #d99b2e;
+      --primary-foreground: #140f08;
+    }
+    .medallion-btn {
+      transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .medallion-btn:hover {
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+    @keyframes beamFlow {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .beam-unlocked {
+      stroke-dasharray: 8 4;
+      animation: beamFlow 1.8s linear infinite;
+    }
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.35); }
+      50% { box-shadow: 0 0 14px 2px rgba(234, 179, 8, 0.65); }
+    }
+    .pulse-ready {
+      animation: goldPulse 2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+
+    <!-- Top Header & Main Mode Switcher -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--sidebar)] text-[var(--foreground)]">
+            Path of the Fallen • v1.1.0 Финал
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">
+            6 Классов • 66 Узлов • Реликвии [Z] • Прокачка Ур. 1–7 • Единый стандарт баффов
+          </span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight">
+          Эволюция Классов, Стандарт Баффов и 7-уровневая Прокачка
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Выберите класс ниже: клик по медальону показывает карточку в новом RPG-стандарте, двойной клик (или кнопка справа) изучает талант. Ползунком уровня можно проверить полоску XP над слотами 1–8 и прорыв трофеями.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="tabBtnTree" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">
+          Древо и Симулятор
+        </button>
+        <button id="tabBtnAll" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">
+          Все 6 Классов и Баффы
+        </button>
+        <button id="tabBtnProg" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">
+          Прокачка Ур. 1–7 и Опыт
+        </button>
+      </div>
+    </header>
+
+    <!-- Live In-Game HUD Preview Strip (Hotbar 1–8 XP Bar + [F]/[Z] Relics) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-[var(--card-border)] pb-2.5">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-semibold">Живой макет HUD в игре:</span>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+            <span>Уровень класса:</span>
+            <input id="simLevelSlider" type="range" min="0" max="7" value="6" class="accent-[var(--primary)] cursor-pointer w-24 sm:w-32" />
+            <span id="simLevelReadout" class="font-mono font-semibold text-[var(--foreground)]">6 / 7</span>
+          </label>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+            <span>Заполнение XP:</span>
+            <input id="simXpSlider" type="range" min="0" max="100" value="65" class="accent-[var(--primary)] cursor-pointer w-20 sm:w-28" />
+            <span id="simXpReadout" class="font-mono text-[var(--foreground)]">65%</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnSimAscend" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-[var(--border)] bg-[var(--sidebar)] hover:opacity-90 transition cursor-pointer">
+            Сдать трофей (+1 Ур.)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+        <!-- Mockup of Hotbar Slots 1-8 with Top XP Bar -->
+        <div class="lg:col-span-8 rounded-lg border border-[var(--card-border)] bg-[#0b1116] p-3 overflow-x-auto">
+          <div class="min-w-[460px] max-w-[540px] space-y-1">
+            <!-- Top Class XP Bar spanning exact Slots 1-8 -->
+            <div id="hudHotbarXpBar" class="h-4 rounded-sm border border-[#ae8442] bg-[#0f1013] relative overflow-hidden flex items-center justify-center">
+              <div id="hudHotbarXpFill" class="absolute inset-y-0 left-0 bg-gradient-to-r from-[#9e691e] to-[#d99b2e] transition-all duration-200" style="width: 65%;"></div>
+              <span id="hudHotbarXpText" class="relative z-10 text-xs font-bold tracking-wide text-[#faf0d7]" style="text-shadow: 0 1px 2px #000;">
+                Ур. 2 • 260 / 400
+              </span>
+            </div>
+            <div id="hudHotbarMaxNotice" class="hidden h-4 flex items-center justify-center text-xs text-[#9ca3af] italic">
+              На макс. 7-м уровне полоска автоматически скрыта, чтобы не занимать экран
+            </div>
+            <!-- 8 Hotbar Slots -->
+            <div class="grid grid-cols-8 gap-1.5">
+              <div class="h-12 rounded border border-[#3d5a73] bg-[#17212b] p-1 flex flex-col justify-between text-[#e5e7eb] text-xs font-mono"><span>1</span><span class="self-center text-xs opacity-70">⚔️</span></div>
+              <div class="h-12 rounded border border-[#2c3a47] bg-[#131b24] p-1 flex flex-col justify-between text-[#cbd5e1] text-xs font-mono"><span>2</span><span class="self-center text-xs opacity-70">🛡️</span></div>
+              <div class="h-12 rounded border border-[#2c3a47] bg-[#131b24] p-1 flex flex-col justify-between text-[#cbd5e1] text-xs font-mono"><span>3</span><span class="self-center text-xs opacity-70">🏹</span></div>
+              <div class="h-12 rounded border border-[#2c3a47] bg-[#131b24] p-1 flex flex-col justify-between text-[#cbd5e1] text-xs font-mono"><span>4</span><span class="self-center text-xs opacity-70">🧪</span></div>
+              <div class="h-12 rounded border border-[#2c3a47] bg-[#131b24] p-1 flex flex-col justify-between text-[#cbd5e1] text-xs font-mono"><span>5</span><span class="self-center text-xs opacity-70">🍖</span></div>
+              <div class="h-12 rounded border border-[#2c3a47] bg-[#131b24] p-1 flex flex-col justify-between text-[#cbd5e1] text-xs font-mono"><span>6</span><span class="self-center text-xs opacity-70">🍲</span></div>
+              <div class="h-12 rounded border border-[#2c3a47] bg-[#131b24] p-1 flex flex-col justify-between text-[#cbd5e1] text-xs font-mono"><span>7</span><span class="self-center text-xs opacity-70">🔨</span></div>
+              <div class="h-12 rounded border border-[#2c3a47] bg-[#131b24] p-1 flex flex-col justify-between text-[#cbd5e1] text-xs font-mono"><span>8</span><span class="self-center text-xs opacity-70">📜</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mockup of Bottom-Left Forsaken Power [F] + Class Relic [Z] -->
+        <div class="lg:col-span-4 rounded-lg border border-[var(--card-border)] bg-[#0b1116] p-3 flex items-center justify-around gap-3 text-[#f8fafc]">
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-xs font-semibold text-[#e2e8f0]">[F] Эйктюр</span>
+            <div class="w-12 h-12 rounded-md bg-[#18222d] border border-[#475569] flex items-center justify-center text-base">🦌</div>
+            <span class="text-xs font-bold text-[#fbbf24]">Готово</span>
+          </div>
+          <div id="hudRelicPreviewBox" class="flex flex-col items-center gap-1">
+            <span id="hudRelicTitle" class="text-xs font-semibold text-[#fde68a]">[Z] Ярость Берсерка</span>
+            <div class="w-12 h-12 rounded-md bg-[#1c1610] border border-[#d97706] p-1 flex items-center justify-center overflow-hidden">
+              <img id="hudRelicImg" alt="" class="w-full h-full object-contain" />
+            </div>
+            <span id="hudRelicState" class="text-xs font-bold text-[#fbbf24]">Готово</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Class Selector Strip -->
+    <nav id="classTabs" class="flex items-center gap-2 overflow-x-auto pb-1 whitespace-nowrap" aria-label="Классы"></nav>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: INTERACTIVE CLASS CONSTELLATION & INSPECTOR                 -->
+    <!-- =================================================================== -->
+    <div id="viewTree" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- Left: Carved Yggdrasil Runestone Board (8 cols) -->
+      <div class="xl:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 min-w-0">
+
+        <!-- In-Window Header Bar (Title + Breakthrough Plaque + Points) -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-lg border border-[#b48a44] bg-[#14110e] p-1 shrink-0 flex items-center justify-center overflow-hidden">
+              <img id="treeHeaderClassImg" alt="" class="w-full h-full object-contain" />
+            </div>
+            <div class="min-w-0">
+              <h2 id="treeHeaderTitle" class="text-sm sm:text-base font-bold tracking-wide truncate"></h2>
+              <div id="treeHeaderSub" class="text-xs text-[var(--muted-foreground)] truncate"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div id="treeHeaderProgPlaque" class="px-2.5 py-1 rounded border border-[#b08642] bg-[#16120e] text-[#f7ecd2] font-semibold"></div>
+            <div id="treeHeaderPtsPlaque" class="px-2.5 py-1 rounded border border-[#c89b48] bg-[#1c1610] text-[#fde68a] font-mono font-bold"></div>
+          </div>
+        </div>
+
+        <!-- Quick Build Presets -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnPresetBranchA" type="button" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--sidebar)] hover:opacity-90 transition cursor-pointer">
+              Сборка: Ветка А + [Z] (7 очк.)
+            </button>
+            <button id="btnPresetBranchB" type="button" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--sidebar)] hover:opacity-90 transition cursor-pointer">
+              Сборка: Ветка Б + [Z] (7 очк.)
+            </button>
+            <button id="btnResetNodes" type="button" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--sidebar)] hover:opacity-90 transition cursor-pointer">
+              Сбросить ветку (250 монет)
+            </button>
+          </div>
+          <span id="overheadTagBadge" class="px-2.5 py-1 rounded border border-[#b48a44] bg-[#1b150f] text-[#fde68a] font-mono font-semibold"></span>
+        </div>
+
+        <!-- Constellation Slab -->
+        <div class="overflow-x-auto">
+          <div id="constellationBoard" class="relative mx-auto min-w-[680px] w-full max-w-[820px] h-[660px] rounded-lg border-2 border-[#8c6b36] bg-[#0d0d0f] overflow-hidden select-none"
+               style="background-image: radial-gradient(circle at 50% 48%, rgba(180,138,68,0.12) 0%, rgba(12,12,14,0.96) 72%);">
+            <img id="boardBgSlab" alt="" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none" />
+            <!-- Subtle Runic Circle Watermark -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-20" viewBox="0 0 820 660">
+              <circle cx="410" cy="332" r="245" fill="none" stroke="#c89d54" stroke-width="1.5" stroke-dasharray="6 6" />
+              <circle cx="410" cy="332" r="165" fill="none" stroke="#c89d54" stroke-width="1" />
+            </svg>
+            <!-- Conduits SVG Layer -->
+            <svg id="conduitsSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 820 660"></svg>
+            <!-- Medallions Layer -->
+            <div id="medallionsLayer" class="absolute inset-0"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Standardized RPG Node Inspector (4 cols) -->
+      <div class="xl:col-span-4 rounded-xl border-2 border-[#9c783c] bg-[#14110e] text-[#f5efe4] p-4 space-y-3.5 shadow-lg">
+        <div class="flex flex-col items-center text-center space-y-2 pt-1">
+          <div id="inspMedallionWrap" class="w-24 h-24 rounded-2xl border-2 border-[#d4a64e] bg-[#0c0a09] p-2 flex items-center justify-center shadow-inner relative overflow-hidden">
+            <img id="inspIconImg" alt="" class="w-full h-full object-contain relative z-10" />
+          </div>
+          <div id="inspKindLabel" class="text-xs font-bold uppercase tracking-wider text-[#facc6b]"></div>
+          <h3 id="inspTitle" class="text-lg font-bold text-[#fffbeb]"></h3>
+          <div id="inspSub" class="text-xs text-[#cbbba0]"></div>
+        </div>
+
+        <div class="h-px bg-gradient-to-r from-transparent via-[#9c783c] to-transparent"></div>
+
+        <!-- Exact Standardized RPG Description Render -->
+        <div id="inspBody" class="text-xs sm:text-sm leading-relaxed space-y-2 min-h-[210px]"></div>
+
+        <div class="pt-2 space-y-2">
+          <button id="btnLearnSelected" type="button" class="w-full py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold border transition cursor-pointer"></button>
+          <div class="text-xs text-center text-[#a89984]">
+            Единый RPG-стандарт: 1 строка сути • список «Параметр: Значение» • сводка таймеров
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: ALL 6 CLASSES & UNIFIED STATUS EFFECTS REFERENCE            -->
+    <!-- =================================================================== -->
+    <div id="viewAll" class="hidden space-y-6">
+      <section class="space-y-3">
+        <h2 class="text-base sm:text-lg font-bold">Полная сводка всех 6 Древ Эволюции (66 узлов)</h2>
+        <div id="allClassesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold">Единый справочник статус-эффектов и боевых травм («Активные эффекты» в Tab)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Все баффы классов, Поле Кровавого Тотема и 6 Боевых Травм приведены к единому формату без сленга.</p>
+        </div>
+        <div id="allBuffsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: 7-LEVEL PROGRESSION, TROPHIES & MONSTER XP TABLES           -->
+    <!-- =================================================================== -->
+    <div id="viewProg" class="hidden space-y-5">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">7 Ступеней Возвышения Класса (Опыт + Элитный Трофей Биома)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              На 100% заполнения шкалы опыт останавливается до пожертвования трофея в шапке окна Древа [K]. Открытые уровни навсегда сохраняются при сбросе ветки и смене класса Свитком Перерождения.
+            </p>
+          </div>
+          <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--sidebar)] text-xs font-mono">
+            Группа: радиус 40 м (снайпер до 95 м)
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3">Уровень</th>
+                <th class="py-2 px-3">Этап / Биом</th>
+                <th class="py-2 px-3">Нужно XP</th>
+                <th class="py-2 px-3">Трофей для прорыва (1 шт.)</th>
+                <th class="py-2 pl-3">Что обычно открывает (7 очков)</th>
+              </tr>
+            </thead>
+            <tbody id="progStepsTableBody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h3 class="text-sm sm:text-base font-bold">Таблица Опыта Класса за убийство врагов</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Звёздные обычные враги дают бонус: <strong>1★ = x1.5 XP</strong>, <strong>2★ = x2.0 XP</strong>. Чемпионы Охоты и Боссы имеют фиксированную крупную награду.
+          </p>
+          <div id="monsterXpList" class="space-y-3 text-xs"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h3 class="text-sm sm:text-base font-bold">Обновлённые трофеи чар Душ Боссов (Стол Зачарования)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Для зачарования и улучшения уровня Души Яглута вместо трофея шамана теперь используется <strong>Трофей комара смерти</strong> (также гарантированно падает с Чемпиона-комара).
+          </p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <th class="py-2 pr-2">Босс</th>
+                  <th class="py-2 px-2">Атрибут чар</th>
+                  <th class="py-2 pl-2">Трофей моба (Ур. 2–5 и Котёл Душ)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--card-border)]">
+                <tr><td class="py-2 pr-2 font-semibold">Эйктюр</td><td class="py-2 px-2">Молния</td><td class="py-2 pl-2 font-mono">TrophyDeer (Трофей оленя)</td></tr>
+                <tr><td class="py-2 pr-2 font-semibold">Древний</td><td class="py-2 px-2">Физический урон</td><td class="py-2 pl-2 font-mono">TrophyForestTroll (Трофей лесного тролля)</td></tr>
+                <tr><td class="py-2 pr-2 font-semibold">Масса Костей</td><td class="py-2 px-2">Яд</td><td class="py-2 pl-2 font-mono">TrophyBlob (Трофей слизня)</td></tr>
+                <tr><td class="py-2 pr-2 font-semibold">Моудер</td><td class="py-2 px-2">Холод</td><td class="py-2 pl-2 font-mono">TrophyHatchling (Трофей дрейка)</td></tr>
+                <tr class="bg-[var(--sidebar)]"><td class="py-2 pr-2 font-bold">Яглут (Обновлено)</td><td class="py-2 px-2 font-semibold">Огонь</td><td class="py-2 pl-2 font-mono font-bold text-[#facc6b]">TrophyDeathsquito (Трофей комара смерти)</td></tr>
+                <tr><td class="py-2 pr-2 font-semibold">Королева</td><td class="py-2 px-2">Яд + Молния</td><td class="py-2 pl-2 font-mono">TrophySeekerBrute (Трофей солдата)</td></tr>
+                <tr><td class="py-2 pr-2 font-semibold">Фадер</td><td class="py-2 px-2">Огонь + Дух</td><td class="py-2 pl-2 font-mono">TrophyAsksvin (Трофей асксвина)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    const ICON_DIRS = ["src/Resources/", "icons/"];
+
+    function makeFallbackSvgDataUri(glyph, borderHex) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+        <defs>
+          <radialGradient id="g" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="${borderHex}" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#0b0a09" stop-opacity="1"/>
+          </radialGradient>
+        </defs>
+        <circle cx="40" cy="40" r="36" fill="url(#g)" stroke="${borderHex}" stroke-width="3"/>
+        <text x="40" y="49" text-anchor="middle" font-size="28" fill="#fef3c7">${glyph}</text>
+      </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    function setSmartIcon(imgEl, fileName, fallbackGlyph, borderHex) {
+      if (!imgEl) return;
+      imgEl.dataset.tryIdx = "0";
+      imgEl.onerror = function () {
+        const idx = parseInt(imgEl.dataset.tryIdx || "0", 10) + 1;
+        if (idx < ICON_DIRS.length) {
+          imgEl.dataset.tryIdx = String(idx);
+          imgEl.src = ICON_DIRS[idx] + fileName;
+        } else {
+          imgEl.onerror = null;
+          imgEl.src = makeFallbackSvgDataUri(fallbackGlyph || "✦", borderHex || "#d4a64e");
+        }
+      };
+      imgEl.src = ICON_DIRS[0] + fileName;
+    }
+
+    const NODE_COORDS = {
+      root:   { x: 410, y: 82 },
+      a1:     { x: 204, y: 204 },
+      b1:     { x: 616, y: 204 },
+      a2:     { x: 126, y: 332 },
+      relic1: { x: 410, y: 332 },
+      b2:     { x: 694, y: 332 },
+      a3:     { x: 174, y: 462 },
+      relic2: { x: 410, y: 462 },
+      b3:     { x: 646, y: 462 },
+      ulta:   { x: 248, y: 582 },
+      ultb:   { x: 572, y: 582 }
+    };
+
+    const TREE_EDGES = [
+      ["root", "a1"], ["root", "relic1"], ["root", "b1"],
+      ["a1", "a2"], ["a2", "a3"], ["a3", "ulta"],
+      ["relic1", "relic2"],
+      ["b1", "b2"], ["b2", "b3"], ["b3", "ultb"]
+    ];
+
+    const PROG_STEPS = [
+      { lv: 1, biome: "Начало Чёрного леса", reqXp: 250,    trophy: "Трофей грейдворфа-дикаря", prefab: "TrophyGreydwarfBrute", unlockHint: "Тир 0: Врождённое ядро класса" },
+      { lv: 2, biome: "Конец Чёрного леса",  reqXp: 400,    trophy: "Трофей лесного тролля",    prefab: "TrophyForestTroll",    unlockHint: "Реликвия [Z] (Тир II) или Тир I ветки" },
+      { lv: 3, biome: "Болота",              reqXp: 1250,   trophy: "Трофей элитного драугра",  prefab: "TrophyDraugrElite",    unlockHint: "Второй узел ветки / Реликвия [Z]" },
+      { lv: 4, biome: "Горы",                reqXp: 6000,   trophy: "Трофей каменного голема",  prefab: "TrophySGolem",         unlockHint: "Тир II ветки или Пробуждение Реликвии [Z]" },
+      { lv: 5, biome: "Равнины",             reqXp: 25000,  trophy: "Трофей фулинга-берсерка",  prefab: "TrophyGoblinBrute",    unlockHint: "Тир III мастерства ветки" },
+      { lv: 6, biome: "Туманные земли",      reqXp: 100000, trophy: "Трофей гьялла",            prefab: "TrophyGjall",          unlockHint: "Высшая Эволюция (Тир IV Ультимейт)" },
+      { lv: 7, biome: "Пепельные земли",     reqXp: 400000, trophy: "Трофей моргена",           prefab: "TrophyMorgen",         unlockHint: "Полный финал: вся ветка + оба тира [Z]" }
+    ];
+
+    const MONSTER_XP_DATA = [
+      { biome: "Чёрный лес (Ур. 1: 250 XP • Ур. 2: 400 XP)", items: "Грейдворф / скелет: 1 • Шаман: 2 • Грейдворф-дикарь: 3 • Тролль / Медведь: 5 • Чемпион: 25 • Древний: 50" },
+      { biome: "Болота (Ур. 3: 1 250 XP)", items: "Скелет: 10 • Драугр / Пиявка / Слизень / Суртлинг: 15 • Элитный драугр / Сгустень: 25 • Дух: 50 • Скручень: 75 • Мерзость: 100 • Чемпион: 150 • Масса Костей: 300" },
+      { biome: "Горы (Ур. 4: 6 000 XP)", items: "Волк / Дрейк / Ульв: 75 • Фенринг / Культист: 150 • Каменный голем: 400 • Чемпион: 750 • Моудер: 1 500" },
+      { biome: "Равнины (Ур. 5: 25 000 XP)", items: "Фулинг / Комар смерти: 300 • Поросль: 400 • Фулинг-шаман: 500 • Быкозавр: 800 • Фулинг-берсерк: 1 200 • Чемпион: 3 000 • Яглут: 6 000" },
+      { biome: "Туманные земли (Ур. 6: 100 000 XP)", items: "Клещ: 400 • Искатель / Дверг: 1 200 • Солдат искателей: 3 500 • Гьялл: 5 000 • Чемпион: 12 000 • Королева: 25 000" },
+      { biome: "Пепельные земли (Ур. 7: 400 000 XP)", items: "Стервятник / Дёрганый: 3 000 • Обугленные: 5 000 • Асксвин: 8 000 • Морген / Падшая валькирия: 20 000 • Чемпион: 50 000 • Фадер: 100 000" }
+    ];
+
+    const CLASSES = [
+      {
+        id: "warrior", name: "Воин", role: "Яростный боец ближнего боя", classIcon: "RPEvo_war_a1.png", glyph: "⚔️",
+        colorA: "#ef4444", colorB: "#60a5fa", subA: "Берсерк", subB: "Титан",
+        branchA: "Ветка А: Берсерк Ярости", branchB: "Ветка Б: Крушитель Титанов",
+        nodes: {
+          root: { kind: "root", icon: "RPEvo_war_root.png", g: "❤️", title: "Храброе сердце", sub: "Врождённое ядро Воина", summary: "Пробуждает ярость в тяжёлом бою и разгоняет натиск с каждым ударом.", bullets: [["good","Весь урон (при здоровье ниже 50%)","+20%"],["good","Скорость передвижения","+5%"],["spec","Кровавый натиск","+4% скорости атаки и +2.5% вампиризма за удар (до 5 зарядов)"]], meta: "Длительность зарядов: 5 сек." },
+          a1: { kind: "passive", req: ["root"], icon: "RPEvo_war_a1.png", g: "🪓", title: "Вихрь Парных Клинков", sub: "Парное оружие и бой без щита", summary: "Усиливает агрессивный напор парным оружием или со свободной левой рукой.", bullets: [["good","Максимум зарядов «Кровавого натиска»","7 (до +28% скорости атаки и +17.5% вампиризма)"],["good","Расход выносливости на атаку (парное или без щита)","-15%"]] },
+          a2: { kind: "passive", req: ["a1"], icon: "RPEvo_war_a2.png", g: "🐺", title: "Жажда Раненого Зверя", sub: "Раннее пробуждение и защита от замедления", summary: "Позволяет раньше входить в боевое исступление и игнорировать сковывающие эффекты.", bullets: [["good","Порог здоровья для «Храброго сердца»","65% (вместо 50%)"],["spec","Неудержимый шаг","иммунитет к замедлению от холода, мороза, смолы и миазмов при здоровье ≤ 65%"]] },
+          a3: { kind: "passive", req: ["a2"], icon: "RPEvo_war_a3.png", g: "🩸", title: "Рваные Артерии", sub: "Кровотечение и усиление вампиризма", summary: "Серии ударов ближнего боя вскрывают раны и усиливают поглощение жизни.", bullets: [["spec","Каждый 4-й удар","накладывает кровотечение на 30% от физического урона удара"],["good","Вампиризм «Кровавого натиска» (по кровоточащим целям)","+50%"]], meta: "Длительность кровотечения: 4 сек." },
+          ulta: { kind: "ult", req: ["a3"], excl: "ultb", icon: "RPEvo_war_ulta.png", g: "💀", title: "БЕССМЕРТНЫЙ БЕРСЕРК", sub: "Высшая Эволюция • Ветка А", summary: "Отрицает смертельный удар и вводит воина в неистовое бессмертие.", bullets: [["spec","Бессмертная ярость","смертельный урон оставляет 1 ед. здоровья и не даёт погибнуть"],["good","Скорость атаки (во время эффекта)","+35%"],["good","Множитель вампиризма (во время эффекта)","x2"],["spec","Стойкость","полный иммунитет к пошатыванию и отбрасыванию"],["spec","Титул персонажа","[Берсерк]"]], meta: "Длительность: 4 сек.  •  Перезарядка: 180 сек." },
+          relic1: { kind: "relic", req: ["root"], icon: "RPEvo_war_relic1.png", g: "🔥", title: "Ярость Берсерка", hud: "Ярость Берсерка", sub: "Классовая Реликвия • 30 сек. / Перезарядка 10 мин.", summary: "Жертвует защитой ради сокрушительной мощи в ближнем бою.", bullets: [["good","Физический урон в ближнем бою","+100% (x2)"],["good","Скорость атаки в ближнем бою","+25%"],["spec","Мгновенный напор","сразу даёт максимум зарядов «Кровавого натиска»"],["bad","Общая броня","-30%"],["spec","Управление","повторное нажатие [Z] завершает стойку досрочно"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          relic2: { kind: "relic_up", req: ["relic1"], icon: "RPEvo_war_relic2.png", g: "⚡", title: "Пробуждение: Жажда Крови", sub: "Пробуждение Реликвии • Ярость Берсерка", summary: "Наделяет «Ярость Берсерка» вампиризмом и несокрушимым равновесием.", bullets: [["good","Вампиризм в ближнем бою (во время эффекта)","+15%"],["spec","Железная стойкость","полный иммунитет к пошатыванию на всё время действия"],["bad","Общая броня","-30% (штраф сохраняется)"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          b1: { kind: "passive", req: ["root"], icon: "RPEvo_war_b1.png", g: "🗡️", title: "Тяжесть Стали", sub: "Мастерство тяжёлых двуручников", summary: "Усиливает двуручные мечи, секиры, алебарды и кувалды (кроме парного оружия).", bullets: [["good","Урон по шкале пошатывания","+25%"],["good","Игнорирование физического сопротивления врага","15%"]] },
+          b2: { kind: "passive", req: ["b1"], icon: "RPEvo_war_b2.png", g: "🔨", title: "Раскалывающий Замах", sub: "Непрерываемый замах и раскол земли", summary: "Срабатывает при особой атаке тяжёлым двуручником или ударе кувалдой.", bullets: [["spec","Непрерываемость","вражеские удары не сбивают анимацию замаха"],["good","Урон волны раскола земли","50% от урона оружия"]], meta: "Дальность волны: 4.5 м" },
+          b3: { kind: "passive", req: ["b2"], icon: "RPEvo_war_b3.png", g: "⚔️", title: "Палач Чемпионов", sub: "Добивание раненых и казнь ошеломлённых", summary: "Позволяет сокрушать ослабленных противников и врагов в пошатывании.", bullets: [["good","Урон по врагам со здоровьем ниже 30%","+25%"],["good","Урон по ошеломлённым врагам и Чемпионам","+35%"]] },
+          ultb: { kind: "ult", req: ["b3"], excl: "ulta", icon: "RPEvo_war_ultb.png", g: "👑", title: "ТИТАН РАГНАРЁКА", sub: "Высшая Эволюция • Ветка Б", summary: "Освобождает поступь с тяжёлым оружием и закаляет плоть после каждого обрушения.", bullets: [["good","Штраф скорости от двуручного оружия","Снят (0%)"],["spec","Панцирь Титана (при особой атаке / кувалде)","-25% получаемого урона"],["spec","Титул персонажа","[Титан]"]], meta: "Длительность «Панциря Титана»: 3 сек." }
+        }
+      },
+      {
+        id: "knight", name: "Рыцарь", role: "Несокрушимый латный танк", classIcon: "RPEvo_knight_class.png", glyph: "🛡️",
+        colorA: "#60a5fa", colorB: "#facc15", subA: "Колосс", subB: "Паладин",
+        branchA: "Ветка А: Железный Бастион", branchB: "Ветка Б: Храмовник Света",
+        nodes: {
+          root: { kind: "root", icon: "RPEvo_knight_root.png", g: "🛡️", title: "Непоколебимость", sub: "Врождённое ядро Рыцаря", summary: "Несокрушимая стойка защитника со щитом и тяжёлым доспехом.", bullets: [["good","Базовая броня","+15"],["good","Скорость передвижения (со щитом)","+10%"],["spec","Стальной заслон","+25% к общей броне при поднятом щите"],["spec","Бастион","право блокировать и парировать удары Чемпионов"]] },
+          a1: { kind: "passive", req: ["root"], icon: "RPEvo_knight_a1.png", g: "🧱", title: "Живая Крепость", sub: "Экономия блока и рикошет снарядов", summary: "Укрепляет глухую оборону и обращает обстрел против стрелков.", bullets: [["good","Расход выносливости на блок щитом","-25%"],["good","Отражение урона заблокированных стрел и снарядов","50%"]] },
+          a2: { kind: "passive", req: ["a1"], icon: "RPEvo_knight_a2.png", g: "🤝", title: "Плечом к Плечу", sub: "Защитная аура отряда и щит от стихий", summary: "Действует непрерывно, пока Рыцарь держит щит поднятым.", bullets: [["good","Общая броня союзников рядом","+15%"],["good","Получаемый Рыцарем стихийный урон","-15%"]], meta: "Радиус ауры: 8 м" },
+          a3: { kind: "passive", req: ["a2"], icon: "RPEvo_knight_a3.png", g: "💥", title: "Сокрушительный Отпор", sub: "Заряжаемая ударная волна щитом", summary: "Накапливает кинетическую мощь за каждые 3 заблокированных удара.", bullets: [["spec","Каждый 3-й блок","следующий удар выпускает дробящую волну и вызывает пошатывание"],["good","Урон ударной волны","60% от общей брони"]], meta: "Дальность волны: 4.5 м" },
+          ulta: { kind: "ult", req: ["a3"], excl: "ultb", icon: "RPEvo_knight_ulta.png", g: "🏰", title: "НЕСОКРУШИМЫЙ КОЛОСС", sub: "Высшая Эволюция • Ветка А", summary: "Превращает ростовые щиты в абсолютную преграду от любого натиска.", bullets: [["spec","Парирование башенным щитом","доступно идеальное парирование (множитель 1.5x)"],["spec","Стена стали","при поднятом щите полный иммунитет к отбрасыванию и Боевым Травмам"],["spec","Титул персонажа","[Колосс]"]] },
+          relic1: { kind: "relic", req: ["root"], icon: "RPEvo_knight_relic1.png", g: "🛡️", title: "Абсолютная Защита", hud: "Абс. Защита", sub: "Классовая Реликвия • 30 сек. / Перезарядка 10 мин.", summary: "Обращает Рыцаря в неподвижный бастион, притягивающий гнев врагов.", bullets: [["good","Мгновенное восстановление","+100 здоровья и +100 выносливости"],["good","Общая броня","+200% (x3)"],["spec","Вызов","провокация врагов и Чемпионов; иммунитет к отбрасыванию"],["bad","Ограничение","нельзя двигаться, прыгать и совершать перекат (повторное [Z] завершает стойку)"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин.  •  Радиус: 12 м" },
+          relic2: { kind: "relic_up", req: ["relic1"], icon: "RPEvo_knight_relic2.png", g: "🥾", title: "Пробуждение: Шагающий Бастион", sub: "Пробуждение Реликвии • Абсолютная Защита", summary: "Позволяет вести наступление под защитой несокрушимой стойки.", bullets: [["spec","Поступь бастиона","разрешает передвижение во время «Абсолютной Защиты»"],["bad","Скорость передвижения (во время эффекта)","-50%"],["bad","Ограничение","прыжок и перекат остаются недоступны"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          b1: { kind: "passive", req: ["root"], icon: "RPEvo_knight_b1.png", g: "✨", title: "Благословенная Рипоста", sub: "Восстановление от парирования и контрудар", summary: "Вознаграждает точное парирование приливом сил и сокрушительным ответом.", bullets: [["good","Восстановление за идеальное парирование","+12 здоровья и +15 выносливости"],["good","Урон по запарированным и ошеломлённым целям","+45% (вместо +30%)"]] },
+          b2: { kind: "passive", req: ["b1"], icon: "RPEvo_knight_b2.png", g: "⚔️", title: "Очищающая Сталь", sub: "Урон оружия от показателя брони", summary: "Вкладывает тяжесть доспехов в каждый удар оружием при экипированном щите.", bullets: [["good","Дополнительный физический урон (со щитом)","+20% от брони экипировки"],["good","Дополнительный урон Духом по нежити","+15% от брони экипировки"]] },
+          b3: { kind: "passive", req: ["b2"], icon: "RPEvo_knight_b3.png", g: "🔆", title: "Закалённый в Ранах", sub: "Очищение недугов и травм парированием", summary: "Сбрасывает вредоносные чары и ранения при выверенной защите.", bullets: [["spec","При идеальном парировании","снимает 1 стихийный недуг (огонь, яд, холод, смолу)"],["good","Оставшаяся длительность Боевых Травм (при парировании)","-50%"]] },
+          ultb: { kind: "ult", req: ["b3"], excl: "ulta", icon: "RPEvo_knight_ultb.png", g: "☀️", title: "ПАЛАДИН ПЕПЛА И СВЕТА", sub: "Высшая Эволюция • Ветка Б", summary: "Идеальное парирование высвобождает вспышку света, исцеляющую отряд и карающую врагов.", bullets: [["good","Исцеление союзников при парировании","8% от макс. здоровья"],["good","Урон вспышки света по врагам","50% от брони экипировки (+ожог Духом по нежити)"],["spec","Титул персонажа","[Паладин]"]], meta: "Перезарядка: 2 сек.  •  Радиус: 8 м" }
+        }
+      },
+      {
+        id: "thief", name: "Вор", role: "Мастер теней и ударов в спину", classIcon: "RPEvo_thief_class.png", glyph: "🗡️",
+        colorA: "#a855f7", colorB: "#22c55e", subA: "Ассасин", subB: "Чумной Клинок",
+        branchA: "Ветка А: Ночной Клинок", branchB: "Ветка Б: Алхимик Ядов",
+        nodes: {
+          root: { kind: "root", icon: "RPEvo_thief_root.png", g: "🌙", title: "Восхождение в тени", sub: "Врождённое ядро Вора", summary: "Дарует превосходство во мраке и смертоносность внезапных атак.", bullets: [["good","Навык скрытности","+20"],["good","Множитель внезапной атаки","+50%"],["spec","Покров ночи (ночью)","+25% ко всему урону, -25% расход выносливости и +10% скорость"]] },
+          a1: { kind: "passive", req: ["root"], icon: "RPEvo_thief_a1.png", g: "🗡️", title: "Смертельный Прыжок", sub: "Атакующий рывок кинжалами и когтями", summary: "Усиливает особую атаку в прыжке кинжалами, парными клинками и когтями.", bullets: [["good","Дальность прыжка особой атаки","+35%"],["spec","Точный выпад","прыжок всегда засчитывается как позиционный удар в спину (+35% урона)"]] },
+          a2: { kind: "passive", req: ["a1"], icon: "RPEvo_thief_a2.png", g: "💨", title: "Призрачный Перекат", sub: "Контратака после уклонения", summary: "Срабатывает при совершении переката рядом с потревоженным врагом.", bullets: [["good","Мгновенное восстановление выносливости","+15"],["good","Урон следующей атаки ближнего боя","+50%"]], meta: "Длительность усиления: 3.5 сек." },
+          a3: { kind: "passive", req: ["a2"], icon: "RPEvo_thief_a3.png", g: "🩸", title: "Метка Тёмного Братства", sub: "Пробивание брони и вампиризм со спины", summary: "Усиливает все позиционные удары в спину и выпады «Смертельного Прыжка».", bullets: [["good","Игнорирование физического сопротивления врага","30%"],["good","Вампиризм от нанесённого урона","+15%"]] },
+          ulta: { kind: "ult", req: ["a3"], excl: "ultb", icon: "RPEvo_thief_ulta.png", g: "🌑", title: "ВЛАДЫКА ЗАТМЕНИЯ", sub: "Высшая Эволюция • Ветка А", summary: "Пробуждает силу ночной мглы под сводами склепов, в непогоду и даже днём.", bullets: [["good","Эффективность «Покрова ночи» (подземелья, туман, гроза)","100%"],["good","Эффективность «Покрова ночи» (ясным днём)","50%"],["good","Пассивный шанс уклонения","+12%"],["spec","Титул персонажа","[Ассасин]"]] },
+          relic1: { kind: "relic", req: ["root"], icon: "RPEvo_thief_relic1.png", g: "👻", title: "Абсолютное Уклонение", hud: "Абс. Уклонение", sub: "Классовая Реликвия • 30 сек. / Перезарядка 10 мин.", summary: "Окутывает силуэт призрачной дымкой, заставляя удары проходить сквозь тень.", bullets: [["good","Полное уклонение от атак","40% (шанс попадания врагов и Боссов снижен до 60%)"],["spec","Неуловимость","при уклонении полностью игнорируются урон, пошатывание, отбрасывание и Травмы"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          relic2: { kind: "relic_up", req: ["relic1"], icon: "RPEvo_thief_relic2.png", g: "⚡", title: "Пробуждение: Поступь Тени", sub: "Пробуждение Реликвии • Абсолютное Уклонение", summary: "Придаёт стремительность каждому шагу под покровом дымки.", bullets: [["good","Скорость передвижения (во время эффекта)","+25%"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          b1: { kind: "passive", req: ["root"], icon: "RPEvo_thief_b1.png", g: "🧪", title: "Смазанные Лезвия", sub: "Нейротоксин и ослабление врагов", summary: "Каждая атака кинжалами и когтями поражает цель парализующим токсином.", bullets: [["good","Периодический урон ядом (нейротоксин)","30% от физического урона удара"],["good","Наносимый отравленным врагом урон","-15%"]], meta: "Длительность токсина: 5 сек." },
+          b2: { kind: "passive", req: ["b1"], icon: "RPEvo_thief_b2.png", g: "💰", title: "Мародёр Теней", sub: "Карманная кража и добыча трофеев", summary: "Приносит дополнительное золото и редкие трофеи с опасной добычи.", bullets: [["spec","Карманная кража","первый удар в спину по элитному врагу (1★+) или Чемпиону похищает монеты"],["good","Количество выпадающих с монстров монет","+35%"],["good","Шанс выпадения трофея с монстров","+20%"]] },
+          b3: { kind: "passive", req: ["b2"], icon: "RPEvo_thief_b3.png", g: "☠️", title: "Хирургический Разрез", sub: "Пробивание иммунитета нежити и кровотечение", summary: "Вскрывает сосуды и заставляет яды разъедать даже мёртвую плоть.", bullets: [["good","Урон кровотечением (кинжалы и когти)","20% от физического удара за 4 сек."],["good","Эффективность яда и нейротоксина против нежити","60% (пробивает иммунитет)"],["good","Урон по отравленным и кровоточащим целям","+20%"]] },
+          ultb: { kind: "ult", req: ["b3"], excl: "ulta", icon: "RPEvo_thief_ultb.png", g: "☣️", title: "ЧУМНОЙ ЖНЕЦ", sub: "Высшая Эволюция • Ветка Б", summary: "Особая атака кинжалами или когтями по заражённой цели вызывает взрыв миазмов.", bullets: [["good","Урон чумного взрыва","65% урона оружия + остаток токсина"],["spec","Эпидемия","переносит нейротоксин на всех задетых взрывом врагов"],["spec","Титул персонажа","[Чумной Клинок]"]], meta: "Перезарядка: 3 сек.  •  Радиус: 6 м" }
+        }
+      },
+      {
+        id: "hunter", name: "Охотник", role: "Стремительный стрелок и следопыт", classIcon: "RPEvo_hunter_class.png", glyph: "🏹",
+        colorA: "#4ade80", colorB: "#2dd4bf", subA: "Снайпер", subB: "Вожак Охоты",
+        branchA: "Ветка А: Небесный Снайпер", branchB: "Ветка Б: Повелитель Дикой Охоты",
+        nodes: {
+          root: { kind: "root", icon: "RPEvo_hunter_root.png", g: "🦅", title: "Соколиная сноровка", sub: "Врождённое ядро Охотника", summary: "Сочетает скорострельность с сокрушительной серией прицельных попаданий.", bullets: [["good","Скорость натяжения лука и перезарядки арбалета","+15%"],["good","Скорость передвижения","+5%"],["good","Множитель внезапной атаки","+50%"],["spec","Меткая серия","каждое 4-е попадание подряд наносит x2 урона"]] },
+          a1: { kind: "passive", req: ["root"], icon: "RPEvo_hunter_a1.png", g: "🏹", title: "Тугая Тетива", sub: "Настильность полёта и дальний бой", summary: "Вознаграждает точную стрельбу с большой дистанции.", bullets: [["good","Скорость полёта стрел и болтов","+30%"],["good","Прирост урона от дистанции","до +25% (на расстоянии от 20 м)"]] },
+          a2: { kind: "passive", req: ["a1"], icon: "RPEvo_hunter_a2.png", g: "🎯", title: "Сквозной Выстрел", sub: "Пробивание строя и сохранение стрел", summary: "Позволяет прошивать шеренги врагов и беречь боезапас.", bullets: [["spec","Усиленный выстрел серии (x2)","пробивает всех врагов на линии огня"],["good","Пассивный шанс не потратить стрелу или болт","35%"]] },
+          a3: { kind: "passive", req: ["a2"], icon: "RPEvo_hunter_a3.png", g: "⚙️", title: "Быстрый Затвор", sub: "Мастерство арбалета и сохранение серии", summary: "Ускоряет взведение тяжёлых арбалетов и смягчает цену промаха.", bullets: [["good","Скорость перезарядки арбалетов","+25%"],["spec","Твёрдая рука","промах снимает только 1 заряд серии вместо полного сброса"]] },
+          ulta: { kind: "ult", req: ["a3"], excl: "ultb", icon: "RPEvo_hunter_ulta.png", g: "🌟", title: "НЕБЕСНЫЙ СТРЕЛОК", sub: "Высшая Эволюция • Ветка А", summary: "Обрушивает ливень стрел вокруг цели при каждом завершении серии.", bullets: [["good","Частота усиленного выстрела (x2)","каждое 3-е попадание (вместо 4-го)"],["good","Урон небесного залпа по области","50% от урона оружия"],["good","Замедление задетых врагов и Чемпионов","25% на 4 сек."],["spec","Титул персонажа","[Снайпер]"]], meta: "Радиус залпа: 4.5 м" },
+          relic1: { kind: "relic", req: ["root"], icon: "RPEvo_hunter_relic1.png", g: "👁️", title: "Смертельный Прицел", hud: "Смерт. Прицел", sub: "Классовая Реликвия • 30 сек. / Перезарядка 10 мин.", summary: "Вводит стрелка в предельную боевую концентрацию ценой подвижности.", bullets: [["good","Урон луков, арбалетов и метательных копий","+45%"],["good","Скорость натяжения лука и перезарядки арбалета","+50%"],["good","Расход стрел и болтов","-100% (боеприпасы не тратятся)"],["bad","Скорость передвижения","-20%"],["spec","Управление","повторное нажатие [Z] завершает стойку досрочно"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          relic2: { kind: "relic_up", req: ["relic1"], icon: "RPEvo_hunter_relic2.png", g: "💠", title: "Пробуждение: Сквозной Взгляд", sub: "Пробуждение Реликвии • Смертельный Прицел", summary: "Возвращает полную мобильность в стойке и придаёт выстрелам пробивную мощь.", bullets: [["good","Штраф скорости в «Смертельном Прицеле»","Снят (0%)"],["spec","Прошивающий выстрел","все стрелы и болты во время стойки пробивают первую цель насквозь"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          b1: { kind: "passive", req: ["root"], icon: "RPEvo_hunter_b1.png", g: "🔱", title: "Возвращающийся Гарпун", sub: "Автоматический возврат метнутого копья", summary: "Связывает копьё с рукой владельца при каждом броске особой атакой.", bullets: [["good","Урон брошенного копья","+30%"],["spec","Возврат","при попадании копьё мгновенно возвращается в руки Охотника"]] },
+          b2: { kind: "passive", req: ["b1"], icon: "RPEvo_hunter_b2.png", g: "🪤", title: "Ловчие Западни", sub: "Установка капкана при перекате", summary: "Оставляет на земле стальной капкан при совершении боевого переката.", bullets: [["good","Обездвиживание обычных врагов","3 сек. (+колющий урон)"],["good","Замедление Чемпионов и Боссов","35%"]], meta: "Перезарядка капкана: 10 сек." },
+          b3: { kind: "passive", req: ["b2"], icon: "RPEvo_hunter_b3.png", g: "🌲", title: "Хозяин Дикой Тропы", sub: "Владение алебардами и добивание жертвы", summary: "Закаляет следопыта в непогоду и усиливает натиск по скованной добыче.", bullets: [["good","Классовый штраф ближнего боя для алебард","Снят (0%)"],["good","Скорость высыхания от эффекта «Мокрота»","x2"],["good","Урон по замедленным или пойманным в капкан целям","+30%"]] },
+          ultb: { kind: "ult", req: ["b3"], excl: "ulta", icon: "RPEvo_hunter_ultb.png", g: "⚡", title: "ЯРОСТЬ ДИКОЙ ОХОТЫ", sub: "Высшая Эволюция • Ветка Б", summary: "Направляет грозовую молнию вслед за броском копья и ускоряет преследование.", bullets: [["spec","Громовое копьё","бросок бьёт молнией по линии (6 м) и вызывает пошатывание"],["good","При попадании копьём (на 4 сек.)","+20% скорости передвижения и -25% расхода выносливости на перекат"],["good","Усиление капканов","перезарядка снижена до 5 сек., накладывают кровотечение"],["spec","Титул персонажа","[Вожак Охоты]"]] }
+        }
+      },
+      {
+        id: "sorcerer", name: "Колдун", role: "Адепт тайного Эйтра", classIcon: "RPEvo_sorcerer_class.png", glyph: "🪄",
+        colorA: "#38bdf8", colorB: "#fb7185", subA: "Архонт", subB: "Некромант",
+        branchA: "Ветка А: Архонт Стихий", branchB: "Ветка Б: Кровавый Некромант",
+        nodes: {
+          root: { kind: "root", icon: "RPEvo_sorcerer_root.png", g: "🔮", title: "Архимаг", sub: "Врождённое ядро Колдуна", summary: "Укрепляет связь с камнями Павших и освобождает регулярные заклинания от затрат.", bullets: [["good","Длительность Силы Павших (для группы)","+50%"],["good","Перезарядка Силы Павших","-25%"],["spec","Поток магии","каждое 5-е заклинание расходует 0 Эйтра"]] },
+          a1: { kind: "passive", req: ["root"], icon: "RPEvo_sorcerer_a1.png", g: "🪄", title: "Резонанс Посохов", sub: "Усиление всех магических посохов", summary: "Концентрирует чистый Эйтр в навершиях боевых и стихийных посохов.", bullets: [["good","Урон всех магических посохов","+15%"],["good","Скорость полёта снарядов и радиус их взрыва","+20%"]] },
+          a2: { kind: "passive", req: ["a1"], icon: "RPEvo_sorcerer_a2.png", g: "💠", title: "Двойное Эхо Эйтра", sub: "Сверхзаряд бесплатного заклинания", summary: "Наполняет избыточной мощью каждое бесплатное заклинание «Потока магии».", bullets: [["good","Магический урон бесплатного заклинания","+40%"]] },
+          a3: { kind: "passive", req: ["a2"], icon: "RPEvo_sorcerer_a3.png", g: "🌀", title: "Слияние Стихий", sub: "Ослабление стихийной защиты врагов", summary: "Попадание магическим посохом разрушает устойчивость цели к стихиям.", bullets: [["good","Получаемый врагом стихийный урон","+20% (Огонь, Холод, Молния, Яд, Дух)"]], meta: "Длительность эффекта: 6 сек." },
+          ulta: { kind: "ult", req: ["a3"], excl: "ultb", icon: "RPEvo_sorcerer_ulta.png", g: "👑", title: "ВЕРХОВНЫЙ АРХОНТ ЭЙТРА", sub: "Высшая Эволюция • Ветка А", summary: "Возвышает мага до живого проводника неиссякаемого Эйтра.", bullets: [["good","Частота «Потока магии»","каждое 4-е заклинание (вместо 5-го)"],["good","Восстановление Эйтра","+35%"],["good","Получаемый урон (пока запас Эйтра выше 50%)","-15%"],["spec","Титул персонажа","[Архонт]"]] },
+          relic1: { kind: "relic", req: ["root"], icon: "RPEvo_sorcerer_relic1.png", g: "🛡️", title: "Тайный Щит", hud: "Тайный Щит", sub: "Классовая Реликвия • 30 сек. / Перезарядка 10 мин.", summary: "Мгновенно питает резерв мага и возводит защитный барьер из чистого Эйтра.", bullets: [["good","Мгновенное восстановление Эйтра","+100"],["good","Прямое снижение входящего урона","-30%"],["spec","Поглощение Эйтром","оставшиеся 70% урона расходуют Эйтр вместо здоровья (1 ед. Эйтра = 2.5 урона)"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          relic2: { kind: "relic_up", req: ["relic1"], icon: "RPEvo_sorcerer_relic2.png", g: "✨", title: "Пробуждение: Просветление", sub: "Пробуждение Реликвии • Тайный Щит", summary: "Превращает «Тайный Щит» в пик разрушительного чародейства.", bullets: [["good","Магический урон (во время эффекта)","+35%"],["good","Расход Эйтра на все заклинания (во время эффекта)","-50%"]], meta: "Длительность: 30 сек.  •  Перезарядка: 10 мин." },
+          b1: { kind: "passive", req: ["root"], icon: "RPEvo_sorcerer_b1.png", g: "💀", title: "Костяной Легион", sub: "+1 к лимиту скелетов и экономия Магии Крови", summary: "Расширяет свиту нежити и смягчает кровавую плату за ритуальные посохи.", bullets: [["good","Максимальное число призванных скелетов","+1"],["good","Расход Эйтра и здоровья посохами Магии Крови","-20%"]] },
+          b2: { kind: "passive", req: ["b1"], icon: "RPEvo_sorcerer_b2.png", g: "🩸", title: "Кровавые Узы Ковена", sub: "Мощь скелетов и оберег Посоха Очищения", summary: "Укрепляет призванных слуг и наделяет защитой волну Посоха Очищения.", bullets: [["good","Наносимый призванными скелетами урон","+30%"],["spec","Посох Очищения","даёт союзникам +25 к броне (скелетам -25% входящего урона)"]], meta: "Длительность оберега: 10 сек." },
+          b3: { kind: "passive", req: ["b2"], icon: "RPEvo_sorcerer_b3.png", g: "☠️", title: "Жнец Кровавого Тотема", sub: "Исцеление от слуг и посмертный взрыв", summary: "Питает жизненную силу хозяина через удары и гибель костяных слуг.", bullets: [["good","Исцеление Колдуна от урона скелетов","15%"],["spec","Посмертный взрыв","погибший скелет взрывается облаком Яда и Духа"]], meta: "Радиус взрыва: 5 м" },
+          ultb: { kind: "ult", req: ["b3"], excl: "ulta", icon: "RPEvo_sorcerer_ultb.png", g: "🩸", title: "ВЛАДЫКА КОСТЕЙ И КРОВИ", sub: "Высшая Эволюция • Ветка Б", summary: "Ведёт в бой усиленный легион нежити под покровом Кровавого Тотема.", bullets: [["good","Максимальное число призванных скелетов","+1 (суммарно +2)"],["good","Характеристики скелетов","+50% макс. здоровья и +25% скорости передвижения"],["good","Длительность и радиус Тотема Кровавой Жатвы","+35%"],["spec","Титул персонажа","[Некромант]"]] }
+        }
+      },
+      {
+        id: "beggar", name: "Нищий", role: "Выносливый бродяга-универсал", classIcon: "RPEvo_beggar_class.png", glyph: "🎒",
+        colorA: "#4ade80", colorB: "#facc15", subA: "Избранный", subB: "Король Дорог",
+        branchA: "Ветка А: Путник и Самоучка", branchB: "Ветка Б: Искатель Реликвий",
+        nodes: {
+          root: { kind: "root", icon: "RPEvo_beggar_root.png", g: "🍲", title: "Лужёный желудок", sub: "Ядро выживания бродяги", summary: "Позволяет извлекать максимум жизненных сил из любой походной пищи.", bullets: [["good","Здоровье, выносливость и Эйтр от еды","+15%"],["good","Длительность действия еды","+30%"],["bad","Бездарность","штраф -50% к опыту навыков сохраняется до изучения «Пробуждения Таланта»"]] },
+          a1: { kind: "passive", req: ["root"], icon: "RPEvo_beggar_a1.png", g: "🍯", title: "Походный Котелок", sub: "Неугасающая сытость и быстрые медовухи", summary: "Сохраняет полную силу трапезы до последней секунды и ускоряет приём зелий.", bullets: [["spec","Полная сытость","съеденная еда сохраняет 100% характеристик без ослабления по таймеру"],["good","Перезарядка медовух и зелий","-25%"]] },
+          a2: { kind: "passive", req: ["a1"], icon: "RPEvo_beggar_a2.png", g: "🍷", title: "Пир Трёх Стихий", sub: "+30% характеристик еды и гармония трёх сил", summary: "Пробуждает боевую мощь при одновременном насыщении тела, дыхания и духа.", bullets: [["good","Бонус «Лужёного желудка» к характеристикам еды","+30% (вместо +15%)"],["good","Весь наносимый урон (при активной еде на Здоровье, Выносливость и Эйтр > 0)","+15%"]] },
+          a3: { kind: "passive", req: ["a2"], icon: "RPEvo_beggar_a3.png", g: "⛓️", title: "Пробуждение Таланта", sub: "Снятие проклятия Бездарности", summary: "Суровые испытания раскрывают скрытый дар и сберегают накопленное мастерство.", bullets: [["good","Штраф «Бездарности» (-50% к опыту навыков)","Полностью снят"],["good","Потеря уровней навыков при смерти","-50%"]] },
+          ulta: { kind: "ult", req: ["a3"], excl: "ultb", icon: "RPEvo_beggar_ulta.png", g: "🔥", title: "БЕЗЫМЯННЫЙ ИЗБРАННЫЙ", sub: "Высшая Эволюция • Ветка А", summary: "Возвышает простого странника до несокрушимого героя Десятого мира.", bullets: [["good","Весь наносимый урон","+12%"],["good","Весь получаемый урон","-12%"],["good","Бонус «Лужёного желудка» к характеристикам еды","+45% (вместо +30%)"],["spec","Титул персонажа","[Избранный]"]] },
+          relic1: { kind: "relic", req: ["root"], icon: "RPEvo_beggar_relic1.png", g: "🔥", title: "Короткий Отдых", hud: "Короткий Отдых", sub: "Классовая Реликвия • Перезарядка 10 мин.", summary: "Устраивает походный привал, восполняя силы и бодрость всем союзникам рядом.", bullets: [["good","Мгновенное восстановление (союзникам)","+50% макс. здоровья, выносливости и Эйтра"],["spec","Бодрость","даёт эффект «Бодрость» на 8 мин. (не сокращает более долгий таймер)"]], meta: "Перезарядка: 10 мин.  •  Радиус: 12 м" },
+          relic2: { kind: "relic_up", req: ["relic1"], icon: "RPEvo_beggar_relic2.png", g: "🌙", title: "Пробуждение: Долгий Привал", sub: "Пробуждение Реликвии • Короткий Отдых", summary: "Превращает походную передышку в полноценное лагерное восстановление.", bullets: [["good","Мгновенное восстановление (союзникам)","+100% макс. здоровья, выносливости и Эйтра"],["spec","Бодрость","даёт эффект «Бодрость» на 20 мин. (не сокращает более долгий таймер)"]], meta: "Перезарядка: 10 мин.  •  Радиус: 12 м" },
+          b1: { kind: "passive", req: ["root"], icon: "RPEvo_beggar_b1.png", g: "🧭", title: "Нюх на Сокровища", sub: "+75 к весу и сохранность снаряжения", summary: "Позволяет уносить тяжёлую добычу и бережёт экипировку в долгих походах.", bullets: [["good","Переносимый вес","+75 (суммарно +175)"],["good","Потеря прочности оружия, инструментов, щитов и брони","-35%"]] },
+          b2: { kind: "passive", req: ["b1"], icon: "RPEvo_beggar_b2.png", g: "🗿", title: "Любимец Фортуны", sub: "Трофеи Чемпионов и щедрость Котла Душ", summary: "Удача сопутствует искателю в охоте на Чемпионов и при извлечении душ.", bullets: [["good","Монеты и шанс Благословенного Идола с Чемпионов","+35%"],["good","Возврат трофеев существ в Котле Душ","75% (вместо 50%)"],["good","Шанс возврата трофея Босса в Котле Душ","50% (вместо 25%)"]] },
+          b3: { kind: "passive", req: ["b2"], icon: "RPEvo_beggar_b3.png", g: "💰", title: "Золотая Лихорадка", sub: "Боевая мощь от носимого золота", summary: "Обращает каждую сотню монет в кошеле в физическую и защитную силу.", bullets: [["good","За каждые 100 монет в инвентаре","+2% ко всему урону и +2 к броне"],["good","Максимальный бонус (при 1000 монет)","+20% ко всему урону и +20 к броне"]] },
+          ultb: { kind: "ult", req: ["b3"], excl: "ulta", icon: "RPEvo_beggar_ultb.png", g: "👑", title: "КОРОЛЬ РЕЛИКВИЙ", sub: "Высшая Эволюция • Ветка Б", summary: "Раскрывает истинную силу чар Душ Боссов и сберегает священные Идолы.", bullets: [["good","Урон всех оружейных чар Душ Боссов","+25%"],["good","Шанс не потратить Идол при улучшении","35% (Благословенный, Разрушения и Идолы верстака)"],["spec","Титул персонажа","[Король Дорог]"]] }
+        }
+      }
+    ];
+
+    const STATUS_EFFECTS_REF = [
+      { cat: "Воин", title: "Ярость Берсерка (Тир I / II)", summary: "Неистовая боевая стойка ближнего боя.", bullets: [["good","Физический урон в ближнем бою","+100%"],["good","Скорость атаки","+25%"],["good","Тир II: Вампиризм в ближнем бою","+15% и иммунитет к пошатыванию"],["bad","Общая броня","-30%"]] },
+      { cat: "Воин", title: "Бессмертная Ярость / Панцирь Титана", summary: "Защитные срабатывания высших эволюций Воина.", bullets: [["spec","Бессмертная Ярость (4 сек.)","здоровье ≥ 1 ед., +35% скорости атаки, x2 вампиризм"],["good","Панцирь Титана (3 сек.)","-25% всего получаемого урона"]] },
+      { cat: "Рыцарь", title: "Абсолютная Защита / Аура Стены Щитов", summary: "Несокрушимая стойка и групповой заслон.", bullets: [["good","Абсолютная Защита","+200% общей брони, иммунитет к отбрасыванию"],["bad","Передвижение","запрещено (Тир II: разрешено со штрафом -50%)"],["good","Аура Стены Щитов (союзникам в 8 м)","+15% общей брони"]] },
+      { cat: "Вор", title: "Абсолютное Уклонение / Призрачный Выпад", summary: "Призрачная дымка и контратака после переката.", bullets: [["good","Шанс полного уклонения","40% (Тир II: +25% скорости передвижения)"],["good","Призрачный Выпад (3.5 сек.)","+50% урона следующей атаки ближнего боя"]] },
+      { cat: "Охотник", title: "Смертельный Прицел / Шаг Дикой Охоты", summary: "Стрелковая концентрация и порыв копейщика.", bullets: [["good","Смертельный Прицел","+45% урона, +50% скорости стрельбы, 0% расход стрел"],["bad","Скорость в стойке","-20% (Тир II: 0% и сквозное пробитие 1-й цели)"],["good","Шаг Дикой Охоты (4 сек.)","+20% скорости и -25% выносливости на перекат"]] },
+      { cat: "Колдун", title: "Тайный Щит / Кровавый Оберег Ковена", summary: "Барьер Эйтра и защита Посоха Очищения.", bullets: [["good","Тайный Щит","-30% входящего урона; 70% гасится Эйтром (1 Эйтр = 2.5 урона)"],["good","Тир II Просветление","+35% магического урона и -50% расхода Эйтра"],["good","Кровавый Оберег Ковена (10 сек.)","+25 общей брони"]] },
+      { cat: "Посох №5", title: "Поле Кровавого Тотема", summary: "Благословение ритуального дождя Посоха Кровавой Жатвы.", bullets: [["good","Скорость / Регенерация здоровья и Эйтра","+10% / +50%"],["good","Затраты выносливости, Эйтра и здоровья","-30%"],["good","Исцеление Посоха Очищения / Замедление врагов","x1.5 / 40%"]] },
+      { cat: "Травмы (1–3)", title: "Рваная рана • Сухожилие • Раскол брони", summary: "Боевые ранения от тяжёлых ударов врагов.", bullets: [["bad","Рваная рана","потеря здоровья (x2 при беге и перекате)"],["bad","Простреленное сухожилие","-25% скорости и +30% цены прыжка/переката"],["bad","Раскол брони","-30% общей брони"]] },
+      { cat: "Травмы (4–6)", title: "Выбитое дыхание • Ожог Эйтра • Заражение", summary: "Контузии выносливости, магии и исцеления.", bullets: [["bad","Выбитое дыхание","-50% восстановления выносливости"],["bad","Ожог Эйтра","-40% регенерации Эйтра; трата Эйтра отнимает здоровье"],["bad","Заражение","-50% эффективности исцеления и регенерации"]] }
+    ];
+
+    let activeTab = "tree";
+    let currentClassIdx = 0;
+    let selectedNodeId = "relic1";
+    let simLevel = 6;
+    let simXpPct = 65;
+    const unlockedByClass = {};
+    CLASSES.forEach(c => {
+      unlockedByClass[c.id] = new Set(["root", "a1", "a2", "a3", "ulta", "relic1"]);
+    });
+
+    function renderFormattedRpgHtml(node) {
+      let html = `<p class="italic text-[#d8c8a8]">${node.summary}</p><div class="space-y-1 pt-1">`;
+      (node.bullets || []).forEach(([type, label, val]) => {
+        if (type === "good") {
+          html += `<div>• ${label}: <span class="font-semibold text-[#80e878]">${val}</span></div>`;
+        } else if (type === "bad") {
+          html += `<div>• ${label}: <span class="font-semibold text-[#ff6e6e]">${val}</span></div>`;
+        } else {
+          html += `<div>• <span class="font-semibold text-[#ffd278]">${label}</span>: ${val}</div>`;
+        }
+      });
+      html += `</div>`;
+      if (node.meta) {
+        const hiMeta = node.meta.replace(/(\d+(?:\.\d+)?\s*(?:сек\.|мин\.|м))/g, '<span class="font-semibold text-[#ffd278]">$1</span>');
+        html += `<div class="pt-2 text-xs text-[#b8a888] border-t border-[#2c241b]">${hiMeta}</div>`;
+      }
+      return html;
+    }
+
+    function getKindText(kind) {
+      if (kind === "root") return "Пассивный навык • Ядро класса";
+      if (kind === "relic") return "Реликвия [Z]";
+      if (kind === "relic_up") return "Пробуждение Реликвии";
+      if (kind === "ult") return "Высшая Эволюция";
+      return "Пассивка ветки";
+    }
+
+    function canUnlockNode(cls, nodeId) {
+      const set = unlockedByClass[cls.id];
+      if (set.has(nodeId)) return { ok: false, reason: "ИЗУЧЕНО" };
+      const node = cls.nodes[nodeId];
+      if (node.excl && set.has(node.excl)) return { ok: false, reason: "Заблокировано другим Ультимейтом" };
+      if (node.req && !node.req.some(r => set.has(r))) return { ok: false, reason: "Сначала откройте предыдущий узел" };
+      if (set.size >= simLevel) return { ok: false, reason: "Недостаточно очков эволюции (поднимите Ур.)" };
+      return { ok: true, reason: "" };
+    }
+
+    function enforcePointCap() {
+      const cls = CLASSES[currentClassIdx];
+      const set = unlockedByClass[cls.id];
+      const order = ["ultb", "ulta", "relic2", "b3", "a3", "b2", "a2", "relic1", "b1", "a1", "root"];
+      for (const id of order) {
+        if (set.size <= simLevel) break;
+        if (set.has(id)) set.delete(id);
+      }
+    }
+
+    function renderHudMockup() {
+      const cls = CLASSES[currentClassIdx];
+      const set = unlockedByClass[cls.id];
+
+      document.getElementById("simLevelReadout").textContent = `${simLevel} / 7`;
+      document.getElementById("simXpReadout").textContent = `${simXpPct}%`;
+
+      const bar = document.getElementById("hudHotbarXpBar");
+      const maxNotice = document.getElementById("hudHotbarMaxNotice");
+      const fill = document.getElementById("hudHotbarXpFill");
+      const txt = document.getElementById("hudHotbarXpText");
+      const ascendBtn = document.getElementById("btnSimAscend");
+
+      if (simLevel >= 7) {
+        bar.classList.add("hidden");
+        maxNotice.classList.remove("hidden");
+        ascendBtn.disabled = true;
+        ascendBtn.classList.add("opacity-50");
+      } else {
+        bar.classList.remove("hidden");
+        maxNotice.classList.add("hidden");
+        ascendBtn.disabled = false;
+        ascendBtn.classList.remove("opacity-50");
+
+        const step = PROG_STEPS[simLevel];
+        const curXp = Math.round((step.reqXp * simXpPct) / 100);
+        fill.style.width = `${simXpPct}%`;
+        if (simXpPct >= 100) {
+          bar.classList.add("pulse-ready");
+          txt.textContent = "ПРОРЫВ ГОТОВ [K]";
+          txt.style.color = "#fde68a";
+        } else {
+          bar.classList.remove("pulse-ready");
+          txt.textContent = `Ур. ${simLevel} • ${curXp.toLocaleString("ru-RU")} / ${step.reqXp.toLocaleString("ru-RU")}`;
+          txt.style.color = "#faf0d7";
+        }
+      }
+
+      const relicUnlocked = set.has("relic1");
+      const relicAwakened = set.has("relic2");
+      const rNode = cls.nodes[relicAwakened ? "relic2" : "relic1"];
+      document.getElementById("hudRelicTitle").textContent = `[Z] ${cls.nodes.relic1.hud || cls.nodes.relic1.title}`;
+      setSmartIcon(document.getElementById("hudRelicImg"), rNode.icon, rNode.g, "#f59e0b");
+      const rState = document.getElementById("hudRelicState");
+      if (relicUnlocked) {
+        rState.textContent = relicAwakened ? "Готово (Тир II)" : "Готово";
+        rState.style.color = "#fbbf24";
+        document.getElementById("hudRelicPreviewBox").style.opacity = "1";
+      } else {
+        rState.textContent = "Закрыто в древе";
+        rState.style.color = "#94a3b8";
+        document.getElementById("hudRelicPreviewBox").style.opacity = "0.55";
+      }
+    }
+
+    function renderClassTabs() {
+      const nav = document.getElementById("classTabs");
+      nav.innerHTML = "";
+      CLASSES.forEach((cls, idx) => {
+        const active = idx === currentClassIdx;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition cursor-pointer shrink-0 ${
+          active
+            ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] shadow-sm"
+            : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--sidebar)]"
+        }`;
+        const img = document.createElement("img");
+        img.className = "w-5 h-5 object-contain rounded-sm";
+        setSmartIcon(img, cls.classIcon, cls.glyph, cls.colorA);
+        const span = document.createElement("span");
+        span.textContent = cls.name;
+        btn.appendChild(img);
+        btn.appendChild(span);
+        btn.onclick = () => {
+          currentClassIdx = idx;
+          renderAll();
+        };
+        nav.appendChild(btn);
+      });
+    }
+
+    function renderConstellation() {
+      const cls = CLASSES[currentClassIdx];
+      const set = unlockedByClass[cls.id];
+
+      setSmartIcon(document.getElementById("treeHeaderClassImg"), cls.classIcon, cls.glyph, cls.colorA);
+      document.getElementById("treeHeaderTitle").textContent = `ЭВОЛЮЦИЯ КЛАССА — ${cls.name.toUpperCase()}`;
+      document.getElementById("treeHeaderSub").textContent = `${cls.branchA}  •  ${cls.branchB}`;
+
+      const progPlaque = document.getElementById("treeHeaderProgPlaque");
+      if (simLevel >= 7) {
+        progPlaque.innerHTML = `<span class="text-[#fde68a]">Уровень класса: 7 / 7 (МАКСИМУМ)</span>`;
+      } else {
+        const step = PROG_STEPS[simLevel];
+        const curXp = Math.round((step.reqXp * simXpPct) / 100);
+        if (simXpPct >= 100) {
+          progPlaque.innerHTML = `<span class="text-[#fde68a]">★ ПРОРЫВ ДО УР. ${step.lv}: сдать «${step.trophy}» (1/1) ★</span>`;
+        } else {
+          progPlaque.innerHTML = `Ур. ${simLevel}/7 • ${curXp.toLocaleString("ru-RU")}/${step.reqXp.toLocaleString("ru-RU")} XP • ${step.trophy}`;
+        }
+      }
+
+      const avail = Math.max(0, simLevel - set.size);
+      document.getElementById("treeHeaderPtsPlaque").textContent = `Очки эволюции: ${avail} / ${simLevel}`;
+
+      let tag = `[${cls.name}]`;
+      if (set.has("ulta")) tag = `[${cls.subA}]`;
+      else if (set.has("ultb")) tag = `[${cls.subB}]`;
+      document.getElementById("overheadTagBadge").textContent = `Тег над головой: ${tag}`;
+
+      // Conduits SVG
+      const svg = document.getElementById("conduitsSvg");
+      svg.innerHTML = "";
+      TREE_EDGES.forEach(([fromId, toId]) => {
+        const p1 = NODE_COORDS[fromId];
+        const p2 = NODE_COORDS[toId];
+        const both = set.has(fromId) && set.has(toId);
+        const isRelic = toId.startsWith("relic");
+        const isRight = toId.startsWith("b") || toId === "ultb";
+        const activeStroke = isRelic ? "#facc15" : (isRight ? cls.colorB : cls.colorA);
+
+        const groove = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        groove.setAttribute("x1", p1.x); groove.setAttribute("y1", p1.y);
+        groove.setAttribute("x2", p2.x); groove.setAttribute("y2", p2.y);
+        groove.setAttribute("stroke", "#262320");
+        groove.setAttribute("stroke-width", "6");
+        svg.appendChild(groove);
+
+        const beam = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        beam.setAttribute("x1", p1.x); beam.setAttribute("y1", p1.y);
+        beam.setAttribute("x2", p2.x); beam.setAttribute("y2", p2.y);
+        beam.setAttribute("stroke", both ? activeStroke : (set.has(fromId) ? "#78623c" : "#38332e"));
+        beam.setAttribute("stroke-width", both ? "3.2" : "1.8");
+        if (both) beam.setAttribute("class", "beam-unlocked");
+        svg.appendChild(beam);
+      });
+
+      // Medallions
+      const layer = document.getElementById("medallionsLayer");
+      layer.innerHTML = "";
+      Object.keys(NODE_COORDS).forEach(nodeId => {
+        const pos = NODE_COORDS[nodeId];
+        const node = cls.nodes[nodeId];
+        const unlocked = set.has(nodeId);
+        const check = canUnlockNode(cls, nodeId);
+        const selected = selectedNodeId === nodeId;
+        const isRelic = node.kind === "relic" || node.kind === "relic_up";
+        const isBig = node.kind === "root" || node.kind === "ult" || isRelic;
+        const isRight = nodeId.startsWith("b") || nodeId === "ultb";
+        const branchCol = isRelic ? "#f59e0b" : (isRight ? cls.colorB : cls.colorA);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.style.left = `${(pos.x / 820) * 100}%`;
+        btn.style.top = `${pos.y}px`;
+        btn.style.transform = "translate(-50%, -50%)";
+        btn.className = "medallion-btn absolute flex flex-col items-center group cursor-pointer bg-transparent border-0 p-0 focus:outline-none";
+
+        const ringSize = isBig ? "w-16 h-16" : "w-14 h-14";
+        const shapeCls = isRelic ? "rounded-xl rotate-3" : "rounded-full";
+        let borderStyle = `border: 2.5px solid ${unlocked ? branchCol : (check.ok ? "#a88444" : "#3f3b37")};`;
+        if (selected) {
+          borderStyle += ` box-shadow: 0 0 0 3px #fde68a, 0 0 18px ${branchCol};`;
+        } else if (unlocked) {
+          borderStyle += ` box-shadow: 0 0 14px ${branchCol}66;`;
+        }
+
+        const circle = document.createElement("div");
+        circle.className = `${ringSize} ${shapeCls} bg-[#12100e] p-1.5 flex items-center justify-center overflow-hidden transition`;
+        circle.style.cssText = borderStyle;
+
+        const img = document.createElement("img");
+        img.className = `w-full h-full object-contain ${isRelic ? "-rotate-3" : ""} ${unlocked ? "opacity-100" : (check.ok ? "opacity-85" : "opacity-40 grayscale")}`;
+        setSmartIcon(img, node.icon, node.g, branchCol);
+        circle.appendChild(img);
+
+        const ribbon = document.createElement("div");
+        ribbon.className = "mt-1 px-2 py-0.5 rounded bg-[#14100d]/95 border text-xs font-semibold whitespace-nowrap max-w-[175px] truncate";
+        ribbon.style.borderColor = unlocked ? branchCol : "#4a433b";
+        ribbon.style.color = unlocked ? "#fef3c7" : (check.ok ? "#e7dcc6" : "#8c8278");
+        const prefix = node.kind === "relic" ? "[Z] " : (unlocked ? "✓ " : "");
+        ribbon.textContent = prefix + node.title;
+
+        btn.appendChild(circle);
+        btn.appendChild(ribbon);
+
+        btn.onclick = () => {
+          selectedNodeId = nodeId;
+          renderInspector();
+          renderConstellation();
+        };
+        btn.ondblclick = () => {
+          selectedNodeId = nodeId;
+          toggleUnlockSelected();
+        };
+
+        layer.appendChild(btn);
+      });
+    }
+
+    function renderInspector() {
+      const cls = CLASSES[currentClassIdx];
+      const set = unlockedByClass[cls.id];
+      const node = cls.nodes[selectedNodeId] || cls.nodes.root;
+      const unlocked = set.has(selectedNodeId);
+      const check = canUnlockNode(cls, selectedNodeId);
+      const isRelic = node.kind === "relic" || node.kind === "relic_up";
+      const isRight = selectedNodeId.startsWith("b") || selectedNodeId === "ultb";
+      const branchCol = isRelic ? "#f59e0b" : (isRight ? cls.colorB : cls.colorA);
+
+      const wrap = document.getElementById("inspMedallionWrap");
+      wrap.style.borderColor = unlocked ? branchCol : "#9c783c";
+      wrap.style.boxShadow = unlocked ? `0 0 22px ${branchCol}55` : "none";
+
+      setSmartIcon(document.getElementById("inspIconImg"), node.icon, node.g, branchCol);
+      document.getElementById("inspKindLabel").textContent = getKindText(node.kind);
+      document.getElementById("inspTitle").textContent = (node.kind === "relic" ? "[Z] " : "") + node.title;
+      document.getElementById("inspSub").textContent = node.sub;
+      document.getElementById("inspBody").innerHTML = renderFormattedRpgHtml(node);
+
+      const learnBtn = document.getElementById("btnLearnSelected");
+      if (unlocked) {
+        learnBtn.textContent = "✓ ИЗУЧЕНО (нажмите, чтобы снять узел)";
+        learnBtn.className = "w-full py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold border border-[#4ade80]/60 bg-[#14291a] text-[#86efac] cursor-pointer hover:opacity-90 transition";
+      } else if (check.ok) {
+        learnBtn.textContent = "Изучить талант (1 очко эволюции)";
+        learnBtn.className = "w-full py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold border border-[#eab308] bg-[#36260d] text-[#fef08a] cursor-pointer hover:bg-[#473211] transition";
+      } else {
+        learnBtn.textContent = check.reason;
+        learnBtn.className = "w-full py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold border border-[#3f3a34] bg-[#1c1917] text-[#9ca3af] cursor-not-allowed";
+      }
+    }
+
+    function toggleUnlockSelected() {
+      const cls = CLASSES[currentClassIdx];
+      const set = unlockedByClass[cls.id];
+      if (set.has(selectedNodeId)) {
+        if (selectedNodeId === "root") {
+          set.clear();
+        } else {
+          set.delete(selectedNodeId);
+          // Clean orphaned dependents
+          let changed = true;
+          while (changed) {
+            changed = false;
+            for (const id of Array.from(set)) {
+              const n = cls.nodes[id];
+              if (n.req && !n.req.some(r => set.has(r))) {
+                set.delete(id);
+                changed = true;
+              }
+            }
+          }
+        }
+      } else {
+        const check = canUnlockNode(cls, selectedNodeId);
+        if (check.ok) set.add(selectedNodeId);
+      }
+      renderAll();
+    }
+
+    function renderAllClassesSummary() {
+      const grid = document.getElementById("allClassesGrid");
+      grid.innerHTML = "";
+      CLASSES.forEach((cls, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 flex flex-col justify-between";
+        const r1 = cls.nodes.relic1;
+        const r2 = cls.nodes.relic2;
+        card.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2.5">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-[#14110e] border border-[#9c783c] p-1 flex items-center justify-center">
+                  <img data-cls-icon="${idx}" class="w-full h-full object-contain" alt="" />
+                </div>
+                <div>
+                  <div class="font-bold text-sm">${cls.name}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${cls.role}</div>
+                </div>
+              </div>
+              <span class="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--sidebar)]">[${cls.subA}] / [${cls.subB}]</span>
+            </div>
+            <div class="text-xs space-y-1.5">
+              <div><span class="font-semibold text-[#fbbf24]">Ядро:</span> ${cls.nodes.root.title}</div>
+              <div class="p-2 rounded-lg bg-[#14110e] text-[#f5efe4] border border-[#785c2e] space-y-1">
+                <div class="font-bold text-[#fde68a]">[Z] ${r1.title} → ${r2.title}</div>
+                <div class="text-[#d8c8a8] italic">${r1.summary}</div>
+              </div>
+              <div class="pt-1"><span class="font-semibold" style="color:${cls.colorA}">${cls.branchA}:</span> ${cls.nodes.a1.title} → ${cls.nodes.a2.title} → ${cls.nodes.a3.title} → <strong>${cls.nodes.ulta.title}</strong></div>
+              <div><span class="font-semibold" style="color:${cls.colorB}">${cls.branchB}:</span> ${cls.nodes.b1.title} → ${cls.nodes.b2.title} → ${cls.nodes.b3.title} → <strong>${cls.nodes.ultb.title}</strong></div>
+            </div>
+          </div>
+          <button type="button" data-open-cls="${idx}" class="w-full py-1.5 rounded-lg border border-[var(--border)] bg-[var(--sidebar)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+            Открыть в симуляторе древа →
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll("[data-cls-icon]").forEach(img => {
+        const c = CLASSES[parseInt(img.dataset.clsIcon, 10)];
+        setSmartIcon(img, c.classIcon, c.glyph, c.colorA);
+      });
+      grid.querySelectorAll("[data-open-cls]").forEach(btn => {
+        btn.onclick = () => {
+          currentClassIdx = parseInt(btn.dataset.openCls, 10);
+          setActiveTab("tree");
+        };
+      });
+
+      const buffsGrid = document.getElementById("allBuffsGrid");
+      buffsGrid.innerHTML = "";
+      STATUS_EFFECTS_REF.forEach(se => {
+        const box = document.createElement("div");
+        box.className = "rounded-xl border border-[#6e562f] bg-[#14110e] text-[#f5efe4] p-3 space-y-1.5 text-xs";
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-[#fef08a]">${se.title}</span>
+            <span class="px-2 py-0.5 rounded bg-[#231d16] border border-[#574426] text-[#d8c8a8]">${se.cat}</span>
+          </div>
+          ${renderFormattedRpgHtml(se)}
+        `;
+        buffsGrid.appendChild(box);
+      });
+    }
+
+    function renderProgressionView() {
+      const tbody = document.getElementById("progStepsTableBody");
+      tbody.innerHTML = "";
+      PROG_STEPS.forEach(s => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="py-2.5 pr-3 font-mono font-bold">Ур. ${s.lv - 1} → ${s.lv}</td>
+          <td class="py-2.5 px-3 font-semibold">${s.biome}</td>
+          <td class="py-2.5 px-3 font-mono text-[#facc6b] font-semibold">${s.reqXp.toLocaleString("ru-RU")} XP</td>
+          <td class="py-2.5 px-3"><span class="font-semibold">${s.trophy}</span> <span class="font-mono text-[var(--muted-foreground)]">(${s.prefab})</span></td>
+          <td class="py-2.5 pl-3 text-[var(--muted-foreground)]">${s.unlockHint}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const mList = document.getElementById("monsterXpList");
+      mList.innerHTML = "";
+      MONSTER_XP_DATA.forEach(row => {
+        const div = document.createElement("div");
+        div.className = "p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--sidebar)] space-y-1";
+        div.innerHTML = `<div class="font-bold text-[var(--foreground)]">${row.biome}</div><div class="text-[var(--muted-foreground)] leading-relaxed">${row.items}</div>`;
+        mList.appendChild(div);
+      });
+    }
+
+    function setActiveTab(tab) {
+      activeTab = tab;
+      document.getElementById("viewTree").classList.toggle("hidden", tab !== "tree");
+      document.getElementById("viewAll").classList.toggle("hidden", tab !== "all");
+      document.getElementById("viewProg").classList.toggle("hidden", tab !== "prog");
+
+      [
+        ["tabBtnTree", "tree"],
+        ["tabBtnAll", "all"],
+        ["tabBtnProg", "prog"]
+      ].forEach(([btnId, t]) => {
+        const el = document.getElementById(btnId);
+        el.className = `px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+          tab === t
+            ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+            : "bg-[var(--sidebar)] text-[var(--foreground)] border-[var(--border)] hover:opacity-90"
+        }`;
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      enforcePointCap();
+      renderHudMockup();
+      renderClassTabs();
+      if (activeTab === "tree") {
+        renderConstellation();
+        renderInspector();
+      } else if (activeTab === "all") {
+        renderAllClassesSummary();
+      } else {
+        renderProgressionView();
+      }
+    }
+
+    // Init board slab background
+    (function initSlab() {
+      const slab = document.getElementById("boardBgSlab");
+      slab.dataset.tryIdx = "0";
+      slab.onerror = function () {
+        const idx = parseInt(slab.dataset.tryIdx || "0", 10) + 1;
+        if (idx < ICON_DIRS.length) {
+          slab.dataset.tryIdx = String(idx);
+          slab.src = ICON_DIRS[idx] + "RPEvo_TreeBoardBg.jpg";
+        } else {
+          slab.style.display = "none";
+        }
+      };
+      slab.src = ICON_DIRS[0] + "RPEvo_TreeBoardBg.jpg";
+    })();
+
+    // Wire interactive controls
+    document.getElementById("tabBtnTree").onclick = () => setActiveTab("tree");
+    document.getElementById("tabBtnAll").onclick = () => setActiveTab("all");
+    document.getElementById("tabBtnProg").onclick = () => setActiveTab("prog");
+    document.getElementById("btnLearnSelected").onclick = toggleUnlockSelected;
+
+    document.getElementById("simLevelSlider").oninput = (e) => {
+      simLevel = parseInt(e.target.value, 10);
+      renderAll();
+    };
+    document.getElementById("simXpSlider").oninput = (e) => {
+      simXpPct = parseInt(e.target.value, 10);
+      renderAll();
+    };
+    document.getElementById("btnSimAscend").onclick = () => {
+      if (simLevel < 7) {
+        simLevel++;
+        simXpPct = 0;
+        document.getElementById("simLevelSlider").value = String(simLevel);
+        document.getElementById("simXpSlider").value = "0";
+        renderAll();
+      }
+    };
+
+    document.getElementById("btnPresetBranchA").onclick = () => {
+      simLevel = 7;
+      document.getElementById("simLevelSlider").value = "7";
+      const cls = CLASSES[currentClassIdx];
+      unlockedByClass[cls.id] = new Set(["root", "a1", "a2", "a3", "ulta", "relic1", "relic2"]);
+      selectedNodeId = "ulta";
+      renderAll();
+    };
+    document.getElementById("btnPresetBranchB").onclick = () => {
+      simLevel = 7;
+      document.getElementById("simLevelSlider").value = "7";
+      const cls = CLASSES[currentClassIdx];
+      unlockedByClass[cls.id] = new Set(["root", "b1", "b2", "b3", "ultb", "relic1", "relic2"]);
+      selectedNodeId = "ultb";
+      renderAll();
+    };
+    document.getElementById("btnResetNodes").onclick = () => {
+      const cls = CLASSES[currentClassIdx];
+      unlockedByClass[cls.id] = new Set();
+      selectedNodeId = "root";
+      renderAll();
+    };
+
+    setActiveTab("tree");
+  </script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
 using UnityEngine;
 
 namespace CoarstalsRPClasses
@@ -13,6 +15,7 @@ namespace CoarstalsRPClasses
         private static Sprite s_shadowAscensionIcon;
         private static Sprite s_falconEyeIcon;
         private static Sprite s_archmageIcon;
+        private static Sprite s_ironStomachIcon;
         private static Sprite s_rebirthScrollIcon;
         private static Sprite s_hudArmorShieldIcon;
         private static Sprite s_hudWarriorSwordIcon;
@@ -25,6 +28,36 @@ namespace CoarstalsRPClasses
 
         public static Sprite GetClassIcon(RPClassType cls)
         {
+            if (cls == RPClassType.Warrior)
+            {
+                Sprite warAxes = LoadEmbeddedEvolutionSprite("RPEvo_war_a1.png");
+                if (warAxes != null) return warAxes;
+            }
+            if (cls == RPClassType.Knight)
+            {
+                Sprite kntIcon = LoadEmbeddedEvolutionSprite("RPEvo_knight_class.png");
+                if (kntIcon != null) return kntIcon;
+            }
+            if (cls == RPClassType.Thief)
+            {
+                Sprite thfIcon = LoadEmbeddedEvolutionSprite("RPEvo_thief_class.png");
+                if (thfIcon != null) return thfIcon;
+            }
+            if (cls == RPClassType.Hunter)
+            {
+                Sprite hntIcon = LoadEmbeddedEvolutionSprite("RPEvo_hunter_class.png");
+                if (hntIcon != null) return hntIcon;
+            }
+            if (cls == RPClassType.Sorcerer)
+            {
+                Sprite srcIcon = LoadEmbeddedEvolutionSprite("RPEvo_sorcerer_class.png");
+                if (srcIcon != null) return srcIcon;
+            }
+            if (cls == RPClassType.Beggar)
+            {
+                Sprite begIcon = LoadEmbeddedEvolutionSprite("RPEvo_beggar_class.png");
+                if (begIcon != null) return begIcon;
+            }
             Sprite sp;
             if (s_classIcons.TryGetValue(cls, out sp) && sp != null)
             {
@@ -33,6 +66,19 @@ namespace CoarstalsRPClasses
             sp = CreateClassEmblem(cls);
             s_classIcons[cls] = sp;
             return sp;
+        }
+
+        public static Sprite GetIronStomachIcon()
+        {
+            if (s_ironStomachIcon == null)
+            {
+                s_ironStomachIcon = LoadEmbeddedEvolutionSprite("RPEvo_beggar_root.png");
+                if (s_ironStomachIcon == null)
+                {
+                    s_ironStomachIcon = GetClassIcon(RPClassType.Beggar);
+                }
+            }
+            return s_ironStomachIcon;
         }
 
         public static Sprite GetIneptitudeIcon()
@@ -48,7 +94,11 @@ namespace CoarstalsRPClasses
         {
             if (s_unwaveringIcon == null)
             {
-                s_unwaveringIcon = CreateUnwaveringEmblem();
+                s_unwaveringIcon = LoadEmbeddedEvolutionSprite("RPEvo_knight_root.png");
+                if (s_unwaveringIcon == null)
+                {
+                    s_unwaveringIcon = CreateUnwaveringEmblem();
+                }
             }
             return s_unwaveringIcon;
         }
@@ -57,7 +107,11 @@ namespace CoarstalsRPClasses
         {
             if (s_braveHeartIcon == null)
             {
-                s_braveHeartIcon = CreateBraveHeartEmblem();
+                s_braveHeartIcon = LoadEmbeddedEvolutionSprite("RPEvo_war_root.png");
+                if (s_braveHeartIcon == null)
+                {
+                    s_braveHeartIcon = CreateBraveHeartEmblem();
+                }
             }
             return s_braveHeartIcon;
         }
@@ -66,7 +120,11 @@ namespace CoarstalsRPClasses
         {
             if (s_shadowAscensionIcon == null)
             {
-                s_shadowAscensionIcon = CreateShadowAscensionEmblem();
+                s_shadowAscensionIcon = LoadEmbeddedEvolutionSprite("RPEvo_thief_root.png");
+                if (s_shadowAscensionIcon == null)
+                {
+                    s_shadowAscensionIcon = CreateShadowAscensionEmblem();
+                }
             }
             return s_shadowAscensionIcon;
         }
@@ -75,7 +133,11 @@ namespace CoarstalsRPClasses
         {
             if (s_falconEyeIcon == null)
             {
-                s_falconEyeIcon = CreateFalconEyeEmblem();
+                s_falconEyeIcon = LoadEmbeddedEvolutionSprite("RPEvo_hunter_root.png");
+                if (s_falconEyeIcon == null)
+                {
+                    s_falconEyeIcon = CreateFalconEyeEmblem();
+                }
             }
             return s_falconEyeIcon;
         }
@@ -84,7 +146,11 @@ namespace CoarstalsRPClasses
         {
             if (s_archmageIcon == null)
             {
-                s_archmageIcon = CreateArchmageEmblem();
+                s_archmageIcon = LoadEmbeddedEvolutionSprite("RPEvo_sorcerer_root.png");
+                if (s_archmageIcon == null)
+                {
+                    s_archmageIcon = CreateArchmageEmblem();
+                }
             }
             return s_archmageIcon;
         }
@@ -1023,6 +1089,289 @@ namespace CoarstalsRPClasses
             tex.SetPixels(px);
             tex.Apply(false, false);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static readonly Dictionary<string, Sprite> s_evoIcons = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, Sprite> s_medallionFrames = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+        private static Sprite s_treeBoardBgSprite;
+        private static Sprite s_radialGlowSprite;
+        private static Sprite s_diamondPipSprite;
+
+        public static Sprite GetEvolutionNodeIcon(string iconKey)
+        {
+            if (string.IsNullOrEmpty(iconKey) || iconKey == "war_root")
+            {
+                return GetBraveHeartIcon();
+            }
+            if (iconKey == "knight_root" || iconKey == "cls_knight") return GetUnwaveringIcon();
+            if (iconKey == "thief_root" || iconKey == "cls_thief") return GetShadowAscensionIcon();
+            if (iconKey == "hunter_root" || iconKey == "cls_hunter") return GetFalconEyeIcon();
+            if (iconKey == "sorcerer_root" || iconKey == "cls_sorcerer") return GetArchmageIcon();
+            if (iconKey == "beggar_root" || iconKey == "cls_beggar") return GetIronStomachIcon();
+
+            Sprite cached;
+            if (s_evoIcons.TryGetValue(iconKey, out cached) && cached != null)
+            {
+                return cached;
+            }
+
+            Sprite loaded = LoadEmbeddedEvolutionSprite("RPEvo_" + iconKey + ".png");
+            if (loaded != null)
+            {
+                s_evoIcons[iconKey] = loaded;
+                return loaded;
+            }
+
+            return GetBraveHeartIcon();
+        }
+
+        public static Sprite GetTreeBoardBgSprite()
+        {
+            if (s_treeBoardBgSprite == null)
+            {
+                s_treeBoardBgSprite = LoadEmbeddedEvolutionSprite("RPEvo_TreeBoardBg.jpg");
+            }
+            return s_treeBoardBgSprite;
+        }
+
+        private static Sprite LoadEmbeddedEvolutionSprite(string resourceName)
+        {
+            try
+            {
+                Assembly asm = typeof(RPIcons).Assembly;
+                using (Stream st = asm.GetManifestResourceStream(resourceName))
+                {
+                    if (st == null) return null;
+                    byte[] bytes = new byte[st.Length];
+                    int read = 0;
+                    while (read < bytes.Length)
+                    {
+                        int n = st.Read(bytes, read, bytes.Length - read);
+                        if (n <= 0) break;
+                        read += n;
+                    }
+                    Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+                    if (ImageConversion.LoadImage(tex, bytes))
+                    {
+                        tex.name = resourceName;
+                        tex.filterMode = FilterMode.Trilinear;
+                        tex.wrapMode = TextureWrapMode.Clamp;
+                        return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return null;
+        }
+
+        public static Sprite GetRadialGlowSprite()
+        {
+            if (s_radialGlowSprite != null) return s_radialGlowSprite;
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[size * size];
+            Vector2 c = new Vector2(63.5f, 63.5f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), c) / 63.5f;
+                    float a = Mathf.Clamp01(1f - d);
+                    a = a * a * (3f - 2f * a);
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply(false, false);
+            s_radialGlowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return s_radialGlowSprite;
+        }
+
+        public static Sprite GetDiamondPipSprite()
+        {
+            if (s_diamondPipSprite != null) return s_diamondPipSprite;
+            const int size = 48;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float md = (Mathf.Abs(x - 23.5f) + Mathf.Abs(y - 23.5f)) / 21f;
+                    if (md > 1.06f) px[y * size + x] = Color.clear;
+                    else if (md > 0.78f) px[y * size + x] = new Color(0.95f, 0.80f, 0.42f, Mathf.Clamp01((1.06f - md) * 6f));
+                    else px[y * size + x] = Color.Lerp(new Color(1f, 0.96f, 0.78f, 1f), new Color(0.45f, 0.32f, 0.16f, 0.95f), md / 0.78f);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply(false, false);
+            s_diamondPipSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return s_diamondPipSprite;
+        }
+
+        /// <summary>
+        /// Forged Norse Medallion Frame:
+        /// shapeKind: 0 = Round Iron/Bronze Medallion (Passive), 1 = Runic Diamond/Octagon Crest (Relic), 2 = Double-Ringed Boss Crown Medallion (Root / Ultimate)
+        /// stateKind: 0 = Locked (Dark Iron), 1 = Available (Tarnished Bronze), 2 = Unlocked Crimson/Gold, 3 = Unlocked Steel/Gold, 4 = Unlocked Relic Gold
+        /// </summary>
+        public static Sprite GetMedallionFrameSprite(int shapeKind, int stateKind)
+        {
+            string cacheKey = shapeKind + "_" + stateKind;
+            Sprite cached;
+            if (s_medallionFrames.TryGetValue(cacheKey, out cached) && cached != null)
+            {
+                return cached;
+            }
+
+            const int size = 160;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] px = new Color[size * size];
+
+            Color metalHi, metalMid, metalDark, innerWell;
+            switch (stateKind)
+            {
+                case 2: // Unlocked Berserker / Root (Forged Gold + Molten Crimson inner)
+                    metalHi = new Color(1.00f, 0.86f, 0.46f, 1f);
+                    metalMid = new Color(0.76f, 0.46f, 0.20f, 1f);
+                    metalDark = new Color(0.28f, 0.12f, 0.08f, 1f);
+                    innerWell = new Color(0.20f, 0.06f, 0.05f, 0.95f);
+                    break;
+                case 3: // Unlocked Titan (Forged Cold Steel + Gold)
+                    metalHi = new Color(0.94f, 0.96f, 1.00f, 1f);
+                    metalMid = new Color(0.56f, 0.62f, 0.70f, 1f);
+                    metalDark = new Color(0.18f, 0.20f, 0.25f, 1f);
+                    innerWell = new Color(0.09f, 0.11f, 0.14f, 0.95f);
+                    break;
+                case 4: // Unlocked Relic (Gilded Runic Amber-Gold)
+                    metalHi = new Color(1.00f, 0.90f, 0.54f, 1f);
+                    metalMid = new Color(0.82f, 0.56f, 0.18f, 1f);
+                    metalDark = new Color(0.30f, 0.18f, 0.06f, 1f);
+                    innerWell = new Color(0.16f, 0.10f, 0.05f, 0.95f);
+                    break;
+                case 5: // Unlocked Thief Nightblade (Forged Twilight Silver + Amethyst inner)
+                    metalHi = new Color(0.92f, 0.86f, 1.00f, 1f);
+                    metalMid = new Color(0.54f, 0.36f, 0.78f, 1f);
+                    metalDark = new Color(0.18f, 0.10f, 0.28f, 1f);
+                    innerWell = new Color(0.12f, 0.06f, 0.20f, 0.95f);
+                    break;
+                case 6: // Unlocked Thief Alchemist (Forged Emerald-Gold + Venom inner)
+                    metalHi = new Color(0.78f, 1.00f, 0.72f, 1f);
+                    metalMid = new Color(0.32f, 0.68f, 0.38f, 1f);
+                    metalDark = new Color(0.10f, 0.24f, 0.14f, 1f);
+                    innerWell = new Color(0.06f, 0.16f, 0.09f, 0.95f);
+                    break;
+                case 7: // Unlocked Sorcerer Archon (Forged Astral Silver + Sapphire-Cyan inner)
+                    metalHi = new Color(0.84f, 0.96f, 1.00f, 1f);
+                    metalMid = new Color(0.24f, 0.62f, 0.88f, 1f);
+                    metalDark = new Color(0.08f, 0.20f, 0.32f, 1f);
+                    innerWell = new Color(0.05f, 0.13f, 0.22f, 0.95f);
+                    break;
+                case 1: // Available to learn (Weathered Bronze)
+                    metalHi = new Color(0.80f, 0.66f, 0.42f, 1f);
+                    metalMid = new Color(0.46f, 0.36f, 0.22f, 1f);
+                    metalDark = new Color(0.16f, 0.12f, 0.09f, 1f);
+                    innerWell = new Color(0.08f, 0.07f, 0.07f, 0.93f);
+                    break;
+                default: // Locked (Cold Tarnished Dark Iron)
+                    metalHi = new Color(0.42f, 0.40f, 0.38f, 1f);
+                    metalMid = new Color(0.24f, 0.23f, 0.22f, 1f);
+                    metalDark = new Color(0.09f, 0.09f, 0.09f, 1f);
+                    innerWell = new Color(0.05f, 0.05f, 0.05f, 0.90f);
+                    break;
+            }
+
+            Vector2 center = new Vector2(79.5f, 79.5f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center.x;
+                    float dy = y - center.y;
+                    float dist;
+
+                    if (shapeKind == 1)
+                    {
+                        // Octagonal-Diamond Norse Relic Crest
+                        float oct = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) * 0.62f + (Mathf.Abs(dx) + Mathf.Abs(dy)) * 0.46f;
+                        dist = oct / 74f;
+                    }
+                    else
+                    {
+                        float rad = Mathf.Sqrt(dx * dx + dy * dy);
+                        if (shapeKind == 2)
+                        {
+                            // Subtle 12-point notched Viking Sun-Shield silhouette for Root & Ultimates
+                            float ang = Mathf.Atan2(dy, dx);
+                            rad -= Mathf.Cos(ang * 12f) * 1.4f;
+                        }
+                        dist = rad / 75f;
+                    }
+
+                    if (dist > 1.02f)
+                    {
+                        px[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    float edgeAlpha = Mathf.Clamp01((1.02f - dist) * 38f);
+                    // Top-down directional torchlight bevel factor
+                    float bevelLight = Mathf.Clamp01(0.5f + (dy - dx * 0.4f) / 140f);
+
+                    Color col;
+                    float rimInner = (shapeKind == 2) ? 0.76f : 0.81f;
+
+                    if (dist >= rimInner)
+                    {
+                        float tRim = (dist - rimInner) / (1.0f - rimInner);
+                        // Outer shadow -> raised metallic ridge -> inner shadow groove
+                        float ridge = 1f - Mathf.Abs(tRim - 0.52f) * 1.85f;
+                        ridge = Mathf.Clamp01(ridge);
+                        Color baseRim = Color.Lerp(metalDark, metalMid, ridge);
+                        col = Color.Lerp(baseRim, metalHi, ridge * bevelLight * 0.85f);
+
+                        // Double inner gold/iron ring for Boss/Root medallions
+                        if (shapeKind == 2 && Mathf.Abs(tRim - 0.24f) < 0.08f)
+                        {
+                            col = Color.Lerp(col, metalHi, 0.65f);
+                        }
+                    }
+                    else
+                    {
+                        // Dark sunken slate well with subtle center glow
+                        float wellGrad = Mathf.Clamp01(1f - dist / rimInner);
+                        col = Color.Lerp(new Color(0.03f, 0.03f, 0.03f, 0.96f), innerWell, wellGrad);
+                    }
+
+                    col.a *= edgeAlpha;
+                    px[y * size + x] = col;
+                }
+            }
+
+            // Add 8 forged Nordic rivets around the medallion rim for authentic physical craftsmanship
+            int rivetCount = (shapeKind == 1) ? 4 : 8;
+            float rivetR = (shapeKind == 2) ? 66.5f : 68.0f;
+            for (int r = 0; r < rivetCount; r++)
+            {
+                float ang = (r * Mathf.PI * 2f) / rivetCount + (shapeKind == 1 ? Mathf.PI * 0.25f : 0f);
+                float rx = center.x + Mathf.Cos(ang) * rivetR;
+                float ry = center.y + Mathf.Sin(ang) * rivetR;
+                DrawCircleFill(px, size, rx, ry + 0.6f, 2.8f, metalDark);
+                DrawCircleFill(px, size, rx, ry, 2.1f, metalHi);
+            }
+
+            tex.SetPixels(px);
+            tex.Apply(false, false);
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            s_medallionFrames[cacheKey] = sp;
+            return sp;
         }
 
         private static void DrawLine(Color[] px, int size, float x0, float y0, float x1, float y1, float radius, Color col)

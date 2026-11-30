@@ -75,6 +75,12 @@ namespace CoarstalsRPClasses
         {
             if (player == null) return;
 
+            RPClassType prevClass = GetPlayerClass(player);
+            if (prevClass != newClass)
+            {
+                RPClassEvolutionManager.ClearAllClassTreesOnClassChange(player);
+            }
+
             if (player.m_customData != null)
             {
                 if (newClass == RPClassType.None)
@@ -88,6 +94,7 @@ namespace CoarstalsRPClasses
             }
 
             SyncClassToZDO(player, newClass);
+            RPClassEvolutionManager.SyncEvolutionToZDO(player);
             EnsureStatusEffects(player, newClass);
             RefreshMaxVitals(player, refillVitals);
 
@@ -165,12 +172,29 @@ namespace CoarstalsRPClasses
                 if (!string.IsNullOrEmpty(passiveName))
                 {
                     int activePasHash = passiveName.GetStableHashCode();
-                    if (!seman.HaveStatusEffect(activePasHash))
+                    // Beggar's Ineptitude (-50% XP) is his class drawback (always active),
+                    // whereas positive Passive Skills (Brave Heart, Unwavering, Shadow Ascension, Falcon's Swiftness, Archmage)
+                    // are locked by default and become active ONLY once unlocked in the Class Skill Tree!
+                    bool shouldHavePassive = (activeClass == RPClassType.Beggar)
+                        ? !RPClassEvolutionManager.HasBeggarNode(player, RPClassEvolutionManager.NodeA3)
+                        : RPClassEvolutionManager.IsRootPassiveUnlocked(player, activeClass);
+
+                    if (shouldHavePassive)
                     {
-                        StatusEffect pas = RPStatusEffectRegistry.GetPassiveEffect(activeClass);
-                        if (pas != null)
+                        if (!seman.HaveStatusEffect(activePasHash))
                         {
-                            seman.AddStatusEffect(pas, false, 0, 0f);
+                            StatusEffect pas = RPStatusEffectRegistry.GetPassiveEffect(activeClass);
+                            if (pas != null)
+                            {
+                                seman.AddStatusEffect(pas, false, 0, 0f);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (seman.HaveStatusEffect(activePasHash))
+                        {
+                            seman.RemoveStatusEffect(activePasHash, true);
                         }
                     }
                 }
@@ -375,6 +399,62 @@ namespace CoarstalsRPClasses
                 return;
             }
 
+            if (string.Equals(args[0], "tree", StringComparison.OrdinalIgnoreCase))
+            {
+                RPClassTreeUI.Open();
+                Console.instance.Print("Opened RP Class Evolution Tree UI.");
+                return;
+            }
+
+            if (string.Equals(args[0], "resettree", StringComparison.OrdinalIgnoreCase))
+            {
+                RPClassType curCls = RPPlayerClassManager.GetPlayerClass(p);
+                RPClassEvolutionManager.ClearTreeForClass(p, curCls);
+                RPClassEvolutionManager.SyncEvolutionToZDO(p);
+                RPWarriorEvolutionCombat.OnWarriorTreeReset(p);
+                RPKnightEvolutionCombat.OnKnightTreeReset(p);
+                RPThiefEvolutionCombat.OnThiefTreeReset(p);
+                RPHunterEvolutionCombat.OnHunterTreeReset(p);
+                RPSorcererEvolutionCombat.OnSorcererTreeReset(p);
+                RPBeggarEvolutionCombat.OnBeggarTreeReset(p);
+                RPPlayerClassManager.EnsureStatusEffects(p, curCls);
+                Console.instance.Print("Reset Class Evolution Tree for " + curCls + ".");
+                return;
+            }
+
+            if (string.Equals(args[0], "points", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
+            {
+                int pts;
+                if (int.TryParse(args[1], out pts))
+                {
+                    RPClassEvolutionManager.SetAdminTotalPointsOverride(p, Mathf.Max(0, pts));
+                    Console.instance.Print("Total Evolution Points set to: " + RPClassEvolutionManager.GetTotalMaxPoints(p));
+                    return;
+                }
+            }
+
+            if (string.Equals(args[0], "level", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
+            {
+                int lv;
+                if (int.TryParse(args[1], out lv))
+                {
+                    RPClassProgressionManager.SetClassLevelAndXp(p, lv, 0);
+                    Console.instance.Print("Class Level set to: " + RPClassProgressionManager.GetClassLevel(p) + " / " + RPClassProgressionManager.MaxClassLevel);
+                    return;
+                }
+            }
+
+            if (string.Equals(args[0], "xp", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
+            {
+                int addXp;
+                if (int.TryParse(args[1], out addXp))
+                {
+                    RPClassProgressionManager.GrantXpLocal(p, Mathf.Max(0, addXp));
+                    Console.instance.Print("Class XP is now: " + RPClassProgressionManager.GetCurrentXp(p) + " / " + RPClassProgressionManager.GetRequiredXpForNextLevel(RPClassProgressionManager.GetClassLevel(p)));
+                    return;
+                }
+            }
+
             if (string.Equals(args[0], "set", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
             {
                 RPClassType target = ParseClassArg(args[1]);
@@ -388,7 +468,7 @@ namespace CoarstalsRPClasses
                 return;
             }
 
-            Console.instance.Print("Usage: rpclass [ui | reset | set <warrior|knight|thief|hunter|sorcerer|beggar>]");
+            Console.instance.Print("Usage: rpclass [ui | tree | resettree | level <0-7> | xp <amount> | points <count> | reset | set <warrior|knight|thief|hunter|sorcerer|beggar>]");
         }
 
         private static RPClassType ParseClassArg(string arg)

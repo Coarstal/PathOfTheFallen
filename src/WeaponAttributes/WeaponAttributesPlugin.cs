@@ -95,7 +95,7 @@ namespace WeaponAttributesMod
             { "elder", "TrophyForestTroll" },
             { "bonemass", "TrophyBlob" },
             { "moder", "TrophyHatchling" },
-            { "yagluth", "TrophyGoblinShaman" },
+            { "yagluth", "TrophyDeathsquito" },
             { "queen", "TrophySeekerBrute" },
             { "fader", "TrophyAsksvin" }
         };
@@ -642,7 +642,7 @@ namespace WeaponAttributesMod
             // 1. Summoning staves (fixed balanced bonus per minion hit)
             if (string.Equals(pName, "StaffSkeleton", StringComparison.OrdinalIgnoreCase))
             {
-                fixedPerLevelBase = 3.0f; // +3 / +6 / +9 / +12 / +15 per skeleton attack (up to 4 skeletons)
+                fixedPerLevelBase = 5.0f; // +5 / +10 / +15 / +20 / +25 per skeleton attack (Dead Raiser)
                 return 1.0f;
             }
             if (string.Equals(pName, "StaffRedTroll", StringComparison.OrdinalIgnoreCase))
@@ -665,8 +665,9 @@ namespace WeaponAttributesMod
             }
             if (string.Equals(pName, "StaffSwamp", StringComparison.OrdinalIgnoreCase))
             {
-                // 8s resistance-stripping AoE cloud ticking 5 times (every 2.0s; 10/20/30/40 base per tick)
-                return 1.00f; // -> +1..+3.5 (Q1), +1.5..+7 (Q2), +2..+10.5 (Q3), +3..+14 (Q4) per tick
+                // 8s resistance-stripping AoE cloud pulsing every 2.0s (5 Poison + 5 Spirit base; 10/15/20/25% slow by level)
+                fixedPerLevelBase = 2.5f; // -> +2.5 / +5 / +7.5 / +10 / +12.5 elemental bonus per cloud pulse
+                return 1.00f;
             }
             if (string.Equals(pName, "StaffMeadows", StringComparison.OrdinalIgnoreCase))
             {
@@ -791,6 +792,11 @@ namespace WeaponAttributesMod
                 {
                     rounded = minFloor;
                 }
+            }
+            if (CoarstalsRPClasses.RPClassEvolutionManager.HasBeggarNode(
+                Player.m_localPlayer, CoarstalsRPClasses.RPClassEvolutionManager.NodeUltB))
+            {
+                rounded = Mathf.Round(rounded * 1.25f * 10f) * 0.1f;
             }
             return rounded;
         }

@@ -28,6 +28,28 @@ namespace CoarstalsRPClasses
         public static ConfigEntry<bool> InvulnerableDuringInitialChoice;
 
         // ====================================================================
+        // 0b. Class Evolution Tree & Active Relic
+        // ====================================================================
+        public static ConfigEntry<KeyCode> ClassRelicHotkey;
+        public static ConfigEntry<KeyCode> OpenClassTreeHotkey;
+        public static ConfigEntry<bool> EnableClassProgression;
+        public static ConfigEntry<float> ClassXpMultiplier;
+        public static ConfigEntry<int> DefaultEvolutionPoints;
+        public static ConfigEntry<int> TreeRespecCoinCost;
+        public static ConfigEntry<float> WarriorRelicCooldown;
+        public static ConfigEntry<float> WarriorRelicDuration;
+        public static ConfigEntry<float> WarriorImmortalCooldown;
+        public static ConfigEntry<float> KnightRelicCooldown;
+        public static ConfigEntry<float> KnightRelicDuration;
+        public static ConfigEntry<float> ThiefRelicCooldown;
+        public static ConfigEntry<float> ThiefRelicDuration;
+        public static ConfigEntry<float> HunterRelicCooldown;
+        public static ConfigEntry<float> HunterRelicDuration;
+        public static ConfigEntry<float> SorcererRelicCooldown;
+        public static ConfigEntry<float> SorcererRelicDuration;
+        public static ConfigEntry<float> BeggarRelicCooldown;
+
+        // ====================================================================
         // 1. Warrior (Воин) + Brave Heart (Храброе сердце)
         // ====================================================================
         public static ConfigEntry<float> WarriorBaseHP;
@@ -150,6 +172,114 @@ namespace CoarstalsRPClasses
                 "InvulnerableDuringInitialChoice",
                 true,
                 new ConfigDescription("Protect newly spawned players without a class from taking damage while choosing their class.", null, adminAttr));
+
+            ClassRelicHotkey = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "ClassRelicHotkeyV2",
+                KeyCode.Z,
+                new ConfigDescription("Hotkey to activate your unlocked Class Relic active skill (default: Z).", null, clientAttr));
+
+            OpenClassTreeHotkey = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "OpenClassTreeHotkey",
+                KeyCode.K,
+                new ConfigDescription("Optional hotkey to open the Class Skill Tree window directly (also accessible via the Class Emblem button in Tab inventory).", null, clientAttr));
+
+            EnableClassProgression = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "EnableClassProgression",
+                true,
+                new ConfigDescription("If enabled (default), players start at Class Level 0 and earn up to 7 Evolution Points by gaining combat XP and sacrificing biome Elite Trophies.", null, adminAttr));
+
+            ClassXpMultiplier = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "ClassXpMultiplier",
+                1.0f,
+                new ConfigDescription("Global multiplier for Class Evolution XP earned from killing monsters, Champions, and Bosses (default 1.0).", new AcceptableValueRange<float>(0.1f, 10.0f), adminAttr));
+
+            DefaultEvolutionPoints = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "DefaultEvolutionPointsV2",
+                7,
+                new ConfigDescription("Fallback base Evolution Points used ONLY when EnableClassProgression is disabled (default 7).", null, adminAttr));
+
+            TreeRespecCoinCost = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "TreeRespecCoinCost",
+                250,
+                new ConfigDescription("Price in Coins to reset invested Class Skill Tree nodes inside the Tree UI.", null, adminAttr));
+
+            WarriorRelicCooldown = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "WarriorBerserkerRageCooldown",
+                600f,
+                new ConfigDescription("Cooldown in seconds for the Warrior Class Relic (Berserker Rage, default 600s = 10 min).", null, adminAttr));
+
+            WarriorRelicDuration = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "WarriorBerserkerRageDuration",
+                30f,
+                new ConfigDescription("Duration in seconds for the Warrior Class Relic (Berserker Rage, default 30s).", null, adminAttr));
+
+            WarriorImmortalCooldown = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "WarriorImmortalCooldown",
+                180f,
+                new ConfigDescription("Cooldown in seconds for the Immortal Berserker lethal-blow cheat-death trigger.", null, adminAttr));
+
+            KnightRelicCooldown = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "KnightRelicCooldown",
+                600f,
+                new ConfigDescription("Cooldown in seconds for the Knight Class Relic (Ultimate Defense, default 600s = 10 min).", null, adminAttr));
+
+            KnightRelicDuration = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "KnightRelicDuration",
+                30f,
+                new ConfigDescription("Duration in seconds for the Knight Class Relic (Ultimate Defense, default 30s).", null, adminAttr));
+
+            ThiefRelicCooldown = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "ThiefRelicCooldown",
+                600f,
+                new ConfigDescription("Cooldown in seconds for the Thief Class Relic (Ultimate Evasion, default 600s = 10 min).", null, adminAttr));
+
+            ThiefRelicDuration = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "ThiefRelicDuration",
+                30f,
+                new ConfigDescription("Duration in seconds for the Thief Class Relic (Ultimate Evasion, default 30s).", null, adminAttr));
+
+            HunterRelicCooldown = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "HunterRelicCooldown",
+                600f,
+                new ConfigDescription("Cooldown in seconds for the Hunter Class Relic (Dead Eye, default 600s = 10 min).", null, adminAttr));
+
+            HunterRelicDuration = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "HunterRelicDuration",
+                30f,
+                new ConfigDescription("Duration in seconds for the Hunter Class Relic (Dead Eye, default 30s).", null, adminAttr));
+
+            SorcererRelicCooldown = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "SorcererRelicCooldown",
+                600f,
+                new ConfigDescription("Cooldown in seconds for the Sorcerer Class Relic (Arcane Shield, default 600s = 10 min).", null, adminAttr));
+
+            SorcererRelicDuration = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "SorcererRelicDuration",
+                30f,
+                new ConfigDescription("Duration in seconds for the Sorcerer Class Relic (Arcane Shield, default 30s).", null, adminAttr));
+
+            BeggarRelicCooldown = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "BeggarRelicCooldown",
+                600f,
+                new ConfigDescription("Cooldown in seconds for the Beggar Class Relic (Short Rest, default 600s = 10 min).", null, adminAttr));
 
             // 1. Warrior
             WarriorBaseHP = config.Bind(

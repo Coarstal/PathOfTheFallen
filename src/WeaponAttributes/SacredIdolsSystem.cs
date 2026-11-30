@@ -186,6 +186,11 @@ namespace WeaponAttributesMod
         {
             if (!WeaponAttributesPlugin.IsActive || champion == null) return;
             float chancePct = ChampionBlessedIdolDropChance != null ? Mathf.Clamp(ChampionBlessedIdolDropChance.Value, 0f, 100f) : 10f;
+            if (CoarstalsRPClasses.RPBeggarEvolutionCombat.HasNearbyBeggarWithNode(
+                champion.transform.position, 35f, CoarstalsRPClasses.RPClassEvolutionManager.NodeB2))
+            {
+                chancePct = Mathf.Min(100f, chancePct * 1.35f);
+            }
             if (chancePct <= 0f || UnityEngine.Random.Range(0f, 100f) >= chancePct)
             {
                 return;
@@ -1058,7 +1063,9 @@ namespace WeaponAttributesMod
                 }
 
                 // Deduct STRICTLY 1x Blessed Idol / Idol of Destruction per attempt!
-                if (!freeCheat)
+                // Relic King (Beggar UltB): 35% chance not to consume the Idol!
+                bool preserveIdol = !freeCheat && CoarstalsRPClasses.RPBeggarEvolutionCombat.RollIdolPreservation(player);
+                if (!freeCheat && !preserveIdol)
                 {
                     if (invIdolStack != null)
                     {

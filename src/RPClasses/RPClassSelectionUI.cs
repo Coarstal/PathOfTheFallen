@@ -28,12 +28,15 @@ namespace CoarstalsRPClasses
         private static Text s_headerSubtitle;
         private static Button s_confirmButton;
         private static Text s_confirmButtonText;
+        private static Button s_skillTreeButton;
+        private static Text s_skillTreeButtonText;
         private static Button s_cancelButton;
         private static Text s_cancelButtonText;
 
         private static readonly List<CardWidgets> s_cards = new List<CardWidgets>();
 
         private static bool s_isOpen;
+        private static bool s_hasInputBlock;
         private static bool s_isRespecFromScroll;
         private static bool s_allowCancel;
         private static RPClassType s_selectedClass = RPClassType.Warrior;
@@ -92,13 +95,22 @@ namespace CoarstalsRPClasses
             s_isOpen = true;
             Canvas.ForceUpdateCanvases();
 
-            GUIManager.BlockInput(true);
+            if (!s_hasInputBlock)
+            {
+                s_hasInputBlock = true;
+                GUIManager.BlockInput(true);
+            }
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
 
         public static void Close()
         {
+            if (RPClassTreeUI.IsOpen)
+            {
+                RPClassTreeUI.Close();
+            }
+
             if (s_rootOverlay != null)
             {
                 s_rootOverlay.SetActive(false);
@@ -107,19 +119,22 @@ namespace CoarstalsRPClasses
             {
                 s_canvasRootObj.SetActive(false);
             }
-            if (s_isOpen)
+
+            s_isOpen = false;
+            if (s_hasInputBlock)
             {
-                s_isOpen = false;
+                s_hasInputBlock = false;
                 GUIManager.BlockInput(false);
             }
         }
 
         public static void DestroyUI()
         {
-            if (s_isOpen)
+            s_isOpen = false;
+            if (s_hasInputBlock)
             {
+                s_hasInputBlock = false;
                 GUIManager.BlockInput(false);
-                s_isOpen = false;
             }
             if (s_canvasRootObj != null)
             {
@@ -135,11 +150,23 @@ namespace CoarstalsRPClasses
 
         public static void UpdateTick()
         {
-            if (!IsOpen) return;
+            if (!IsOpen)
+            {
+                if (s_hasInputBlock)
+                {
+                    s_hasInputBlock = false;
+                    s_isOpen = false;
+                    GUIManager.BlockInput(false);
+                }
+                return;
+            }
 
             // Keep cursor unlocked while choosing class
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+
+            // If Skill Tree Preview modal is open on top of Class Selection, let Esc close the Preview first!
+            if (RPClassTreeUI.IsOpen) return;
 
             // Allow ESC to cancel ONLY when cancel is permitted (e.g. Hildir Scroll or Admin UI)
             if (s_allowCancel && Input.GetKeyDown(KeyCode.Escape))
@@ -277,12 +304,31 @@ namespace CoarstalsRPClasses
                 mainPanel.transform,
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(0f, 38f),
-                280f,
+                new Vector2(-210f, 38f),
+                260f,
                 46f);
             s_confirmButton = confirmObj.GetComponent<Button>();
             s_confirmButtonText = confirmObj.GetComponentInChildren<Text>();
             s_confirmButton.onClick.AddListener(OnConfirmClicked);
+
+            // Skill Tree Preview Button (lets player inspect the selected class's Skill Tree before confirming!)
+            GameObject treeBtnObj = GUIManager.Instance.CreateButton(
+                "SkillTree",
+                mainPanel.transform,
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(40f, 38f),
+                220f,
+                46f);
+            s_skillTreeButton = treeBtnObj.GetComponent<Button>();
+            s_skillTreeButtonText = treeBtnObj.GetComponentInChildren<Text>();
+            s_skillTreeButton.onClick.AddListener(delegate ()
+            {
+                if (s_selectedClass != RPClassType.None)
+                {
+                    RPClassTreeUI.OpenPreview(s_selectedClass);
+                }
+            });
 
             // Cancel Button (only visible during Hildir Scroll / Admin open)
             GameObject cancelObj = GUIManager.Instance.CreateButton(
@@ -290,7 +336,7 @@ namespace CoarstalsRPClasses
                 mainPanel.transform,
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(180f, 38f),
+                new Vector2(255f, 38f),
                 180f,
                 46f);
             s_cancelButton = cancelObj.GetComponent<Button>();
@@ -446,20 +492,24 @@ namespace CoarstalsRPClasses
             s_headerTitle.text = Loc(s_isRespecFromScroll ? "$rp_ui_title_respec" : "$rp_ui_title_initial");
             s_headerSubtitle.text = Loc(s_isRespecFromScroll ? "$rp_ui_subtitle_respec" : "$rp_ui_subtitle_initial");
             s_confirmButtonText.text = Loc("$rp_ui_confirm");
+            if (s_skillTreeButtonText != null) s_skillTreeButtonText.text = Loc("$rp_ui_skill_tree_btn");
             s_cancelButtonText.text = Loc("$rp_ui_cancel");
 
-            // Position Confirm/Cancel buttons cleanly
+            // Position Confirm / Skill Tree / Cancel buttons cleanly
             RectTransform confirmRt = s_confirmButton.GetComponent<RectTransform>();
+            RectTransform treeRt = s_skillTreeButton != null ? s_skillTreeButton.GetComponent<RectTransform>() : null;
             if (s_allowCancel)
             {
                 s_cancelButton.gameObject.SetActive(true);
-                confirmRt.anchoredPosition = new Vector2(-105f, 36f);
-                s_cancelButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(145f, 36f);
+                confirmRt.anchoredPosition = new Vector2(-215f, 36f);
+                if (treeRt != null) treeRt.anchoredPosition = new Vector2(35f, 36f);
+                s_cancelButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(250f, 36f);
             }
             else
             {
                 s_cancelButton.gameObject.SetActive(false);
-                confirmRt.anchoredPosition = new Vector2(0f, 36f);
+                confirmRt.anchoredPosition = new Vector2(-135f, 36f);
+                if (treeRt != null) treeRt.anchoredPosition = new Vector2(135f, 36f);
             }
 
             for (int i = 0; i < s_cards.Count; i++)

@@ -46,6 +46,7 @@ namespace CoarstalsRPClasses
             PrefabManager.OnVanillaPrefabsAvailable -= OnVanillaPrefabsAvailable;
             SynchronizationManager.OnConfigurationSynchronized -= OnConfigSynced;
             RPClassSelectionUI.DestroyUI();
+            RPClassTreeUI.DestroyUI();
             s_initialized = false;
         }
 

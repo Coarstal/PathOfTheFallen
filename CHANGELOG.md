@@ -4,6 +4,86 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.1.0] — 2026-11-30
+
+### English
+- **Class Evolution Constellation & 7-Level Progression System (`7` Levels, `11` Nodes per Tree):**
+  - Added **7-Level Class XP & Elite Trophy Breakthrough Progression** (`250 -> 400 -> 1,250 -> 6,000 -> 25,000 -> 100,000 -> 400,000` XP across Black Forest -> Ashlands, gated at `100%` XP by sacrificing `1x` regional Elite Trophy: *Greydwarf Brute*, *Forest Troll*, *Draugr Elite*, *Stone Golem*, *Fuling Berserker*, *Gjall*, *Morgen*, with `40m` party XP sharing, a sleek **Hotbar `1–8` Class XP Bar** that auto-hides at Max Level 7, and unlocked levels preserved across Respecs & Rebirth Scrolls).
+  - Added the **Class Evolution Constellation UI** (`Tab` inventory button + configurable hotkey `K`, plus a **`[Skill Tree]` preview button** inside Class Selection), Coin-based **Talent Respec** (`250` Coins default), and `rpclass [tree | resettree | level <0-7> | xp <n> | points <n>]` admin commands.
+  - Standardized all **`66` Class Talent Nodes**, **`18` Class Status Effects**, **`6` Combat Injuries**, and **Blood Totem Aura** to a unified structured RPG tooltip standard, and updated **Yagluth Soul Enchantment** mob trophy requirement from *Fuling Shaman* to **Deathsquito Trophy** (`TrophyDeathsquito`).
+  - Added **HUD Active Class Relic `[Z]`** indicator tucked directly beside the Forsaken Power `[F]` slot (ignoring `Alt+Z` / `Ctrl+Z` combinations for *ExtraSlots* compatibility).
+- **Full 11-Node Warrior Skill Tree (`Berserker Rage` `[Z]`):**
+  - Active Relic **`Berserker Rage` on `[Z]`** (`30s` duration, `10 min` cooldown, early cancel on second `[Z]`): grants **`x2` (`+100%`) melee physical damage** and **`+25%` melee attack speed** at `-30%` Total Armor; Tier II (*Awakening: Vampiric Rage*) keeps `-30%` Armor while adding **`+15%` melee lifesteal** and **complete Stagger immunity**.
+  - Implemented **Branch A — Fury Berserker** (*Whirlwind of Twin Blades*, *Wounded Beast's Thirst*, *Torn Arteries*, *Immortal Berserker*) and **Branch B — Titan Crusher** (*Weight of Steel*, *Sundering Swing*, *Executioner of Champions*, *Titan of Ragnarok*), with synced `[Berserker]` / `[Titan]` overhead subclass titles.
+- **Full 11-Node Knight Skill Tree:**
+  - Implemented **Active Relic `Ultimate Defense` on `[Z]`** (`30s` duration, `10 min` cooldown: instant `+100 HP` & `+100 Stamina`, `12m` enemy & Champion Taunt, `+200%` of current Armor (`x3`), knockback immunity, early cancel on second `[Z]`; immobile with no jump/dodge at Tier I, and **`-50%` movement speed** with *Awakening: Walking Bastion* at Tier II).
+  - Implemented **Branch A — Iron Bastion** (*Living Fortress* `-25%` block stamina & `50%` projectile ricochet, *Shoulder to Shoulder* `8m` `+15%` ally armor aura & `-15%` elemental damage taken, *Crushing Retaliation* `60%`-armor shield shockwave every 3 blocks, and *Unbreakable Colossus* granting **Tower Shields `1.5x` Perfect Parry** + shield-up knockback & Combat Injury immunity) and **Branch B — Templar of Light** (*Blessed Riposte* `+12 HP`/`+15` Stamina on parry & `+45%` staggered damage, *Purifying Steel* `+20%` armor melee damage + `+15%` Spirit vs Undead, *Tempered in Wounds* debuff cleanse & `-50%` injury duration on parry, and *Paladin of Ash and Light* `8m` Golden Nova healing allies `8%` Max HP & blasting foes for `50%` of armor), with synced `[Colossus]` / `[Paladin]` overhead subclass titles.
+- **Full 11-Node Thief Skill Tree:**
+  - Implemented **Active Relic `Ultimate Evasion` on `[Z]`** (`30s` duration, `10 min` cooldown: reduces enemy, Champion, and Boss hit chance to **`60%`** — `40%` full Evasion negating damage, stagger, knockback, and Combat Injuries — upgraded with **`+25%` movement speed** via *Awakening: Shadow Stride*).
+  - Implemented **Branch A — Nightblade** (*Lethal Leap* `+35%` Knife/Claw secondary lunge distance & always counting as backstab, *Phantom Dodge* `+15` Stamina & `+50%` next melee hit after dodging near threats, *Mark of the Dark Brotherhood* `30%` physical resistance pierce & `15%` lifesteal on backstabs, and *Lord of the Eclipse* activating *Night Shroud* at `100%` in Dungeons/Storms & `50%` in Daylight + `+12%` passive Evasion) and **Branch B — Venom Alchemist** (*Envenomed Blades* `5s` Neurotoxin & `-15%` enemy outgoing damage, *Shadow Marauder* pickpocketing Coins on backstab vs `1★+`/Champions + `+35%` Coins & `+20%` Trophy drop chance, *Surgical Incision* `4s` Bleed + `60%` Undead Poison Immunity pierce + `+20%` damage vs afflicted targets, and *Plague Reaper* `6m` Plague Detonation on secondary attack), with synced `[Assassin]` / `[Plagueblade]` overhead subclass titles.
+- **Full 11-Node Hunter Skill Tree (`Dead Eye` `[Z]`):**
+  - Implemented **Active Relic `Dead Eye` on `[Z]`** (`30s` duration, `10 min` cooldown, early cancel on `[Z]`): `+45%` ranged & thrown spear damage, `+50%` bow draw & crossbow reload speed, and `100%` free ammo at `-20%` move speed; Tier II (*Awakening: Piercing Sight*) removes the `-20%` move speed penalty and causes arrows/bolts to **pierce the first enemy hit**.
+  - Implemented **Branch A — Sniper** (*Taut Bowstring* `+30%` velocity & up to `+25%` distance damage, *Piercing Shot* full-line combo pierce & `35%` passive free ammo, *Rapid Bolt-Action* `+25%` crossbow reload & `-1` stack on miss, and *Celestial Marksman* `x2` shot every 3rd hit + `4.5m` Celestial Arrow Volley & `25%` slow) and **Branch B — Huntmaster** (*Returning Harpoon* `+30%` thrown spear damage & instant return to hand, *Hunting Snares* `3s` bear-trap root on dodge, *Master of the Wild Trail* polearm mastery + `2x` faster Wet recovery + `+30%` damage vs slowed/snared foes, and *Fury of the Wild Hunt* `6m` spear lightning, `+20%` speed after spear hits, and `5s` bleeding traps), with `[Sniper]` / `[Huntmaster]` overhead titles.
+- **Full 11-Node Sorcerer Skill Tree (`Arcane Shield` `[Z]`):**
+  - Implemented **Active Relic `Arcane Shield` on `[Z]`** (`30s` duration, `10 min` cooldown): instantly restores `+100` Eitr, reduces incoming damage by `30%`, and redirects the remaining `70%` into Eitr (`1` Eitr = `2.5` damage); Tier II (*Awakening: Enlightenment*) adds **`+35%` Magical Damage** and **`-50%` spell Eitr cost**.
+  - Implemented **Branch A — Elemental Archon** (*Staff Resonance* `+15%` staff damage & `+20%` projectile speed/AoE, *Double Eitr Echo* `+40%` free-cast spell damage, *Elemental Convergence* `+20%` elemental damage taken for `6s`, and *Supreme Archon* every 4th cast free + `+35%` Eitr regen + `-15%` damage taken above `50%` Eitr) and **Branch B — Blood Necromancer** (*Bone Legion* `+1` max Skeleton & `-20%` Blood Magic Eitr/HP costs, *Blood Covenant Bonds* `+30%` Skeleton damage & `+25` Armor ward from Staff of Purification #2, *Blood Totem Reaper* `15%` Skeleton lifesteal to Sorcerer & `5m` Poison/Spirit corpse explosion, and *Lord of Bones & Blood* another `+1` max Skeleton (`+2` total!), `+50%` Skeleton HP & `+25%` speed, and `+35%` Blood Harvest Totem #5 duration & radius), with `[Archon]` / `[Necromancer]` overhead titles.
+- **Full 11-Node Beggar Skill Tree (`Short Rest` `[Z]`):**
+  - Implemented **Active Relic `Short Rest` on `[Z]`** (`10 min` cooldown, BG3-inspired AoE hearth rest): grants all players within **`12m`** the **Rested** buff for **`8 min`** and restores **`50%`** of Max Health, Eitr & Stamina; Tier II (*Awakening: Long Rest*) upgrades the radius burst to **`20 min` Rested** and **`100%` Health, Eitr & Stamina** restore!
+  - Implemented **Branch A — Wandering Sage** (*Campfire Stew*: active foods keep `100%` stats without decaying + `-25%` Mead potion cooldowns; *Feast of Three Essences*: `+30%` Iron Stomach food stats & `+15%` all damage when nourished by all 3 food pools; *Talent Awakening*: completely lifts the *Ineptitude* `-50%` Skill XP curse & cuts death skill loss by `50%`; and *Nameless Chosen*: `+12%` damage dealt, `-12%` damage taken, `+45%` Iron Stomach food stats) and **Branch B — Relic Seeker** (*Treasure Instinct*: `+75` carry weight & `-35%` item durability drain; *Fortune's Favorite*: Champions drop `+35%` more Coins & `+35%` higher Blessed Idol chance, Soul Cauldron returns `75%` Mob Trophies & `50%` Boss Trophy chance; *Gold Rush*: `+2%` damage & `+2` Armor per `100` Coins up to `+20%` / `+20`; and *Relic King*: `+25%` Boss Soul Weapon Enchantment damage & `35%` chance not to consume Idols during Forge upgrades), with `[Chosen]` / `[Relic King]` overhead titles.
+
+### Русский
+- **Система Эволюции и 7-уровневой Прокачки Классов (`7` уровней, созвездия из `11` узлов):**
+  - Введена **7-уровневая прокачка Опыта Класса и Прорыва Трофеями** (`250 -> 400 -> 1 250 -> 6 000 -> 25 000 -> 100 000 -> 400 000` XP от Чёрного леса до Пепельных земель с общим опытом группы в `40 м`, шкалой **Опыта Класса прямо над слотами `1–8` хотбара**, автоскрытием на `7` уровне и сдачей элитных трофеев в окне Древа `[K]`: *Грейдворф-дикарь*, *Лесной тролль*, *Элитный драугр*, *Каменный голем*, *Фулинг-берсерк*, *Гьялл*, *Морген*; уровни сохраняются при сбросе ветки и смене класса).
+  - Добавлено интерактивное окно **«Древо Класса»** для всех `6` классов (кнопка в инвентаре `Tab`, клавиша `K`, предпросмотр **«Древо умений»**), сброс за монеты (`250`) и команды `rpclass [tree | resettree | level <0-7> | xp <число> | points <число>]`.
+  - Все **`66` узлов древ**, **`18` классовых эффектов**, **`6` Боевых Травм** и **Поле Кровавого Тотема** переписаны в едином структурированном RPG-стандарте на русском языке; для чар **Души Яглута** трофей шамана заменён на **Трофей комара смерти** (`TrophyDeathsquito`).
+  - На HUD вплотную к слоту Силы Павших `[F]` добавлена иконка **Классовой Реликвии `[Z]`** (игнорирует `Alt+Z` / `Ctrl+Z` для совместимости с *ExtraSlots*).
+- **Полное Древо Умений Воина (`Berserker Rage` `[Z]`):**
+  - **Активная Реликвия `Berserker Rage` на `[Z]`** (`30 сек.`, КД `10 мин.`, отмена повторным `[Z]`): даёт **`x2` физ. урона в ближнем бою** и **`+25%` скорости атаки** при `-30%` общей брони; Тир II (*Пробуждение: Ярость Берсерка*) сохраняет `-30%` брони, добавляя **`+15%` вампиризма** и иммунитет к ошеломлению.
+  - **Ветка А — «Берсерк Ярости»** (*Вихрь Парных Клинков*, *Жажда Раненого Зверя*, *Рваные Артерии*, *Бессмертный Берсерк*) и **Ветка Б — «Крушитель Титанов»** (*Тяжесть Стали*, *Раскалывающий Замах*, *Палач Чемпионов*, *Титан Рагнарёка*), включая теги `[Берсерк]` / `[Титан]`.
+- **Полное Древо Умений Рыцаря (`Ultimate Defense` `[Z]`):**
+  - **Активная Реликвия `Ultimate Defense` на `[Z]`** (`30 сек.`, КД `10 мин.`): мгновенно восстанавливает `+100 HP` и `+100` выносливости, провоцирует врагов и Чемпионов в радиусе `12 м`, даёт **`+200%` от нынешней брони (`x3`)** и иммунитет к отбрасыванию (на Тире I нельзя двигаться, прыгать и кувыркаться, а с *«Пробуждение: Шагающий Бастион»* можно двигаться со скоростью **`-50%`**).
+  - **Ветка А — «Железный Бастион»** и **Ветка Б — «Храмовник Света»**, включая теги `[Колосс]` / `[Паладин]`.
+- **Полное Древо Умений Вора (`Ultimate Evasion` `[Z]`):**
+  - **Активная Реликвия `Ultimate Evasion` на `[Z]`** (`30 сек.`, КД `10 мин.`): снижает шанс попадания врагов, Чемпионов и боссов до **`60%`** (`40%` полное уклонение), а с *«Пробуждение: Поступь Тени»* даёт ещё **`+25%` к скорости бега**.
+  - **Ветка А — «Ночной Клинок»** и **Ветка Б — «Алхимик Ядов»**, включая теги `[Ассасин]` / `[Чумной Клинок]`.
+- **Полное Древо Умений Охотника (`Dead Eye` `[Z]`):**
+  - **Активная Реликвия `Dead Eye` на `[Z]`** (`30 сек.`, КД `10 мин.`): `+45%` урона луков/арбалетов/метательных копий, `+50%` скорости натяжения/перезарядки и `100%` экономия стрел при `-20%` скорости бега; Тир II снимает замедление и даёт пробитие 1-й цели насквозь.
+  - **Ветка А — «Снайпер»** и **Ветка Б — «Повелитель Дикой Охоты»**, включая теги `[Снайпер]` / `[Егерь]`.
+- **Полное Древо Умений Колдуна (`Arcane Shield` `[Z]`):**
+  - **Активная Реликвия `Arcane Shield` на `[Z]`** (`30 сек.`, КД `10 мин.`): мгновенно даёт `+100` Эйтра, гасит `30%` урона и поглощает остальные `70%` за счёт Эйтра (`1` Эйтр = `2.5` урона); Тир II добавляет **`+35%` магического урона** и **`-50%` траты Эйтра**.
+  - **Ветка А — «Архонт Стихий»** и **Ветка Б — «Кровавый Некромант»**, включая теги `[Архонт]` / `[Некромант]`.
+- **Полное Древо Умений Нищего (`Короткий отдых` `[Z]`):**
+  - **Активная Реликвия `Короткий отдых` на `[Z]`** (КД `10 мин.`): все игроки в радиусе **`12 м`** получают **«Бодрость» на `8 мин.`** и восстанавливают **`50%` макс. HP, Эйтра и выносливости**; Тир II (*Пробуждение: Долгий привал*) даёт **«Бодрость» на `20 мин.`** и восстанавливает **`100%` всех ресурсов**!
+  - **Ветка А — «Путник и Самоучка»** (*Походный Котелок*: еда не слабеет со временем + `-25%` КД зелий; *Пир Трёх Стихий*: `+30%` бонус еды и `+15%` урона при всех 3 баффах от еды; *Пробуждение Таланта*: снимает `-50%` опыта «Бездарности» и режет потерю навыков при смерти вдвое; *Безымянный Избранный*: `+12%` урона, `-12%` входящего урона, `+45%` бонус еды) и **Ветка Б — «Искатель Реликвий»** (*Нюх на Сокровища*: `+75` веса и `-35%` износа снаряжения; *Любимец Фортуны*: `+35%` монет и шанс Идола с Чемпионов + `75%` / `50%` возврата трофеев из Котла Душ; *Золотая Лихорадка*: `+2%` урона и `+2` брони за каждые `100` монет до `+20%` / `+20`; *Король Реликвий*: `+25%` урона чар Душ Боссов и `35%` шанс не потратить Идол при улучшении), включая теги `[Избранный]` / `[Король Дорог]`.
+
+---
+
+## [1.0.9] — 2026-11-27
+
+### English
+- **Staff 3 — Censer of Restless Spirit (`StaffSwamp`) Rework:**
+  - Base damage set to **`5` Poison + `5` Spirit** (`0` per upgrade level); upgrading the staff now scales enemy movement slow inside the cloud: **`10% / 15% / 20% / 25%`**, capped strictly at **`25%` max**.
+  - Restored genuine **ticking Poison & Spirit DoT effects** (`SE_Poison` & `SE_Burning` spirit ticks + VFX) while keeping full **damage resistance & immunity stripping** on all enemies and bosses inside the cloud.
+  - Fixed Boss Soul elemental attributes (such as **Frost** from *Moder*) on `StaffSwamp` so each cloud pulse deals typed elemental damage and applies reliable **Frost chill & slow (`SE_Frost`)**.
+- **Staff 2 (`StaffBlackForest`) & Staff 5 (`StaffPlains`) Necromancy Synergy (`StaffSkeleton` — Dead Raiser):**
+  - **Staff of Purification (`StaffBlackForest`)** now cleanses negative status effects and restores **`+30 / +40 / +50 / +60 HP`** to friendly **summoned skeletons** from *Dead Raiser* within `10m` (`x1.5` stronger — **`+45 / +60 / +75 / +90 HP`** — inside or lingered by the Blood Totem field).
+  - **Staff of Blood Harvest (`StaffPlains`)** Blood Totem field now grants all its buffs to friendly **summoned skeletons** as well (`+10%` movement speed, active HP regeneration every `2s` while injured, `-30%` resource costs, and `x1.5` Purification healing; timerless inside and `5s` linger on exit).
+- **Dead Raiser (`StaffSkeleton`) Boss Soul Enchant Buff:**
+  - Raised Boss Soul attribute bonus on *Dead Raiser* from `+3` to **`+5` per enchant level** (`+5 / +10 / +15 / +20 / +25` per skeleton strike; `+3.5 / +6.5 / +10 / +13 / +16` per element on dual-boss souls).
+
+### Русский
+- **Переработка 3-го посоха — «Кадило Беспокойного Духа» (`StaffSwamp`):**
+  - Базовый урон зафиксирован на **`5` ядом и `5` духом** без роста урона от заточки; прокачка посоха теперь увеличивает замедление врагов в облаке: **`10% / 15% / 20% / 25%`** (жёсткий максимум по прокачке — **`25%`**).
+  - Возвращён полноценный **тикающий урон ядом и духом** с визуальными эффектами горении духа и отравления, при полном сохранении **среза всех сопротивлений и иммунитетов** у врагов и боссов.
+  - Исправлена работа чар душ боссов (включая **Холод** от *Матери*) на 3-м посохе: каждый импульс облака наносит стихийный урон чар и полноценно накладывает эффект **обморожения и замедления холодом (`SE_Frost`)**.
+- **Синергия 2-го (`StaffBlackForest`) и 5-го (`StaffPlains`) посохов со скелетами «Воскрешателя» (`StaffSkeleton`):**
+  - **Посох Очищения (`StaffBlackForest`)** теперь очищает негативные эффекты и лечит **призванных скелетов от «Воскрешателя»** в радиусе `10 м` на **`+30 / +40 / +50 / +60 HP`** (и в `1,5` раза сильнее — **`+45 / +60 / +75 / +90 HP`** — в поле Кровавого Тотема).
+  - **Поле Кровавого Тотема (`StaffPlains`)** теперь даёт все свои баффы и **скелетам от «Воскрешателя»** (`+10%` к скорости бега, активную регенерацию HP каждые `2 сек.`, усиление отхила 2-го посоха `x1,5` и `5 сек.` действия после выхода из круга).
+- **Усиление чар на «Воскрешателе» (`StaffSkeleton`):**
+  - Бонус урона душ боссов для призванных скелетов увеличен с `+3` до **`+5` за уровень чар** (`+5 / +10 / +15 / +20 / +25` за удар скелета; на `1+1` даёт ровно `5`).
+
+---
+
 ## [1.0.8] — 2026-11-27
 
 ### English
