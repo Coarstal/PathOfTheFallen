@@ -28,42 +28,31 @@ namespace CoarstalsRPClasses
 
         public static Sprite GetClassIcon(RPClassType cls)
         {
-            if (cls == RPClassType.Warrior)
-            {
-                Sprite warAxes = LoadEmbeddedEvolutionSprite("RPEvo_war_a1.png");
-                if (warAxes != null) return warAxes;
-            }
-            if (cls == RPClassType.Knight)
-            {
-                Sprite kntIcon = LoadEmbeddedEvolutionSprite("RPEvo_knight_class.png");
-                if (kntIcon != null) return kntIcon;
-            }
-            if (cls == RPClassType.Thief)
-            {
-                Sprite thfIcon = LoadEmbeddedEvolutionSprite("RPEvo_thief_class.png");
-                if (thfIcon != null) return thfIcon;
-            }
-            if (cls == RPClassType.Hunter)
-            {
-                Sprite hntIcon = LoadEmbeddedEvolutionSprite("RPEvo_hunter_class.png");
-                if (hntIcon != null) return hntIcon;
-            }
-            if (cls == RPClassType.Sorcerer)
-            {
-                Sprite srcIcon = LoadEmbeddedEvolutionSprite("RPEvo_sorcerer_class.png");
-                if (srcIcon != null) return srcIcon;
-            }
-            if (cls == RPClassType.Beggar)
-            {
-                Sprite begIcon = LoadEmbeddedEvolutionSprite("RPEvo_beggar_class.png");
-                if (begIcon != null) return begIcon;
-            }
             Sprite sp;
             if (s_classIcons.TryGetValue(cls, out sp) && sp != null)
             {
                 return sp;
             }
-            sp = CreateClassEmblem(cls);
+
+            string resName = null;
+            switch (cls)
+            {
+                case RPClassType.Warrior:  resName = "RPEvo_war_class.png"; break;
+                case RPClassType.Knight:   resName = "RPEvo_knight_class.png"; break;
+                case RPClassType.Thief:    resName = "RPEvo_thief_class.png"; break;
+                case RPClassType.Hunter:   resName = "RPEvo_hunter_class.png"; break;
+                case RPClassType.Sorcerer: resName = "RPEvo_sorcerer_class.png"; break;
+                case RPClassType.Beggar:   resName = "RPEvo_beggar_class.png"; break;
+            }
+
+            if (!string.IsNullOrEmpty(resName))
+            {
+                sp = LoadEmbeddedEvolutionSprite(resName);
+            }
+            if (sp == null)
+            {
+                sp = CreateClassEmblem(cls);
+            }
             s_classIcons[cls] = sp;
             return sp;
         }
@@ -85,7 +74,11 @@ namespace CoarstalsRPClasses
         {
             if (s_ineptitudeIcon == null)
             {
-                s_ineptitudeIcon = CreateIneptitudeEmblem();
+                s_ineptitudeIcon = LoadEmbeddedEvolutionSprite("RPIcon_ineptitude.png");
+                if (s_ineptitudeIcon == null)
+                {
+                    s_ineptitudeIcon = CreateIneptitudeEmblem();
+                }
             }
             return s_ineptitudeIcon;
         }
@@ -159,7 +152,11 @@ namespace CoarstalsRPClasses
         {
             if (s_rebirthScrollIcon == null)
             {
-                s_rebirthScrollIcon = CreateScrollEmblem();
+                s_rebirthScrollIcon = LoadEmbeddedEvolutionSprite("RPIcon_rebirth_scroll.png");
+                if (s_rebirthScrollIcon == null)
+                {
+                    s_rebirthScrollIcon = CreateScrollEmblem();
+                }
             }
             return s_rebirthScrollIcon;
         }
@@ -168,7 +165,11 @@ namespace CoarstalsRPClasses
         {
             if (s_hudArmorShieldIcon == null)
             {
-                s_hudArmorShieldIcon = CreateHudArmorShieldSprite();
+                s_hudArmorShieldIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_armor_shield.png");
+                if (s_hudArmorShieldIcon == null)
+                {
+                    s_hudArmorShieldIcon = CreateHudArmorShieldSprite();
+                }
             }
             return s_hudArmorShieldIcon;
         }
@@ -177,7 +178,11 @@ namespace CoarstalsRPClasses
         {
             if (s_hudWarriorSwordIcon == null)
             {
-                s_hudWarriorSwordIcon = CreateHudWarriorSwordSprite();
+                s_hudWarriorSwordIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_war_sword.png");
+                if (s_hudWarriorSwordIcon == null)
+                {
+                    s_hudWarriorSwordIcon = CreateHudWarriorSwordSprite();
+                }
             }
             return s_hudWarriorSwordIcon;
         }
@@ -188,13 +193,21 @@ namespace CoarstalsRPClasses
             {
                 if (s_hudHunterEmpoweredArrowIcon == null)
                 {
-                    s_hudHunterEmpoweredArrowIcon = CreateHudHunterArrowSprite(true);
+                    s_hudHunterEmpoweredArrowIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_hunter_arrow_x2.png");
+                    if (s_hudHunterEmpoweredArrowIcon == null)
+                    {
+                        s_hudHunterEmpoweredArrowIcon = CreateHudHunterArrowSprite(true);
+                    }
                 }
                 return s_hudHunterEmpoweredArrowIcon;
             }
             if (s_hudHunterArrowIcon == null)
             {
-                s_hudHunterArrowIcon = CreateHudHunterArrowSprite(false);
+                s_hudHunterArrowIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_hunter_arrow.png");
+                if (s_hudHunterArrowIcon == null)
+                {
+                    s_hudHunterArrowIcon = CreateHudHunterArrowSprite(false);
+                }
             }
             return s_hudHunterArrowIcon;
         }
@@ -205,13 +218,21 @@ namespace CoarstalsRPClasses
             {
                 if (s_hudSorcererFreeCastIcon == null)
                 {
-                    s_hudSorcererFreeCastIcon = CreateHudSorcererCastSprite(true);
+                    s_hudSorcererFreeCastIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_sorc_staff_free.png");
+                    if (s_hudSorcererFreeCastIcon == null)
+                    {
+                        s_hudSorcererFreeCastIcon = CreateHudSorcererCastSprite(true);
+                    }
                 }
                 return s_hudSorcererFreeCastIcon;
             }
             if (s_hudSorcererStaffIcon == null)
             {
-                s_hudSorcererStaffIcon = CreateHudSorcererCastSprite(false);
+                s_hudSorcererStaffIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_sorc_staff.png");
+                if (s_hudSorcererStaffIcon == null)
+                {
+                    s_hudSorcererStaffIcon = CreateHudSorcererCastSprite(false);
+                }
             }
             return s_hudSorcererStaffIcon;
         }
@@ -222,13 +243,21 @@ namespace CoarstalsRPClasses
             {
                 if (s_hudThiefMoonIcon == null)
                 {
-                    s_hudThiefMoonIcon = CreateHudThiefMoonSprite();
+                    s_hudThiefMoonIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_thief_moon.png");
+                    if (s_hudThiefMoonIcon == null)
+                    {
+                        s_hudThiefMoonIcon = CreateHudThiefMoonSprite();
+                    }
                 }
                 return s_hudThiefMoonIcon;
             }
             if (s_hudThiefSunIcon == null)
             {
-                s_hudThiefSunIcon = CreateHudThiefSunSprite();
+                s_hudThiefSunIcon = LoadEmbeddedEvolutionSprite("RPIcon_hud_thief_sun.png");
+                if (s_hudThiefSunIcon == null)
+                {
+                    s_hudThiefSunIcon = CreateHudThiefSunSprite();
+                }
             }
             return s_hudThiefSunIcon;
         }
@@ -1134,8 +1163,17 @@ namespace CoarstalsRPClasses
             return s_treeBoardBgSprite;
         }
 
-        private static Sprite LoadEmbeddedEvolutionSprite(string resourceName)
+        private static readonly Dictionary<string, Sprite> s_embeddedResCache = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+
+        public static Sprite LoadEmbeddedEvolutionSprite(string resourceName)
         {
+            if (string.IsNullOrEmpty(resourceName)) return null;
+            Sprite cached;
+            if (s_embeddedResCache.TryGetValue(resourceName, out cached) && cached != null)
+            {
+                return cached;
+            }
+
             try
             {
                 Assembly asm = typeof(RPIcons).Assembly;
@@ -1156,7 +1194,9 @@ namespace CoarstalsRPClasses
                         tex.name = resourceName;
                         tex.filterMode = FilterMode.Trilinear;
                         tex.wrapMode = TextureWrapMode.Clamp;
-                        return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                        Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                        s_embeddedResCache[resourceName] = sp;
+                        return sp;
                     }
                 }
             }

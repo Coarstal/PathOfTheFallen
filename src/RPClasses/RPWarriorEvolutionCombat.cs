@@ -652,43 +652,31 @@ namespace CoarstalsRPClasses
                 }
             }
 
-            // Procedural crimson-gold expanding ring particles
-            GameObject go = new GameObject("Coarstal_WarHornWaveVFX");
-            go.transform.position = pos + Vector3.up * 0.35f;
-            ParticleSystem ps = go.AddComponent<ParticleSystem>();
-            ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
-            if (psr != null)
-            {
-                Shader sh = Shader.Find("Particles/Standard Unlit");
-                if (sh == null) sh = Shader.Find("Legacy Shaders/Particles/Additive");
-                if (sh != null)
-                {
-                    Material mat = new Material(sh);
-                    mat.color = awakened ? new Color(1.0f, 0.38f, 0.22f, 0.9f) : new Color(0.95f, 0.22f, 0.18f, 0.85f);
-                    psr.material = mat;
-                }
-            }
+            // Smooth crimson-gold battle shockwave ring & glowing embers (zero square pixels!)
+            Color startCol = awakened
+                ? new Color(1.00f, 0.62f, 0.22f, 0.95f)
+                : new Color(0.98f, 0.28f, 0.20f, 0.92f);
+            Color endCol = new Color(0.75f, 0.08f, 0.08f, 0.85f);
 
-            var main = ps.main;
-            main.loop = false;
-            main.startLifetime = 0.65f;
-            main.startSpeed = awakened ? 14f : 11f;
-            main.startSize = awakened ? 0.38f : 0.28f;
-            main.startColor = awakened ? new Color(1.0f, 0.55f, 0.20f, 0.95f) : new Color(0.95f, 0.24f, 0.20f, 0.9f);
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            RPEvolutionVfx.SpawnExpandingGroundWave(
+                pos,
+                startCol,
+                maxRadius: awakened ? 5.2f : 3.8f,
+                duration: 0.62f,
+                startWidth: awakened ? 0.34f : 0.26f);
 
-            var emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, (short)(awakened ? 72 : 48)) });
-
-            var shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 0.5f;
-            shape.rotation = new Vector3(90f, 0f, 0f);
-
-            ps.Play();
-            UnityEngine.Object.Destroy(go, 1.5f);
+            RPEvolutionVfx.SpawnGlowBurst(
+                pos + Vector3.up * 0.45f,
+                startCol,
+                endCol,
+                awakened ? 10.5f : 8.5f,
+                (short)(awakened ? 56 : 40),
+                lifetime: 0.65f,
+                baseSize: awakened ? 0.24f : 0.19f,
+                horizontalCircle: true,
+                shapeRadius: 0.50f,
+                gravity: -0.15f,
+                stretchStreaks: true);
         }
 
         public static void SpawnGroundFissureVfx(Vector3 origin, Vector3 forward, bool earthquake)

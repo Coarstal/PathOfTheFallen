@@ -708,12 +708,31 @@ namespace CoarstalsRPClasses
 
         public static void SpawnShadowSmokeVfx(Vector3 worldPos, float speed, short count)
         {
-            SpawnBurstParticles(worldPos, new Color(0.62f, 0.38f, 0.94f, 0.85f), speed, count, 0.50f);
+            RPEvolutionVfx.SpawnMistCloudBurst(
+                worldPos,
+                new Color(0.50f, 0.28f, 0.86f, 0.85f),
+                new Color(0.82f, 0.58f, 1.00f, 0.92f),
+                speed * 0.72f,
+                (short)Mathf.Clamp(count / 2, 8, 26),
+                lifetime: 0.72f,
+                puffSize: 0.82f,
+                shapeRadius: 0.42f);
         }
 
         public static void SpawnVenomSparkVfx(Vector3 worldPos)
         {
-            SpawnBurstParticles(worldPos, new Color(0.28f, 0.95f, 0.36f, 0.88f), 3.6f, 12, 0.38f);
+            RPEvolutionVfx.SpawnGlowBurst(
+                worldPos,
+                new Color(0.32f, 0.98f, 0.42f, 0.90f),
+                new Color(0.12f, 0.62f, 0.24f, 0.80f),
+                speed: 3.4f,
+                count: 14,
+                lifetime: 0.44f,
+                baseSize: 0.16f,
+                horizontalCircle: false,
+                shapeRadius: 0.30f,
+                gravity: 0.35f,
+                stretchStreaks: true);
         }
 
         public static void SpawnPlagueExplosionVfx(Vector3 worldPos)
@@ -743,46 +762,15 @@ namespace CoarstalsRPClasses
                 }
             }
 
-            SpawnBurstParticles(worldPos, new Color(0.30f, 1.00f, 0.38f, 0.94f), 11.5f, 64, 0.58f);
-        }
-
-        private static void SpawnBurstParticles(Vector3 worldPos, Color col, float speed, short count, float lifetime)
-        {
-            GameObject go = new GameObject("Coarstal_ThiefEvolutionVFX");
-            go.transform.position = worldPos;
-            ParticleSystem ps = go.AddComponent<ParticleSystem>();
-            ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
-            if (psr != null)
-            {
-                Shader sh = Shader.Find("Particles/Standard Unlit");
-                if (sh == null) sh = Shader.Find("Legacy Shaders/Particles/Additive");
-                if (sh != null)
-                {
-                    Material mat = new Material(sh);
-                    mat.color = col;
-                    psr.material = mat;
-                }
-            }
-
-            ParticleSystem.MainModule main = ps.main;
-            main.loop = false;
-            main.startLifetime = lifetime;
-            main.startSpeed = speed;
-            main.startSize = 0.28f;
-            main.startColor = col;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-
-            ParticleSystem.EmissionModule emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, count) });
-
-            ParticleSystem.ShapeModule shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.35f;
-
-            ps.Play();
-            UnityEngine.Object.Destroy(go, lifetime + 0.8f);
+            RPEvolutionVfx.SpawnMistCloudBurst(
+                worldPos,
+                new Color(0.24f, 0.94f, 0.36f, 0.90f),
+                new Color(0.62f, 1.00f, 0.56f, 0.95f),
+                speed: 8.5f,
+                puffCount: 26,
+                lifetime: 0.85f,
+                puffSize: 1.05f,
+                shapeRadius: 0.48f);
         }
 
         // ====================================================================

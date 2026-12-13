@@ -563,41 +563,28 @@ namespace CoarstalsRPClasses
 
         public static void SpawnEmeraldBurstVfx(Vector3 worldPos, float speed, short count)
         {
-            GameObject go = new GameObject("Coarstal_HunterEvolutionVFX");
-            go.transform.position = worldPos;
-            ParticleSystem ps = go.AddComponent<ParticleSystem>();
-            ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
-            if (psr != null)
+            RPEvolutionVfx.SpawnGlowBurst(
+                worldPos,
+                new Color(0.38f, 1.00f, 0.62f, 0.94f),
+                new Color(0.12f, 0.72f, 0.42f, 0.85f),
+                speed * 0.80f,
+                count,
+                lifetime: 0.54f,
+                baseSize: 0.19f,
+                horizontalCircle: false,
+                shapeRadius: 0.35f,
+                gravity: -0.06f,
+                stretchStreaks: true);
+
+            if (count >= 40)
             {
-                Shader sh = Shader.Find("Particles/Standard Unlit");
-                if (sh == null) sh = Shader.Find("Legacy Shaders/Particles/Additive");
-                if (sh != null)
-                {
-                    Material mat = new Material(sh);
-                    mat.color = new Color(0.28f, 0.98f, 0.56f, 0.92f);
-                    psr.material = mat;
-                }
+                RPEvolutionVfx.SpawnExpandingGroundWave(
+                    worldPos - Vector3.up * 0.85f,
+                    new Color(0.32f, 0.98f, 0.56f, 0.76f),
+                    maxRadius: 3.5f,
+                    duration: 0.52f,
+                    startWidth: 0.22f);
             }
-
-            ParticleSystem.MainModule main = ps.main;
-            main.loop = false;
-            main.startLifetime = 0.50f;
-            main.startSpeed = speed;
-            main.startSize = 0.26f;
-            main.startColor = new Color(0.32f, 1.00f, 0.58f, 0.94f);
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-
-            ParticleSystem.EmissionModule emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, count) });
-
-            ParticleSystem.ShapeModule shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.35f;
-
-            ps.Play();
-            UnityEngine.Object.Destroy(go, 1.3f);
         }
 
         // ====================================================================

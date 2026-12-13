@@ -654,6 +654,27 @@ namespace CoarstalsEnemyOverhaul
                 return sp;
             }
 
+            string resName = null;
+            switch (type)
+            {
+                case InjuryType.Bleeding:    resName = "RPIcon_injury_bleeding.png"; break;
+                case InjuryType.Hamstrung:   resName = "RPIcon_injury_hamstrung.png"; break;
+                case InjuryType.ArmorSunder: resName = "RPIcon_injury_sunder.png"; break;
+                case InjuryType.Winded:      resName = "RPIcon_injury_winded.png"; break;
+                case InjuryType.EitrBurn:    resName = "RPIcon_injury_eitrburn.png"; break;
+                case InjuryType.Rot:         resName = "RPIcon_injury_rot.png"; break;
+            }
+
+            if (!string.IsNullOrEmpty(resName))
+            {
+                sp = CoarstalsRPClasses.RPIcons.LoadEmbeddedEvolutionSprite(resName);
+                if (sp != null)
+                {
+                    s_icons[type] = sp;
+                    return sp;
+                }
+            }
+
             Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
             tex.name = "CEO_InjuryIcon_" + type;
             tex.wrapMode = TextureWrapMode.Clamp;

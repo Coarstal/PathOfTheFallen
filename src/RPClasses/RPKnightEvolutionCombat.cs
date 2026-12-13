@@ -641,42 +641,29 @@ namespace CoarstalsRPClasses
 
         private static void SpawnExpandingRingParticles(Vector3 worldPos, Color col, float speed, short count)
         {
-            GameObject go = new GameObject("Coarstal_KnightRingVFX");
-            go.transform.position = worldPos;
-            ParticleSystem ps = go.AddComponent<ParticleSystem>();
-            ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
-            if (psr != null)
+            Color tailCol = Color.Lerp(col, new Color(0.95f, 0.65f, 0.18f, 0.85f), 0.35f);
+            RPEvolutionVfx.SpawnGlowBurst(
+                worldPos,
+                col,
+                tailCol,
+                speed * 0.82f,
+                count,
+                lifetime: 0.58f,
+                baseSize: 0.21f,
+                horizontalCircle: true,
+                shapeRadius: 0.45f,
+                gravity: -0.08f,
+                stretchStreaks: true);
+
+            if (count >= 32)
             {
-                Shader sh = Shader.Find("Particles/Standard Unlit");
-                if (sh == null) sh = Shader.Find("Legacy Shaders/Particles/Additive");
-                if (sh != null)
-                {
-                    Material mat = new Material(sh);
-                    mat.color = col;
-                    psr.material = mat;
-                }
+                RPEvolutionVfx.SpawnExpandingGroundWave(
+                    worldPos - Vector3.up * 0.15f,
+                    new Color(col.r, col.g, col.b, 0.80f),
+                    maxRadius: Mathf.Clamp(speed * 0.65f, 3.2f, 8.0f),
+                    duration: 0.58f,
+                    startWidth: 0.26f);
             }
-
-            ParticleSystem.MainModule main = ps.main;
-            main.loop = false;
-            main.startLifetime = 0.55f;
-            main.startSpeed = speed;
-            main.startSize = 0.30f;
-            main.startColor = col;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-
-            ParticleSystem.EmissionModule emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, count) });
-
-            ParticleSystem.ShapeModule shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 0.45f;
-            shape.rotation = new Vector3(90f, 0f, 0f);
-
-            ps.Play();
-            UnityEngine.Object.Destroy(go, 1.4f);
         }
 
         // ====================================================================

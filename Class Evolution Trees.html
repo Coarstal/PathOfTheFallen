@@ -126,12 +126,21 @@
           </div>
         </div>
 
-        <!-- Mockup of Bottom-Left Forsaken Power [F] + Class Relic [Z] -->
-        <div class="lg:col-span-4 rounded-lg border border-[var(--card-border)] bg-[#0b1116] p-3 flex items-center justify-around gap-3 text-[#f8fafc]">
+        <!-- Mockup of Bottom-Left Armor/Stacks + Forsaken Power [F] + Class Relic [Z] -->
+        <div class="lg:col-span-4 rounded-lg border border-[var(--card-border)] bg-[#0b1116] p-3 flex items-center justify-around gap-2.5 text-[#f8fafc]">
           <div class="flex flex-col items-center gap-1">
-            <span class="text-xs font-semibold text-[#e2e8f0]">[F] Эйктюр</span>
-            <div class="w-12 h-12 rounded-md bg-[#18222d] border border-[#475569] flex items-center justify-center text-base">🦌</div>
-            <span class="text-xs font-bold text-[#fbbf24]">Готово</span>
+            <span class="text-xs font-semibold text-[#cbd5e1]">Броня / Стаки</span>
+            <div class="flex items-center gap-1.5">
+              <div class="relative w-11 h-11 flex items-center justify-center">
+                <img id="hudShieldImg" alt="" class="w-full h-full object-contain" />
+                <span class="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white" style="text-shadow: 0 1px 3px #000, 0 0 4px #000;">78</span>
+              </div>
+              <div id="hudStackBox" class="relative w-11 h-11 flex items-center justify-center">
+                <img id="hudStackImg" alt="" class="w-full h-full object-contain" />
+                <span id="hudStackText" class="absolute bottom-0 right-0 text-xs font-extrabold text-[#fde68a]" style="text-shadow: 0 1px 3px #000, 0 0 4px #000;">5</span>
+              </div>
+            </div>
+            <span id="hudStackCaption" class="text-xs text-[#94a3b8]">Натиск</span>
           </div>
           <div id="hudRelicPreviewBox" class="flex flex-col items-center gap-1">
             <span id="hudRelicTitle" class="text-xs font-semibold text-[#fde68a]">[Z] Ярость Берсерка</span>
@@ -239,6 +248,14 @@
       <section class="space-y-3">
         <h2 class="text-base sm:text-lg font-bold">Полная сводка всех 6 Древ Эволюции (66 узлов)</h2>
         <div id="allClassesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold">Новые живописные иконки HUD, Боевых Травм и Свитка Перерождения (18 шт.)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Все программные/старые значки перерисованы в едином скандинавском стиле с чистым контуром и 100% плотной серединой без просвечивания неба.</p>
+        </div>
+        <div id="paintedIconsGallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3"></div>
       </section>
 
       <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
@@ -398,7 +415,7 @@
 
     const CLASSES = [
       {
-        id: "warrior", name: "Воин", role: "Яростный боец ближнего боя", classIcon: "RPEvo_war_a1.png", glyph: "⚔️",
+        id: "warrior", name: "Воин", role: "Яростный боец ближнего боя", classIcon: "RPEvo_war_class.png", glyph: "⚔️",
         colorA: "#ef4444", colorB: "#60a5fa", subA: "Берсерк", subB: "Титан",
         branchA: "Ветка А: Берсерк Ярости", branchB: "Ветка Б: Крушитель Титанов",
         nodes: {
@@ -507,16 +524,41 @@
       }
     ];
 
+    const NEW_PAINTED_ICONS = [
+      { icon: "RPIcon_injury_bleeding.png", g: "🩸", title: "Рваная рана", sub: "Травма • Кровотечение" },
+      { icon: "RPIcon_injury_hamstrung.png", g: "🏹", title: "Сухожилие", sub: "Травма • Замедление" },
+      { icon: "RPIcon_injury_sunder.png", g: "🛡️", title: "Раскол брони", sub: "Травма • -30% брони" },
+      { icon: "RPIcon_injury_winded.png", g: "💨", title: "Выбитое дыхание", sub: "Травма • Выносливость" },
+      { icon: "RPIcon_injury_eitrburn.png", g: "🔮", title: "Ожог Эйтра", sub: "Травма • Магия" },
+      { icon: "RPIcon_injury_rot.png", g: "☠️", title: "Заражение", sub: "Травма • Исцеление" },
+      { icon: "RPIcon_blood_totem_buff.png", g: "🗿", title: "Поле Тотема", sub: "Аура • Посох №5" },
+      { icon: "RPIcon_ineptitude.png", g: "⛓️", title: "Бездарность", sub: "Пассивка • Нищий" },
+      { icon: "RPEvo_war_class.png", g: "⚔️", title: "Эмблема Воина", sub: "Класс • Воин" },
+      { icon: "RPIcon_rebirth_scroll.png", g: "📜", title: "Свиток Хильдир", sub: "Предмет • Смена класса" },
+      { icon: "RPIcon_hud_armor_shield.png", g: "🛡️", title: "Щит Брони", sub: "HUD • Показатель защиты" },
+      { icon: "RPIcon_hud_war_sword.png", g: "🗡️", title: "Меч Натиска", sub: "HUD • Стаки Воина" },
+      { icon: "RPIcon_hud_hunter_arrow.png", g: "🏹", title: "Стрела Серии", sub: "HUD • Охотник (1–3)" },
+      { icon: "RPIcon_hud_hunter_arrow_x2.png", g: "🔥", title: "Стрела x2", sub: "HUD • Охотник (заряд)" },
+      { icon: "RPIcon_hud_sorc_staff.png", g: "🪄", title: "Посох Потока", sub: "HUD • Колдун (1–4)" },
+      { icon: "RPIcon_hud_sorc_staff_free.png", g: "⚡", title: "Каст 0 Эйтра", sub: "HUD • Колдун (заряд)" },
+      { icon: "RPIcon_hud_thief_sun.png", g: "☀️", title: "Солнце (День)", sub: "HUD • Вор днём" },
+      { icon: "RPIcon_hud_thief_moon.png", g: "🌙", title: "Луна (Покров)", sub: "HUD • Вор ночью" }
+    ];
+
     const STATUS_EFFECTS_REF = [
-      { cat: "Воин", title: "Ярость Берсерка (Тир I / II)", summary: "Неистовая боевая стойка ближнего боя.", bullets: [["good","Физический урон в ближнем бою","+100%"],["good","Скорость атаки","+25%"],["good","Тир II: Вампиризм в ближнем бою","+15% и иммунитет к пошатыванию"],["bad","Общая броня","-30%"]] },
-      { cat: "Воин", title: "Бессмертная Ярость / Панцирь Титана", summary: "Защитные срабатывания высших эволюций Воина.", bullets: [["spec","Бессмертная Ярость (4 сек.)","здоровье ≥ 1 ед., +35% скорости атаки, x2 вампиризм"],["good","Панцирь Титана (3 сек.)","-25% всего получаемого урона"]] },
-      { cat: "Рыцарь", title: "Абсолютная Защита / Аура Стены Щитов", summary: "Несокрушимая стойка и групповой заслон.", bullets: [["good","Абсолютная Защита","+200% общей брони, иммунитет к отбрасыванию"],["bad","Передвижение","запрещено (Тир II: разрешено со штрафом -50%)"],["good","Аура Стены Щитов (союзникам в 8 м)","+15% общей брони"]] },
-      { cat: "Вор", title: "Абсолютное Уклонение / Призрачный Выпад", summary: "Призрачная дымка и контратака после переката.", bullets: [["good","Шанс полного уклонения","40% (Тир II: +25% скорости передвижения)"],["good","Призрачный Выпад (3.5 сек.)","+50% урона следующей атаки ближнего боя"]] },
-      { cat: "Охотник", title: "Смертельный Прицел / Шаг Дикой Охоты", summary: "Стрелковая концентрация и порыв копейщика.", bullets: [["good","Смертельный Прицел","+45% урона, +50% скорости стрельбы, 0% расход стрел"],["bad","Скорость в стойке","-20% (Тир II: 0% и сквозное пробитие 1-й цели)"],["good","Шаг Дикой Охоты (4 сек.)","+20% скорости и -25% выносливости на перекат"]] },
-      { cat: "Колдун", title: "Тайный Щит / Кровавый Оберег Ковена", summary: "Барьер Эйтра и защита Посоха Очищения.", bullets: [["good","Тайный Щит","-30% входящего урона; 70% гасится Эйтром (1 Эйтр = 2.5 урона)"],["good","Тир II Просветление","+35% магического урона и -50% расхода Эйтра"],["good","Кровавый Оберег Ковена (10 сек.)","+25 общей брони"]] },
-      { cat: "Посох №5", title: "Поле Кровавого Тотема", summary: "Благословение ритуального дождя Посоха Кровавой Жатвы.", bullets: [["good","Скорость / Регенерация здоровья и Эйтра","+10% / +50%"],["good","Затраты выносливости, Эйтра и здоровья","-30%"],["good","Исцеление Посоха Очищения / Замедление врагов","x1.5 / 40%"]] },
-      { cat: "Травмы (1–3)", title: "Рваная рана • Сухожилие • Раскол брони", summary: "Боевые ранения от тяжёлых ударов врагов.", bullets: [["bad","Рваная рана","потеря здоровья (x2 при беге и перекате)"],["bad","Простреленное сухожилие","-25% скорости и +30% цены прыжка/переката"],["bad","Раскол брони","-30% общей брони"]] },
-      { cat: "Травмы (4–6)", title: "Выбитое дыхание • Ожог Эйтра • Заражение", summary: "Контузии выносливости, магии и исцеления.", bullets: [["bad","Выбитое дыхание","-50% восстановления выносливости"],["bad","Ожог Эйтра","-40% регенерации Эйтра; трата Эйтра отнимает здоровье"],["bad","Заражение","-50% эффективности исцеления и регенерации"]] }
+      { cat: "Воин", icon: "RPEvo_war_relic1.png", g: "🔥", title: "Ярость Берсерка (Тир I / II)", summary: "Неистовая боевая стойка ближнего боя.", bullets: [["good","Физический урон в ближнем бою","+100%"],["good","Скорость атаки","+25%"],["good","Тир II: Вампиризм в ближнем бою","+15% и иммунитет к пошатыванию"],["bad","Общая броня","-30%"]] },
+      { cat: "Воин", icon: "RPEvo_war_ulta.png", g: "💀", title: "Бессмертная Ярость / Панцирь Титана", summary: "Защитные срабатывания высших эволюций Воина.", bullets: [["spec","Бессмертная Ярость (4 сек.)","здоровье ≥ 1 ед., +35% скорости атаки, x2 вампиризм"],["good","Панцирь Титана (3 сек.)","-25% всего получаемого урона"]] },
+      { cat: "Рыцарь", icon: "RPEvo_knight_relic1.png", g: "🛡️", title: "Абсолютная Защита / Аура Стены Щитов", summary: "Несокрушимая стойка и групповой заслон.", bullets: [["good","Абсолютная Защита","+200% общей брони, иммунитет к отбрасыванию"],["bad","Передвижение","запрещено (Тир II: разрешено со штрафом -50%)"],["good","Аура Стены Щитов (союзникам в 8 м)","+15% общей брони"]] },
+      { cat: "Вор", icon: "RPEvo_thief_relic1.png", g: "👻", title: "Абсолютное Уклонение / Призрачный Выпад", summary: "Призрачная дымка и контратака после переката.", bullets: [["good","Шанс полного уклонения","40% (Тир II: +25% скорости передвижения)"],["good","Призрачный Выпад (3.5 сек.)","+50% урона следующей атаки ближнего боя"]] },
+      { cat: "Охотник", icon: "RPEvo_hunter_relic1.png", g: "👁️", title: "Смертельный Прицел / Шаг Дикой Охоты", summary: "Стрелковая концентрация и порыв копейщика.", bullets: [["good","Смертельный Прицел","+45% урона, +50% скорости стрельбы, 0% расход стрел"],["bad","Скорость в стойке","-20% (Тир II: 0% и сквозное пробитие 1-й цели)"],["good","Шаг Дикой Охоты (4 сек.)","+20% скорости и -25% выносливости на перекат"]] },
+      { cat: "Колдун", icon: "RPEvo_sorcerer_relic1.png", g: "🔮", title: "Тайный Щит / Кровавый Оберег Ковена", summary: "Барьер Эйтра и защита Посоха Очищения.", bullets: [["good","Тайный Щит","-30% входящего урона; 70% гасится Эйтром (1 Эйтр = 2.5 урона)"],["good","Тир II Просветление","+35% магического урона и -50% расхода Эйтра"],["good","Кровавый Оберег Ковена (10 сек.)","+25 общей брони"]] },
+      { cat: "Посох №5", icon: "RPIcon_blood_totem_buff.png", g: "🗿", title: "Поле Кровавого Тотема", summary: "Благословение ритуального дождя Посоха Кровавой Жатвы.", bullets: [["good","Скорость / Регенерация здоровья и Эйтра","+10% / +50%"],["good","Затраты выносливости, Эйтра и здоровья","-30%"],["good","Исцеление Посоха Очищения / Замедление врагов","x1.5 / 40%"]] },
+      { cat: "Травма", icon: "RPIcon_injury_bleeding.png", g: "🩸", title: "Рваная рана", summary: "Глубокое рассечение с потерей крови.", bullets: [["bad","Потеря здоровья","каждую секунду"],["bad","При беге, прыжке и перекате","урон кровотечения x2"]] },
+      { cat: "Травма", icon: "RPIcon_injury_hamstrung.png", g: "🏹", title: "Простреленное сухожилие", summary: "Тяжёлое ранение ноги, сковывающее шаг.", bullets: [["bad","Скорость передвижения","-25%"],["bad","Расход выносливости на прыжок и перекат","+30%"]] },
+      { cat: "Травма", icon: "RPIcon_injury_sunder.png", g: "🛡️", title: "Раскол брони", summary: "Пробоина в доспехах после сокрушительного удара.", bullets: [["bad","Общая броня","-30%"]] },
+      { cat: "Травма", icon: "RPIcon_injury_winded.png", g: "💨", title: "Выбитое дыхание", summary: "Тяжёлый ушиб грудной клетки, сбивающий дыхание.", bullets: [["bad","Скорость восстановления выносливости","-50%"]] },
+      { cat: "Травма", icon: "RPIcon_injury_eitrburn.png", g: "🔮", title: "Ожог Эйтра", summary: "Дестабилизация магических каналов тела.", bullets: [["bad","Восстановление Эйтра","-40%"],["bad","Отдача заклинаний","трата Эйтра наносит урон здоровью"]] },
+      { cat: "Травма", icon: "RPIcon_injury_rot.png", g: "☠️", title: "Заражение", summary: "Трупный яд и болотная гниль, ослабляющие плоть.", bullets: [["bad","Эффективность любого исцеления и регенерации","-50%"]] }
     ];
 
     let activeTab = "tree";
@@ -619,6 +661,20 @@
       const rNode = cls.nodes[relicAwakened ? "relic2" : "relic1"];
       document.getElementById("hudRelicTitle").textContent = `[Z] ${cls.nodes.relic1.hud || cls.nodes.relic1.title}`;
       setSmartIcon(document.getElementById("hudRelicImg"), rNode.icon, rNode.g, "#f59e0b");
+
+      setSmartIcon(document.getElementById("hudShieldImg"), "RPIcon_hud_armor_shield.png", "🛡️", "#94a3b8");
+      const hudMap = {
+        warrior:  { icon: "RPIcon_hud_war_sword.png", txt: "5", cap: "Натиск" },
+        knight:   { icon: "RPEvo_knight_a3.png", txt: "3", cap: "Отпор" },
+        thief:    { icon: "RPIcon_hud_thief_moon.png", txt: "", cap: "Покров ночи" },
+        hunter:   { icon: "RPIcon_hud_hunter_arrow_x2.png", txt: "x2", cap: "Серия" },
+        sorcerer: { icon: "RPIcon_hud_sorc_staff_free.png", txt: "0", cap: "Поток магии" },
+        beggar:   { icon: "RPIcon_ineptitude.png", txt: "", cap: "Бродяга" }
+      };
+      const hm = hudMap[cls.id] || hudMap.warrior;
+      setSmartIcon(document.getElementById("hudStackImg"), hm.icon, "✦", "#facc15");
+      document.getElementById("hudStackText").textContent = hm.txt;
+      document.getElementById("hudStackCaption").textContent = hm.cap;
       const rState = document.getElementById("hudRelicState");
       if (relicUnlocked) {
         rState.textContent = relicAwakened ? "Готово (Тир II)" : "Готово";
@@ -888,19 +944,47 @@
         };
       });
 
+      const gal = document.getElementById("paintedIconsGallery");
+      if (gal) {
+        gal.innerHTML = "";
+        NEW_PAINTED_ICONS.forEach((item, idx) => {
+          const tile = document.createElement("div");
+          tile.className = "rounded-xl border border-[#5c4827] bg-[#14110e] p-2.5 flex flex-col items-center text-center gap-1.5";
+          tile.innerHTML = `
+            <div class="w-16 h-16 flex items-center justify-center p-1 rounded-lg bg-[#202733]/70 border border-[#3a4659]">
+              <img data-new-icon="${idx}" class="w-full h-full object-contain" alt="" />
+            </div>
+            <div class="text-xs font-bold text-[#fef3c7] leading-tight">${item.title}</div>
+            <div class="text-xs text-[#a89984] leading-tight">${item.sub}</div>
+          `;
+          gal.appendChild(tile);
+        });
+        gal.querySelectorAll("[data-new-icon]").forEach(img => {
+          const it = NEW_PAINTED_ICONS[parseInt(img.dataset.newIcon, 10)];
+          setSmartIcon(img, it.icon, it.g, "#d4a64e");
+        });
+      }
+
       const buffsGrid = document.getElementById("allBuffsGrid");
       buffsGrid.innerHTML = "";
-      STATUS_EFFECTS_REF.forEach(se => {
+      STATUS_EFFECTS_REF.forEach((se, sIdx) => {
         const box = document.createElement("div");
         box.className = "rounded-xl border border-[#6e562f] bg-[#14110e] text-[#f5efe4] p-3 space-y-1.5 text-xs";
         box.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-[#fef08a]">${se.title}</span>
-            <span class="px-2 py-0.5 rounded bg-[#231d16] border border-[#574426] text-[#d8c8a8]">${se.cat}</span>
+          <div class="flex items-center justify-between gap-2 pb-1 border-b border-[#2c241b]">
+            <div class="flex items-center gap-2 min-w-0">
+              <img data-se-icon="${sIdx}" class="w-8 h-8 object-contain shrink-0" alt="" />
+              <span class="font-bold text-[#fef08a] leading-snug">${se.title}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-[#231d16] border border-[#574426] text-[#d8c8a8] shrink-0">${se.cat}</span>
           </div>
           ${renderFormattedRpgHtml(se)}
         `;
         buffsGrid.appendChild(box);
+      });
+      buffsGrid.querySelectorAll("[data-se-icon]").forEach(img => {
+        const se = STATUS_EFFECTS_REF[parseInt(img.dataset.seIcon, 10)];
+        setSmartIcon(img, se.icon, se.g || "✦", "#eab308");
       });
     }
 

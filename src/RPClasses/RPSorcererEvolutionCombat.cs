@@ -450,45 +450,45 @@ namespace CoarstalsRPClasses
 
         public static void SpawnArcaneBurstVfx(Vector3 worldPos, float speed, short count, bool necroticGreen)
         {
-            Color col = necroticGreen
-                ? new Color(0.28f, 0.98f, 0.56f, 0.92f)
-                : new Color(0.24f, 0.86f, 1.00f, 0.92f);
-
-            GameObject go = new GameObject("Coarstal_SorcererEvolutionVFX");
-            go.transform.position = worldPos;
-            ParticleSystem ps = go.AddComponent<ParticleSystem>();
-            ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
-            if (psr != null)
+            if (necroticGreen)
             {
-                Shader sh = Shader.Find("Particles/Standard Unlit");
-                if (sh == null) sh = Shader.Find("Legacy Shaders/Particles/Additive");
-                if (sh != null)
+                RPEvolutionVfx.SpawnMistCloudBurst(
+                    worldPos,
+                    new Color(0.22f, 0.90f, 0.48f, 0.88f),
+                    new Color(0.55f, 1.00f, 0.68f, 0.95f),
+                    speed * 0.75f,
+                    (short)Mathf.Clamp(count / 2, 10, 28),
+                    lifetime: 0.80f,
+                    puffSize: 0.95f,
+                    shapeRadius: 0.45f);
+            }
+            else
+            {
+                Color startCol = new Color(0.38f, 0.92f, 1.00f, 0.92f);
+                Color endCol = new Color(0.16f, 0.48f, 0.98f, 0.85f);
+                RPEvolutionVfx.SpawnGlowBurst(
+                    worldPos,
+                    startCol,
+                    endCol,
+                    speed * 0.78f,
+                    count,
+                    lifetime: 0.58f,
+                    baseSize: 0.20f,
+                    horizontalCircle: false,
+                    shapeRadius: 0.42f,
+                    gravity: -0.12f,
+                    stretchStreaks: true);
+
+                if (count >= 40)
                 {
-                    Material mat = new Material(sh);
-                    mat.color = col;
-                    psr.material = mat;
+                    RPEvolutionVfx.SpawnExpandingGroundWave(
+                        worldPos - Vector3.up * 0.85f,
+                        new Color(0.32f, 0.88f, 1.00f, 0.78f),
+                        maxRadius: 3.6f,
+                        duration: 0.55f,
+                        startWidth: 0.24f);
                 }
             }
-
-            ParticleSystem.MainModule main = ps.main;
-            main.loop = false;
-            main.startLifetime = 0.52f;
-            main.startSpeed = speed;
-            main.startSize = 0.28f;
-            main.startColor = col;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-
-            ParticleSystem.EmissionModule emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, count) });
-
-            ParticleSystem.ShapeModule shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.40f;
-
-            ps.Play();
-            UnityEngine.Object.Destroy(go, 1.4f);
         }
 
         // ====================================================================
@@ -651,11 +651,13 @@ namespace CoarstalsRPClasses
         }
 
         // 5. Branch B1 (+1 Max Skeletons) & UltB (+1 Max Skeletons = +2 total!) on Dead Raiser ("Воскрешатель"):
-        //    In Valheim 1.0 (Ashlands), StaffSkeleton uses TWO checks:
+        //    In Valheim 1.0 (Ashlands+), StaffSkeleton enforces max skeletons in TWO places:
         //      a) SpawnAbility.m_maxSpawned (global prefab ceiling in loaded zones)
         //      b) SpawnAbility.m_setMaxInstancesFromWeaponLevel -> ZDOVars.s_maxInstances (= m_weapon.m_quality: 1..4)
-        //         -> Tameable.Command -> Tameable.RPC_Command -> Tameable.UnsummonMaxInstances(int maxInstances),
-        //         which unsummons oldest skeletons exceeding maxInstances!
+        //         -> Tameable.Command -> Tameable.RPC_Command -> Tameable.UnsummonMaxInstances(int maxInstances).
+        //    We BOTH write the boosted per-player cap (m_quality + bonusMax, e.g. 1 + 2 = 3) directly into the temporary
+        //    SpawnAbility clone's cloned LevelUpSettings (so ZDOVars.s_maxInstances on the Skeleton's ZDO is natively 3
+        //    even on dedicated servers!) AND enforce the floor in Tameable.UnsummonMaxInstances without double-adding!
         [HarmonyPatch(typeof(SpawnAbility), "Setup")]
         public static class Patch_SpawnAbility_Setup_BoneLegion
         {
@@ -669,17 +671,55 @@ namespace CoarstalsRPClasses
                 if (bonusMax <= 0) return;
                 if (!DoesSpawnAbilitySummonSkeletons(__instance)) return;
 
+                int weaponQuality = (item != null) ? Mathf.Max(1, item.m_quality) : 1;
+                int targetMaxSpawns = weaponQuality + bonusMax;
+
+                // 1) Raise global SpawnAbility ceiling on this temporary clone so it never blocks skeleton #2..#7
                 if (__instance.m_maxSpawned > 0)
                 {
                     if (__instance.m_setMaxInstancesFromWeaponLevel)
                     {
-                        int perPlayerCap = (item != null ? Mathf.Max(1, item.m_quality) : 4) + bonusMax;
-                        __instance.m_maxSpawned = Mathf.Max(__instance.m_maxSpawned + bonusMax, perPlayerCap * 4);
+                        __instance.m_maxSpawned = Mathf.Max(__instance.m_maxSpawned + bonusMax, targetMaxSpawns * 4);
                     }
                     else
                     {
                         __instance.m_maxSpawned += bonusMax;
                     }
+                }
+
+                // 2) Bake targetMaxSpawns directly into a cloned m_levelUpSettings list on this temporary SpawnAbility clone
+                //    so SpawnAbility.<Spawn>d__3.MoveNext writes ZDOVars.s_maxInstances = (weaponQuality + bonusMax) into ZDO!
+                bool fromWeaponLevel = __instance.m_setMaxInstancesFromWeaponLevel;
+                if (fromWeaponLevel || (__instance.m_levelUpSettings != null && __instance.m_levelUpSettings.Count > 0))
+                {
+                    List<SpawnAbility.LevelUpSettings> clonedList = new List<SpawnAbility.LevelUpSettings>();
+                    if (__instance.m_levelUpSettings != null && __instance.m_levelUpSettings.Count > 0)
+                    {
+                        for (int i = 0; i < __instance.m_levelUpSettings.Count; i++)
+                        {
+                            SpawnAbility.LevelUpSettings src = __instance.m_levelUpSettings[i];
+                            if (src == null) continue;
+                            SpawnAbility.LevelUpSettings copy = new SpawnAbility.LevelUpSettings();
+                            copy.m_skill = src.m_skill;
+                            copy.m_skillLevel = src.m_skillLevel;
+                            copy.m_setLevel = src.m_setLevel;
+                            int baseSpawns = fromWeaponLevel ? weaponQuality : src.m_maxSpawns;
+                            copy.m_maxSpawns = (baseSpawns > 0) ? (baseSpawns + bonusMax) : 0;
+                            clonedList.Add(copy);
+                        }
+                    }
+                    else if (fromWeaponLevel)
+                    {
+                        SpawnAbility.LevelUpSettings fallback = new SpawnAbility.LevelUpSettings();
+                        fallback.m_skill = Skills.SkillType.BloodMagic;
+                        fallback.m_skillLevel = 0;
+                        fallback.m_setLevel = 1;
+                        fallback.m_maxSpawns = targetMaxSpawns;
+                        clonedList.Add(fallback);
+                    }
+
+                    __instance.m_levelUpSettings = clonedList;
+                    __instance.m_setMaxInstancesFromWeaponLevel = false;
                 }
             }
         }
@@ -711,7 +751,13 @@ namespace CoarstalsRPClasses
                 int bonusMax = RPClassEvolutionManager.GetSorcererBonusSkeletons(followPlayer);
                 if (bonusMax > 0)
                 {
-                    maxInstances += bonusMax;
+                    // Newly spawned skeletons already have (weaponQuality + bonusMax) baked into ZDOVars.s_maxInstances by Setup;
+                    // this floor upgrades any older skeletons summoned before unlocking B1/UltB without ever double-adding!
+                    int minGuaranteed = 1 + bonusMax;
+                    if (maxInstances < minGuaranteed)
+                    {
+                        maxInstances = minGuaranteed;
+                    }
                 }
 
                 if (RPClassEvolutionManager.HasSorcererNode(followPlayer, RPClassEvolutionManager.NodeUltB))

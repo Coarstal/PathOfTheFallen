@@ -1208,7 +1208,8 @@ namespace NewDualAxesMod
                 se.name = "SE_PlainsBloodFieldBuff";
                 se.m_name = "$se_plains_bloodfield_name";
                 se.m_tooltip = "$se_plains_bloodfield_tooltip";
-                se.m_icon = (s_plainsTotemIcon != null) ? s_plainsTotemIcon : s_plainsIcon;
+                Sprite paintedTotemBuffIcon = CoarstalsRPClasses.RPIcons.LoadEmbeddedEvolutionSprite("RPIcon_blood_totem_buff.png");
+                se.m_icon = (paintedTotemBuffIcon != null) ? paintedTotemBuffIcon : ((s_plainsTotemIcon != null) ? s_plainsTotemIcon : s_plainsIcon);
                 se.m_ttl = 0f; // Timerless while inside field; switches to 5s countdown once outside!
                 // +10% move speed, +50% HP regen, +50% Eitr regen, -30% ALL stamina action costs!
                 se.m_speedModifier = 0.10f;

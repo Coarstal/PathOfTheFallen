@@ -341,89 +341,38 @@ namespace CoarstalsRPClasses
 
         private static void SpawnCampfireRestVfx(Vector3 center, bool isLongRest, float radius)
         {
-            // Expanding golden hearth ring up to 12m
-            GameObject ringGo = new GameObject("Coarstal_BeggarRestRing");
-            ringGo.transform.position = center + Vector3.up * 0.16f;
-            LineRenderer lr = ringGo.AddComponent<LineRenderer>();
-            lr.useWorldSpace = false;
-            lr.loop = true;
-            const int segs = 48;
-            lr.positionCount = segs;
-            lr.startWidth = isLongRest ? 0.32f : 0.22f;
-            lr.endWidth = lr.startWidth;
-            Shader sh = Shader.Find("Sprites/Default");
-            if (sh != null) lr.material = new Material(sh);
+            Color ringCol = isLongRest
+                ? new Color(1.00f, 0.84f, 0.32f, 0.88f)
+                : new Color(0.96f, 0.68f, 0.26f, 0.80f);
 
-            Color c = isLongRest
-                ? new Color(1.00f, 0.84f, 0.30f, 0.88f)
-                : new Color(0.95f, 0.68f, 0.25f, 0.78f);
-            lr.startColor = c;
-            lr.endColor = c;
+            // Smooth feathered golden hearth wave expanding to 12m
+            RPEvolutionVfx.SpawnExpandingGroundWave(
+                center,
+                ringCol,
+                maxRadius: radius,
+                duration: 0.92f,
+                startWidth: isLongRest ? 0.36f : 0.26f);
 
-            BeggarRestRingAnimator anim = ringGo.AddComponent<BeggarRestRingAnimator>();
-            anim.Line = lr;
-            anim.Segments = segs;
-            anim.MaxRadius = radius;
-            anim.Duration = 0.90f;
-            anim.BaseColor = c;
+            // Soft rising hearthfire & vitality wisps (zero square pixels!)
+            Color emberStart = isLongRest
+                ? new Color(1.00f, 0.88f, 0.38f, 0.94f)
+                : new Color(0.56f, 0.98f, 0.58f, 0.90f);
+            Color emberEnd = isLongRest
+                ? new Color(0.95f, 0.45f, 0.14f, 0.80f)
+                : new Color(0.96f, 0.76f, 0.26f, 0.80f);
 
-            // Warm upward campfire / hearthfire sparks
-            GameObject pGo = new GameObject("Coarstal_BeggarRestSparks");
-            pGo.transform.position = center + Vector3.up * 0.5f;
-            ParticleSystem ps = pGo.AddComponent<ParticleSystem>();
-            ParticleSystemRenderer psr = pGo.GetComponent<ParticleSystemRenderer>();
-            if (psr != null)
-            {
-                Shader pSh = Shader.Find("Particles/Standard Unlit");
-                if (pSh == null) pSh = Shader.Find("Legacy Shaders/Particles/Additive");
-                if (pSh != null) psr.material = new Material(pSh);
-            }
-
-            ParticleSystem.MainModule main = ps.main;
-            main.duration = 0.85f;
-            main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 3.6f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.22f);
-            main.startColor = isLongRest
-                ? new Color(1.00f, 0.90f, 0.38f, 0.95f)
-                : new Color(0.50f, 0.96f, 0.55f, 0.92f);
-            main.gravityModifier = -0.35f;
-
-            ParticleSystem.ShapeModule shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 2.5f;
-
-            ps.Emit(isLongRest ? 52 : 34);
-            UnityEngine.Object.Destroy(pGo, 2.2f);
-        }
-
-        private class BeggarRestRingAnimator : MonoBehaviour
-        {
-            public LineRenderer Line;
-            public int Segments = 48;
-            public float MaxRadius = 12f;
-            public float Duration = 0.90f;
-            public Color BaseColor;
-            private float _t;
-
-            private void Update()
-            {
-                if (Line == null) { Destroy(gameObject); return; }
-                _t += Time.deltaTime;
-                float u = Mathf.Clamp01(_t / Duration);
-                float r = Mathf.Lerp(0.8f, MaxRadius, 1f - (1f - u) * (1f - u));
-                float alpha = BaseColor.a * (1f - u);
-                Color col = new Color(BaseColor.r, BaseColor.g, BaseColor.b, alpha);
-                Line.startColor = col;
-                Line.endColor = col;
-                for (int i = 0; i < Segments; i++)
-                {
-                    float ang = (float)i / Segments * Mathf.PI * 2f;
-                    Line.SetPosition(i, new Vector3(Mathf.Cos(ang) * r, 0f, Mathf.Sin(ang) * r));
-                }
-                if (_t >= Duration) Destroy(gameObject);
-            }
+            RPEvolutionVfx.SpawnGlowBurst(
+                center + Vector3.up * 0.45f,
+                emberStart,
+                emberEnd,
+                speed: 2.6f,
+                count: (short)(isLongRest ? 48 : 32),
+                lifetime: 1.15f,
+                baseSize: 0.22f,
+                horizontalCircle: true,
+                shapeRadius: 2.4f,
+                gravity: -0.35f,
+                stretchStreaks: false);
         }
 
         // ====================================================================
