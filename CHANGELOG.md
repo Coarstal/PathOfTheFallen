@@ -4,6 +4,26 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.1.1] — 2026-12-13
+
+### English
+- **18 New Hand-Painted Norse Cutout Icons (`160x160` PNG):**
+  - Replaced all remaining procedural/legacy icons with high-contrast dark-fantasy Norse painted silhouettes featuring clean cutouts and `100%` opaque interiors (zero sky bleed-through in HUD): all **6 Combat Injuries** (*Bleeding Wound*, *Hamstrung*, *Armor Sunder*, *Winded*, *Eitr Burn*, *Swamp Rot*), **Scroll of Rebirth**, Beggar's **Ineptitude** passive, dedicated **Warrior Class Emblem**, **Blood Harvest Totem Field** HUD buff icon, and all **8 HUD Armor Shield & Class Stack Indicators** (Warrior Sword, Hunter normal & `x2` Arrows, Sorcerer normal & `0`-Eitr Staves, Thief Daylight Sun & Night Shroud Moon).
+- **Smooth Non-Pixelated Skill & Relic VFX (`RPEvolutionVfx`):**
+  - Replaced untextured square particle bursts across all **6 Class Evolution Trees** and **Class Level-Up Breakthroughs** with smooth `128x128` radial Gaussian glow sparks, organic Perlin-warped mist clouds, and soft-feathered expanding ground light waves (`Additive` & `Alpha Blend` with smooth `ColorOverLifetime` fade and `SizeOverLifetime` tapering).
+- **Sorcerer Necromancer — Dead Raiser (`StaffSkeleton`) Max Skeletons Fix:**
+  - Fixed *Bone Legion* (`+1`) and *Lord of Bones & Blood* (`+2` total) so **Dead Raiser** reliably summons **`2 / 3` Skeletons at Staff Level 1** (up to **`5 / 6` Skeletons at Staff Level 4**) in both solo play and dedicated-server multiplayer by writing the boosted cap directly into cloned `SpawnAbility.m_levelUpSettings` (`ZDOVars.s_maxInstances`) and enforcing the floor in `Tameable.UnsummonMaxInstances`, plus applying `+50%` Max HP & `+25%` move speed immediately on summon.
+
+### Русский
+- **18 новых живописных скандинавских иконок (`160x160` PNG без рамки и просвечивания):**
+  - Все оставшиеся программные и старые значки заменены на детализированные вырезанные иконки со `100%` плотной серединой (небо и трава не просвечивают в HUD): все **6 Боевых Травм** (*Рваная рана*, *Простреленное сухожилие*, *Раскол брони*, *Выбитое дыхание*, *Ожог Эйтра*, *Заражение*), **Свиток Перерождения**, пассивка Нищего **«Бездарность»**, отдельная **эмблема класса Воина**, иконка баффа **«Поле Кровавого Тотема»** и все **8 HUD-значков щита брони и классовых стаков** (меч Воина, обычная и `x2` стрелы Охотника, обычный и `0`-Эйтр посохи Колдуна, Солнце и Луна Вора).
+- **Плавные визуальные эффекты умений без квадратных пикселей (`RPEvolutionVfx`):**
+  - Убраны квадратные нетекстурированные частицы со всех анимаций умений, реликвий `[Z]`, ультимейтов и повышения уровня во всех **6 классах**: добавлены мягкие `128x128` текстуры радиального свечения, клубящейся Perlin-дымки и плавных световых колец с мягким затуханием.
+- **Исправление лимита скелетов «Воскрешателя» (`StaffSkeleton`) у Некроманта:**
+  - Исправлена работа талантов *«Костяной Легион»* (`+1`) и *«Владыка Костей и Крови»* (`+2` суммарно): теперь «Воскрешатель» 1-го уровня стабильно призывает и держит **`2 / 3` скелетов** (и до **`5 / 6` скелетов** на 4-м уровне посоха) как в одиночной игре, так и на выделенных серверах — лимит записывается напрямую в `ZDOVars.s_maxInstances` через клонированный `SpawnAbility.m_levelUpSettings` и подстрахован в `Tameable.UnsummonMaxInstances`, а бонус `+50%` здоровья применяется мгновенно при призыве.
+
+---
+
 ## [1.1.0] — 2026-11-30
 
 ### English
