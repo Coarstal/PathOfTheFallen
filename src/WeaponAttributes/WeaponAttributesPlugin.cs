@@ -96,7 +96,7 @@ namespace WeaponAttributesMod
             { "bonemass", "TrophyBlob" },
             { "moder", "TrophyHatchling" },
             { "yagluth", "TrophyDeathsquito" },
-            { "queen", "TrophySeekerBrute" },
+            { "queen", "TrophySeeker" },
             { "fader", "TrophyAsksvin" }
         };
 

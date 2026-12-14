@@ -1659,21 +1659,45 @@ namespace CoarstalsEnemyOverhaul
 
             string dungeonId = zdo.GetString(ChampionSystem.ZdoWardenDungeonId, "");
             Vector3 deathPos = warden.transform.position;
+            bool alreadyCleansed = !string.IsNullOrEmpty(dungeonId) && IsDungeonCleansedGlobally(dungeonId);
 
             if (!string.IsNullOrEmpty(dungeonId) && ZoneSystem.instance != null)
             {
                 ZoneSystem.instance.SetGlobalKey(GlobalKeyCleansedPrefix + dungeonId);
             }
 
+            Heightmap.Biome rewardBiome = Heightmap.Biome.None;
+            int zdoBiome = zdo.GetInt(ChampionSystem.ZdoChampBiome, 0);
+            if (zdoBiome > 0)
+            {
+                rewardBiome = (Heightmap.Biome)zdoBiome;
+            }
+
             DungeonAnchor anchor;
             if (TryResolveDungeonAt(deathPos, out anchor))
             {
+                if (rewardBiome == Heightmap.Biome.None)
+                {
+                    rewardBiome = GuessBiomeFromAnchor(anchor);
+                }
                 ZNetView dgNv = GetAnchorNetView(anchor);
                 if (dgNv != null && dgNv.IsValid() && dgNv.GetZDO() != null)
                 {
                     dgNv.ClaimOwnership();
                     dgNv.GetZDO().Set(ZdoDungeonState, StateCursedCleansed);
                 }
+            }
+
+            if (rewardBiome == Heightmap.Biome.None)
+            {
+                rewardBiome = WorldGenerator.instance != null
+                    ? WorldGenerator.instance.GetBiome(new Vector3(deathPos.x, 0f, deathPos.z))
+                    : Heightmap.Biome.BlackForest;
+            }
+
+            if (!alreadyCleansed)
+            {
+                WeaponAttributesMod.SacredIdolsSystem.DropGuaranteedCursedDungeonBlessedIdol(warden, rewardBiome);
             }
 
             if (ZRoutedRpc.instance != null)

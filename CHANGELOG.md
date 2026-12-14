@@ -4,6 +4,40 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.1.2] — 2026-12-14
+
+### English
+- **Accelerated Branch Weapon Skill Mastery (`+100%` Weapon Skill XP Across All 6 Classes):**
+  - Unlocking a class's Branch Specialization node (`a1` or `b1`) now grants **`+100%` faster weapon skill experience (`x2` leveling speed)** for that branch's signature weapons (`BranchWeaponMasteryXPBonus`, default `1.00`):
+    - **Warrior:** Branch A (`a1`) — Dual-Wield & Light Melee; Branch B (`b1`) — Heavy Two-Handed Melee.
+    - **Knight:** Branch A (`a1`) — Blocking & Clubs; Branch B (`b1`) — Blocking, Swords & Axes.
+    - **Thief:** Branch A (`a1`) — Knives, Unarmed/Claws & Sneak; Branch B (`b1`) — Knives & Unarmed/Claws.
+    - **Hunter:** Branch A (`a1`) — Bows & Crossbows; Branch B (`b1`) — Spears & Polearms.
+    - **Sorcerer:** Branch A (`a1`) — Elemental Magic; Branch B (`b1`) — Blood Magic.
+    - **Beggar:** Increased passive **Ineptitude** skill XP penalty from `-50%` to **`-75%`** (`IneptitudeSkillXPPenaltyV4`), while unlocking **Awakening of Talent** (`a3` in Branch A) removes the penalty completely and grants **`+100%` faster leveling** for all combat weapon skills.
+- **The Queen Soul Enchantment Resource Adjustment:**
+  - Changed the mob trophy required for **The Queen's Soul Enchantment** from *Seeker Soldier Trophy* (`TrophySeekerBrute`) to regular **Seeker Trophy** (`TrophySeeker`).
+- **Expanded Upgrade Idol Drop Loop (Starred Monsters & Sealed Cursed Dungeons):**
+  - Hostile **`1★`** (`3%` default) and **`2★+`** (`8%` default) monsters can now drop regional vanilla Upgrade Idols (`Upgrader{tier}Weapon` / `Upgrader{tier}Armor`).
+  - Cleansing a **Sealed Cursed Dungeon** for the first time now guarantees **`1x` regional Blessed Upgrade Idol** (`CursedDungeonGuaranteedBlessedIdol = true`).
+
+### Русский
+- **Ускоренная прокачка профильного оружия по веткам (`+100%` опыта навыка у всех 6 классов):**
+  - Первый узел специализации выбранной ветки (`a1` или `b1`) теперь даёт **`+100%` к опыту профильного оружия (`x2` скорость прокачки навыка)** (`BranchWeaponMasteryXPBonus = 1.00`):
+    - **Воин:** Ветка А (`a1`) — парное и лёгкое ближнее оружие; Ветка Б (`b1`) — тяжёлое двуручное оружие.
+    - **Рыцарь:** Ветка А (`a1`) — блокирование и булавы; Ветка Б (`b1`) — блокирование, мечи и топоры.
+    - **Вор:** Ветка А (`a1`) — ножи, кулаки/когти и скрытность; Ветка Б (`b1`) — ножи и кулаки/когти.
+    - **Охотник:** Ветка А (`a1`) — луки и арбалеты; Ветка Б (`b1`) — копья и древковое оружие.
+    - **Колдун:** Ветка А (`a1`) — стихийная магия; Ветка Б (`b1`) — магия крови.
+    - **Нищий:** штраф пассивного эффекта **«Бездарность»** увеличен с `-50%` до **`-75%`** (`IneptitudeSkillXPPenaltyV4`), а изучение таланта **«Пробуждение Таланта»** (`a3` в Ветке А) полностью снимает штраф и даёт **`+100%` к скорости прокачки** любого боевого оружия.
+- **Ресурс зачарования Души Королевы:**
+  - Для зачарования оружия Душой Королевы вместо редкого трофея Солдата-искателя теперь требуется обычный **Трофей Искателя** (`TrophySeeker`).
+- **Расширенное получение Идолов улучшения (Звёздные монстры и Проклятые подземелья):**
+  - Со звёздных враждебных существ **`1★`** (`3%`) и **`2★+`** (`8%`) теперь могут выпадать региональные ванильные Идолы улучшения (`Upgrader{tier}Weapon` / `Upgrader{tier}Armor`).
+  - Первое очищение **Запечатанного Проклятого подземелья** теперь гарантированно даёт **`1x` региональный Благословенный Идол** (`CursedDungeonGuaranteedBlessedIdol = true`).
+
+---
+
 ## [1.1.1] — 2026-12-13
 
 ### English

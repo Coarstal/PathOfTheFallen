@@ -139,7 +139,7 @@ namespace WeaponAttributesMod
                 { "wa_idol_destr_t6_armor", "Flametal Protection Idol of Destruction" },
                 { "wa_idol_destr_t7_armor", "Bloodgold Protection Idol of Destruction" },
 
-                { "wa_idol_blessed_desc", "A sacred idol haloed in golden light (drops from regional Hunt Champions).\nAt the <color=#FFD700>Forge of Potential</color>, a failed upgrade <color=#FFE066>never destroys your item</color> — instead resetting its upgrade level to 1." },
+                { "wa_idol_blessed_desc", "A sacred idol haloed in golden light (drops from regional Hunt Champions and guaranteed upon cleansing a Sealed Cursed Dungeon).\nAt the <color=#FFD700>Forge of Potential</color>, a failed upgrade <color=#FFE066>never destroys your item</color> — instead resetting its upgrade level to 1." },
                 { "wa_idol_destr_desc", "A volatile crimson idol dropped by Forsaken Bosses.\nAt the <color=#FFD700>Forge of Potential</color>, a failed upgrade <color=#FF6666>breaks nothing and loses no levels</color> — the idol absorbs the entire failure." },
                 { "wa_upgrader_tag_blessed", "Blessed" },
                 { "wa_upgrader_tag_destr", "Destruction" },
@@ -265,7 +265,7 @@ namespace WeaponAttributesMod
                 { "wa_idol_destr_t6_armor", "Огнеметаллический защитный идол Разрушения" },
                 { "wa_idol_destr_t7_armor", "Кроваво-золотой защитный идол Разрушения" },
 
-                { "wa_idol_blessed_desc", "Священный идол в золотистом сиянии (с шансом 10% выпадает с Чемпионов региона).\nВ <color=#FFD700>Кузнице возможностей</color> при неудаче <color=#FFE066>НЕ уничтожает предмет</color>, а лишь сбрасывает уровень его улучшения до 1." },
+                { "wa_idol_blessed_desc", "Священный идол в золотистом сиянии (с шансом 10% выпадает с Чемпионов региона и гарантированно при очищении Проклятого подземелья).\nВ <color=#FFD700>Кузнице возможностей</color> при неудаче <color=#FFE066>НЕ уничтожает предмет</color>, а лишь сбрасывает уровень его улучшения до 1." },
                 { "wa_idol_destr_desc", "Обугленный багровой мощью идол (выпадает с боссов биомов).\nВ <color=#FFD700>Кузнице возможностей</color> при неудаче <color=#FF6666>не ломает предмет и не снижает его уровень</color> — попытка просто сгорает без потерь." },
                 { "wa_upgrader_tag_blessed", "Благословенный" },
                 { "wa_upgrader_tag_destr", "Разрушение" },

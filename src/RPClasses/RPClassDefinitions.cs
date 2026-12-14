@@ -36,6 +36,7 @@ namespace CoarstalsRPClasses
         public static ConfigEntry<float> ClassXpMultiplier;
         public static ConfigEntry<int> DefaultEvolutionPoints;
         public static ConfigEntry<int> TreeRespecCoinCost;
+        public static ConfigEntry<float> BranchWeaponMasteryXPBonus;
         public static ConfigEntry<float> WarriorRelicCooldown;
         public static ConfigEntry<float> WarriorRelicDuration;
         public static ConfigEntry<float> WarriorImmortalCooldown;
@@ -208,6 +209,12 @@ namespace CoarstalsRPClasses
                 "TreeRespecCoinCost",
                 250,
                 new ConfigDescription("Price in Coins to reset invested Class Skill Tree nodes inside the Tree UI.", null, adminAttr));
+
+            BranchWeaponMasteryXPBonus = config.Bind(
+                "01. RP Classes - 0b. Class Evolution",
+                "BranchWeaponMasteryXPBonus",
+                1.00f,
+                new ConfigDescription("Accelerated weapon skill experience bonus granted by Branch A1/B1 specialization nodes (and Beggar's A3 Talent Awakening) for the class's specialized weapons (1.00 = +100% = x2 faster weapon skill leveling).", null, adminAttr));
 
             WarriorRelicCooldown = config.Bind(
                 "01. RP Classes - 0b. Class Evolution",
@@ -639,9 +646,9 @@ namespace CoarstalsRPClasses
                 new ConfigDescription("Bonus Health, Stamina, and Eitr gained from food for Beggar's 'Iron Stomach' (0.15 = +15%).", null, adminAttr));
             BeggarSkillXPPenalty = config.Bind(
                 "01. RP Classes - 6. Beggar",
-                "IneptitudeSkillXPPenaltyV3",
-                0.50f,
-                new ConfigDescription("Skill experience gain penalty from the passive 'Ineptitude' debuff (0.50 = -50% XP).", null, adminAttr));
+                "IneptitudeSkillXPPenaltyV4",
+                0.75f,
+                new ConfigDescription("Skill experience gain penalty from the passive 'Ineptitude' debuff (0.75 = -75% XP).", null, adminAttr));
         }
 
         public static string GetClassToken(RPClassType cls)
@@ -1026,6 +1033,14 @@ namespace CoarstalsRPClasses
         public static string BuildIneptitudeTooltip()
         {
             StringBuilder sb = new StringBuilder();
+            Player local = Player.m_localPlayer;
+            if (local != null && RPClassEvolutionManager.HasBeggarNode(local, RPClassEvolutionManager.NodeA3))
+            {
+                float masteryPct = BranchWeaponMasteryXPBonus != null ? BranchWeaponMasteryXPBonus.Value : 1.0f;
+                sb.Append("<color=#D8C8A8><i>").Append(Loc("$rp_se_ineptitude_awakened")).Append("</i></color>\n\n");
+                AppendGoodLine(sb, Loc("$rp_stat_weapon_skill_xp"), "+" + Pct(masteryPct) + "%", false);
+                return sb.ToString();
+            }
             sb.Append("<color=#D8C8A8><i>").Append(Loc("$rp_se_ineptitude_lore")).Append("</i></color>\n\n");
             AppendBadLine(sb, Loc("$rp_stat_skill_xp"), "-" + Pct(BeggarSkillXPPenalty.Value) + "%", false);
             return sb.ToString();

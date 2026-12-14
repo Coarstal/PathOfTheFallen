@@ -122,6 +122,7 @@ namespace CoarstalsRPClasses
                 { "rp_stat_beggar_stomach_val", "+{0}% Health, Stamina & Eitr from food, +{1}% duration" },
                 { "rp_stat_all_dmg", "All Damage Dealt" },
                 { "rp_stat_skill_xp", "All Skill Experience Gain" },
+                { "rp_stat_weapon_skill_xp", "Combat Weapon Skill Experience Gain" },
 
                 // Class Evolution & Skill Tree UI
                 { "rp_ui_skill_tree_btn", "Skill Tree" },
@@ -186,7 +187,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_war_a1_title", "Whirlwind of Twin Blades" },
                 { "rp_war_a1_sub", "Dual-Wield & Unshielded Mastery" },
-                { "rp_war_a1_desc", "<color=#D8C8A8><i>Rewards aggressive offense with dual weapons or an empty off-hand.</i></color>\n\n• Max Bloody Onslaught Stacks: <color=#80E878>7</color> (up to <color=#80E878>+28%</color> attack speed & <color=#80E878>+17.5%</color> lifesteal)\n• Attack Stamina Cost (dual-wield or one-handed without shield): <color=#80E878>-15%</color>" },
+                { "rp_war_a1_desc", "<color=#D8C8A8><i>Rewards aggressive offense with dual weapons or an empty off-hand.</i></color>\n\n• Max Bloody Onslaught Stacks: <color=#80E878>7</color> (up to <color=#80E878>+28%</color> attack speed & <color=#80E878>+17.5%</color> lifesteal)\n• Attack Stamina Cost (dual-wield or one-handed without shield): <color=#80E878>-15%</color>\n• Weapon Skill XP (dual-wield or one-handed without shield): <color=#80E878>+100%</color>" },
 
                 { "rp_war_a2_title", "Wounded Beast's Thirst" },
                 { "rp_war_a2_sub", "Low-Health Empowerment & Slow Immunity" },
@@ -211,7 +212,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_war_b1_title", "Weight of Steel" },
                 { "rp_war_b1_sub", "Heavy Two-Handed Mastery" },
-                { "rp_war_b1_desc", "<color=#D8C8A8><i>Empowers greatswords, battleaxes, polearms & sledges (excluding dual-wield).</i></color>\n\n• Stagger Damage Dealt: <color=#80E878>+25%</color>\n• Enemy Physical Resistance Ignored: <color=#80E878>15%</color>" },
+                { "rp_war_b1_desc", "<color=#D8C8A8><i>Empowers greatswords, battleaxes, polearms & sledges (excluding dual-wield).</i></color>\n\n• Stagger Damage Dealt: <color=#80E878>+25%</color>\n• Enemy Physical Resistance Ignored: <color=#80E878>15%</color>\n• Heavy Two-Handed Weapon Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_war_b2_title", "Sundering Swing" },
                 { "rp_war_b2_sub", "Hyperarmor & Ground Fissure" },
@@ -250,7 +251,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_knt_a1_title", "Living Fortress" },
                 { "rp_knt_a1_sub", "Block Economy & Projectile Ricochet" },
-                { "rp_knt_a1_desc", "<color=#D8C8A8><i>Turns your raised shield into an unyielding mirror of steel.</i></color>\n\n• Shield Block Stamina Cost: <color=#80E878>-25%</color>\n• Blocked Projectile Damage Reflected: <color=#80E878>50%</color>" },
+                { "rp_knt_a1_desc", "<color=#D8C8A8><i>Turns your raised shield into an unyielding mirror of steel.</i></color>\n\n• Shield Block Stamina Cost: <color=#80E878>-25%</color>\n• Blocked Projectile Damage Reflected: <color=#80E878>50%</color>\n• Blocking & Club/Mace Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_knt_a2_title", "Shoulder to Shoulder" },
                 { "rp_knt_a2_sub", "Party Shield Aura & Elemental Ward" },
@@ -275,7 +276,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_knt_b1_title", "Blessed Riposte" },
                 { "rp_knt_b1_sub", "Parry Sustain & Counter-Strike" },
-                { "rp_knt_b1_desc", "<color=#D8C8A8><i>Rewards well-timed parries with vitality and devastating counters.</i></color>\n\n• Restore on Perfect Parry: <color=#80E878>+12</color> Health & <color=#80E878>+15</color> Stamina\n• Damage to Parried & Staggered Enemies: <color=#80E878>+45%</color> (up from +30%)" },
+                { "rp_knt_b1_desc", "<color=#D8C8A8><i>Rewards well-timed parries with vitality and devastating counters.</i></color>\n\n• Restore on Perfect Parry: <color=#80E878>+12</color> Health & <color=#80E878>+15</color> Stamina\n• Damage to Parried & Staggered Enemies: <color=#80E878>+45%</color> (up from +30%)\n• Sword, Axe & Blocking Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_knt_b2_title", "Purifying Steel" },
                 { "rp_knt_b2_sub", "Armor-Scaling Sacred Strikes" },
@@ -307,7 +308,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_thf_a1_title", "Lethal Leap" },
                 { "rp_thf_a1_sub", "Knife & Claw Ambush Lunge" },
-                { "rp_thf_a1_desc", "<color=#D8C8A8><i>Enhances Special Attack lunges with knives, dual daggers, and claws.</i></color>\n\n• Special Attack Lunge Distance: <color=#80E878>+35%</color>\n• <color=#FFD278>Ambush Strike</color>: Leap always counts as a Back Attack (<color=#80E878>+35%</color> damage)" },
+                { "rp_thf_a1_desc", "<color=#D8C8A8><i>Enhances Special Attack lunges with knives, dual daggers, and claws.</i></color>\n\n• Special Attack Lunge Distance: <color=#80E878>+35%</color>\n• <color=#FFD278>Ambush Strike</color>: Leap always counts as a Back Attack (<color=#80E878>+35%</color> damage)\n• Knife, Claw & Sneak Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_thf_a2_title", "Phantom Dodge" },
                 { "rp_thf_a2_sub", "Evasive Counter-Strike" },
@@ -332,7 +333,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_thf_b1_title", "Envenomed Blades" },
                 { "rp_thf_b1_sub", "Neurotoxin & Enemy Weakening" },
-                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Coats all knife and claw strikes in crippling neurotoxin.</i></color>\n\n• Neurotoxin Poison Damage: <color=#80E878>30%</color> of physical hit damage\n• Poisoned Enemy Damage Dealt: <color=#80E878>-15%</color>\n\n<color=#B8A888>Duration: <color=#FFD278>5s</color></color>" },
+                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Coats all knife and claw strikes in crippling neurotoxin.</i></color>\n\n• Neurotoxin Poison Damage: <color=#80E878>30%</color> of physical hit damage\n• Poisoned Enemy Damage Dealt: <color=#80E878>-15%</color>\n• Knife & Claw Skill XP: <color=#80E878>+100%</color>\n\n<color=#B8A888>Duration: <color=#FFD278>5s</color></color>" },
 
                 { "rp_thf_b2_title", "Shadow Marauder" },
                 { "rp_thf_b2_sub", "Pickpocket & Trophy Hunter" },
@@ -367,7 +368,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_hnt_a1_title", "Taut Bowstring" },
                 { "rp_hnt_a1_sub", "Projectile Velocity & Long-Range Bonus" },
-                { "rp_hnt_a1_desc", "<color=#D8C8A8><i>Rewards clean long-distance marksmanship.</i></color>\n\n• Arrow & Bolt Flight Velocity: <color=#80E878>+30%</color>\n• Ranged Damage by Distance: Up to <color=#80E878>+25%</color> (at 20m+)" },
+                { "rp_hnt_a1_desc", "<color=#D8C8A8><i>Rewards clean long-distance marksmanship.</i></color>\n\n• Arrow & Bolt Flight Velocity: <color=#80E878>+30%</color>\n• Ranged Damage by Distance: Up to <color=#80E878>+25%</color> (at 20m+)\n• Bow & Crossbow Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_hnt_a2_title", "Piercing Shot" },
                 { "rp_hnt_a2_sub", "Line Penetration & Ammo Economy" },
@@ -392,7 +393,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_hnt_b1_title", "Returning Harpoon" },
                 { "rp_hnt_b1_sub", "Auto-Returning Thrown Spears" },
-                { "rp_hnt_b1_desc", "<color=#D8C8A8><i>Binds your spear to return instantly after every Special Attack throw.</i></color>\n\n• Thrown Spear Damage: <color=#80E878>+30%</color>\n• <color=#FFD278>Recall</color>: Thrown spears automatically return to your hand on hit" },
+                { "rp_hnt_b1_desc", "<color=#D8C8A8><i>Binds your spear to return instantly after every Special Attack throw.</i></color>\n\n• Thrown Spear Damage: <color=#80E878>+30%</color>\n• <color=#FFD278>Recall</color>: Thrown spears automatically return to your hand on hit\n• Spear & Polearm Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_hnt_b2_title", "Hunting Snares" },
                 { "rp_hnt_b2_sub", "Dodge-Roll Snare Trap" },
@@ -425,7 +426,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_src_a1_title", "Staff Resonance" },
                 { "rp_src_a1_sub", "Amplified Magical Staves" },
-                { "rp_src_a1_desc", "<color=#D8C8A8><i>Focuses raw Eitr through all elemental and arcane staves.</i></color>\n\n• Magical Staff Damage: <color=#80E878>+15%</color>\n• Projectile Velocity & Blast Radius: <color=#80E878>+20%</color>" },
+                { "rp_src_a1_desc", "<color=#D8C8A8><i>Focuses raw Eitr through all elemental and arcane staves.</i></color>\n\n• Magical Staff Damage: <color=#80E878>+15%</color>\n• Projectile Velocity & Blast Radius: <color=#80E878>+20%</color>\n• Elemental Magic Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_src_a2_title", "Double Eitr Echo" },
                 { "rp_src_a2_sub", "Overcharged Free Cast" },
@@ -450,7 +451,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_src_b1_title", "Bone Legion" },
                 { "rp_src_b1_sub", "+1 Skeleton Limit & Blood Economy" },
-                { "rp_src_b1_desc", "<color=#D8C8A8><i>Expands your undead retinue and eases Blood Magic sacrifice.</i></color>\n\n• Max Summoned Skeletons: <color=#80E878>+1</color>\n• Blood Magic Staff Eitr & Health Costs: <color=#80E878>-20%</color>" },
+                { "rp_src_b1_desc", "<color=#D8C8A8><i>Expands your undead retinue and eases Blood Magic sacrifice.</i></color>\n\n• Max Summoned Skeletons: <color=#80E878>+1</color>\n• Blood Magic Staff Eitr & Health Costs: <color=#80E878>-20%</color>\n• Blood Magic Skill XP: <color=#80E878>+100%</color>" },
 
                 { "rp_src_b2_title", "Blood Covenant Bonds" },
                 { "rp_src_b2_sub", "Minion Might & Purification Ward" },
@@ -482,7 +483,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_beg_root_title", "Iron Stomach" },
                 { "rp_beg_root_sub", "Nomad Survival Core" },
-                { "rp_beg_root_desc", "<color=#D8C8A8><i>Extracts maximum nourishment from humble rations on the open road.</i></color>\n\n• Health, Stamina & Eitr from Food: <color=#80E878>+15%</color>\n• Food Duration: <color=#80E878>+30%</color>\n• <color=#FF6E6E>Ineptitude</color>: -50% Skill XP penalty remains until Talent Awakening" },
+                { "rp_beg_root_desc", "<color=#D8C8A8><i>Extracts maximum nourishment from humble rations on the open road.</i></color>\n\n• Health, Stamina & Eitr from Food: <color=#80E878>+15%</color>\n• Food Duration: <color=#80E878>+30%</color>\n• <color=#FF6E6E>Ineptitude</color>: -75% Skill XP penalty remains until Talent Awakening" },
 
                 { "rp_beg_a1_title", "Campfire Stew" },
                 { "rp_beg_a1_sub", "Non-Decaying Food & Swift Meads" },
@@ -494,7 +495,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_beg_a3_title", "Talent Awakening" },
                 { "rp_beg_a3_sub", "Shatter the Ineptitude Curse" },
-                { "rp_beg_a3_desc", "<color=#D8C8A8><i>Hardship unlocks dormant mastery and preserves hard-won experience.</i></color>\n\n• Ineptitude Skill XP Penalty (-50%): <color=#80E878>Completely Removed</color>\n• Skill Level Loss on Death: <color=#80E878>-50%</color>" },
+                { "rp_beg_a3_desc", "<color=#D8C8A8><i>Hardship unlocks dormant mastery and preserves hard-won experience.</i></color>\n\n• Ineptitude Skill XP Penalty (-75%): <color=#80E878>Completely Removed</color>\n• All Combat Weapon Skill XP: <color=#80E878>+100%</color>\n• Skill Level Loss on Death: <color=#80E878>-50%</color>" },
 
                 { "rp_beg_ulta_title", "NAMELESS CHOSEN" },
                 { "rp_beg_ulta_sub", "Ultimate Evolution • Branch A" },
@@ -646,6 +647,7 @@ namespace CoarstalsRPClasses
                 { "rp_stat_beggar_stomach_val", "+{0}% здоровья, выносливости и Эйтра от еды, +{1}% длительности" },
                 { "rp_stat_all_dmg", "Весь наносимый урон" },
                 { "rp_stat_skill_xp", "Получаемый опыт навыков" },
+                { "rp_stat_weapon_skill_xp", "Опыт навыков боевого оружия" },
 
                 // Эволюция Классов и UI Древа
                 { "rp_ui_skill_tree_btn", "Древо умений" },
@@ -710,7 +712,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_war_a1_title", "Вихрь Парных Клинков" },
                 { "rp_war_a1_sub", "Парное оружие и бой без щита" },
-                { "rp_war_a1_desc", "<color=#D8C8A8><i>Усиливает агрессивный напор парным оружием или со свободной левой рукой.</i></color>\n\n• Максимум зарядов «Кровавого натиска»: <color=#80E878>7</color> (до <color=#80E878>+28%</color> скорости атаки и <color=#80E878>+17.5%</color> вампиризма)\n• Расход выносливости на атаку (парное или одноручное без щита): <color=#80E878>-15%</color>" },
+                { "rp_war_a1_desc", "<color=#D8C8A8><i>Усиливает агрессивный напор парным оружием или со свободной левой рукой.</i></color>\n\n• Максимум зарядов «Кровавого натиска»: <color=#80E878>7</color> (до <color=#80E878>+28%</color> скорости атаки и <color=#80E878>+17.5%</color> вампиризма)\n• Расход выносливости на атаку (парное или одноручное без щита): <color=#80E878>-15%</color>\n• Прокачка навыков оружия (парное или одноручное без щита): <color=#80E878>+100%</color>" },
 
                 { "rp_war_a2_title", "Жажда Раненого Зверя" },
                 { "rp_war_a2_sub", "Раннее пробуждение и защита от замедления" },
@@ -735,7 +737,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_war_b1_title", "Тяжесть Стали" },
                 { "rp_war_b1_sub", "Мастерство тяжёлых двуручников" },
-                { "rp_war_b1_desc", "<color=#D8C8A8><i>Усиливает двуручные мечи, секиры, алебарды и кувалды (кроме парного оружия).</i></color>\n\n• Урон по шкале пошатывания: <color=#80E878>+25%</color>\n• Игнорирование физического сопротивления врага: <color=#80E878>15%</color>" },
+                { "rp_war_b1_desc", "<color=#D8C8A8><i>Усиливает двуручные мечи, секиры, алебарды и кувалды (кроме парного оружия).</i></color>\n\n• Урон по шкале пошатывания: <color=#80E878>+25%</color>\n• Игнорирование физического сопротивления врага: <color=#80E878>15%</color>\n• Прокачка навыков тяжёлого двуручного оружия: <color=#80E878>+100%</color>" },
 
                 { "rp_war_b2_title", "Раскалывающий Замах" },
                 { "rp_war_b2_sub", "Непрерываемый замах и раскол земли" },
@@ -774,7 +776,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_knt_a1_title", "Живая Крепость" },
                 { "rp_knt_a1_sub", "Экономия блока и рикошет снарядов" },
-                { "rp_knt_a1_desc", "<color=#D8C8A8><i>Укрепляет глухую оборону и обращает обстрел против стрелков.</i></color>\n\n• Расход выносливости на блок щитом: <color=#80E878>-25%</color>\n• Отражение урона заблокированных стрел и снарядов: <color=#80E878>50%</color>" },
+                { "rp_knt_a1_desc", "<color=#D8C8A8><i>Укрепляет глухую оборону и обращает обстрел против стрелков.</i></color>\n\n• Расход выносливости на блок щитом: <color=#80E878>-25%</color>\n• Отражение урона заблокированных стрел и снарядов: <color=#80E878>50%</color>\n• Прокачка навыков «Блокирование» и «Дубины»: <color=#80E878>+100%</color>" },
 
                 { "rp_knt_a2_title", "Плечом к Плечу" },
                 { "rp_knt_a2_sub", "Защитная аура отряда и щит от стихий" },
@@ -799,7 +801,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_knt_b1_title", "Благословенная Рипоста" },
                 { "rp_knt_b1_sub", "Восстановление от парирования и контрудар" },
-                { "rp_knt_b1_desc", "<color=#D8C8A8><i>Вознаграждает точное парирование приливом сил и сокрушительным ответом.</i></color>\n\n• Восстановление за идеальное парирование: <color=#80E878>+12</color> здоровья и <color=#80E878>+15</color> выносливости\n• Урон по запарированным и ошеломлённым целям: <color=#80E878>+45%</color> (вместо +30%)" },
+                { "rp_knt_b1_desc", "<color=#D8C8A8><i>Вознаграждает точное парирование приливом сил и сокрушительным ответом.</i></color>\n\n• Восстановление за идеальное парирование: <color=#80E878>+12</color> здоровья и <color=#80E878>+15</color> выносливости\n• Урон по запарированным и ошеломлённым целям: <color=#80E878>+45%</color> (вместо +30%)\n• Прокачка навыков «Мечи», «Топоры» и «Блокирование»: <color=#80E878>+100%</color>" },
 
                 { "rp_knt_b2_title", "Очищающая Сталь" },
                 { "rp_knt_b2_sub", "Урон оружия от показателя брони" },
@@ -831,7 +833,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_thf_a1_title", "Смертельный Прыжок" },
                 { "rp_thf_a1_sub", "Атакующий рывок кинжалами и когтями" },
-                { "rp_thf_a1_desc", "<color=#D8C8A8><i>Усиливает особую атаку в прыжке кинжалами, парными клинками и когтями.</i></color>\n\n• Дальность прыжка особой атаки: <color=#80E878>+35%</color>\n• <color=#FFD278>Точный выпад</color>: прыжок всегда засчитывается как позиционный удар в спину (<color=#80E878>+35%</color> урона)" },
+                { "rp_thf_a1_desc", "<color=#D8C8A8><i>Усиливает особую атаку в прыжке кинжалами, парными клинками и когтями.</i></color>\n\n• Дальность прыжка особой атаки: <color=#80E878>+35%</color>\n• <color=#FFD278>Точный выпад</color>: прыжок всегда засчитывается как позиционный удар в спину (<color=#80E878>+35%</color> урона)\n• Прокачка навыков «Ножи», «Без оружия (когти)» и «Скрытность»: <color=#80E878>+100%</color>" },
 
                 { "rp_thf_a2_title", "Призрачный Перекат" },
                 { "rp_thf_a2_sub", "Контратака после уклонения" },
@@ -856,7 +858,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_thf_b1_title", "Смазанные Лезвия" },
                 { "rp_thf_b1_sub", "Нейротоксин и ослабление врагов" },
-                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Каждая атака кинжалами и когтями поражает цель парализующим токсином.</i></color>\n\n• Периодический урон ядом (нейротоксин): <color=#80E878>30%</color> от физического урона удара\n• Наносимый отравленным врагом урон: <color=#80E878>-15%</color>\n\n<color=#B8A888>Длительность токсина: <color=#FFD278>5 сек.</color></color>" },
+                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Каждая атака кинжалами и когтями поражает цель парализующим токсином.</i></color>\n\n• Периодический урон ядом (нейротоксин): <color=#80E878>30%</color> от физического урона удара\n• Наносимый отравленным врагом урон: <color=#80E878>-15%</color>\n• Прокачка навыков «Ножи» и «Без оружия (когти)»: <color=#80E878>+100%</color>\n\n<color=#B8A888>Длительность токсина: <color=#FFD278>5 сек.</color></color>" },
 
                 { "rp_thf_b2_title", "Мародёр Теней" },
                 { "rp_thf_b2_sub", "Карманная кража и добыча трофеев" },
@@ -891,7 +893,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_hnt_a1_title", "Тугая Тетива" },
                 { "rp_hnt_a1_sub", "Настильность полёта и дальний бой" },
-                { "rp_hnt_a1_desc", "<color=#D8C8A8><i>Вознаграждает точную стрельбу с большой дистанции.</i></color>\n\n• Скорость полёта стрел и болтов: <color=#80E878>+30%</color>\n• Прирост урона от дистанции: до <color=#80E878>+25%</color> (на расстоянии от 20 м)" },
+                { "rp_hnt_a1_desc", "<color=#D8C8A8><i>Вознаграждает точную стрельбу с большой дистанции.</i></color>\n\n• Скорость полёта стрел и болтов: <color=#80E878>+30%</color>\n• Прирост урона от дистанции: до <color=#80E878>+25%</color> (на расстоянии от 20 м)\n• Прокачка навыков «Луки» и «Арбалеты»: <color=#80E878>+100%</color>" },
 
                 { "rp_hnt_a2_title", "Сквозной Выстрел" },
                 { "rp_hnt_a2_sub", "Пробивание строя и сохранение стрел" },
@@ -916,7 +918,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_hnt_b1_title", "Возвращающийся Гарпун" },
                 { "rp_hnt_b1_sub", "Автоматический возврат метнутого копья" },
-                { "rp_hnt_b1_desc", "<color=#D8C8A8><i>Связывает копьё с рукой владельца при каждом броске особой атакой.</i></color>\n\n• Урон брошенного копья: <color=#80E878>+30%</color>\n• <color=#FFD278>Возврат</color>: при попадании копьё мгновенно возвращается в руки Охотника" },
+                { "rp_hnt_b1_desc", "<color=#D8C8A8><i>Связывает копьё с рукой владельца при каждом броске особой атакой.</i></color>\n\n• Урон брошенного копья: <color=#80E878>+30%</color>\n• <color=#FFD278>Возврат</color>: при попадании копьё мгновенно возвращается в руки Охотника\n• Прокачка навыков «Копья» и «Древковое оружие»: <color=#80E878>+100%</color>" },
 
                 { "rp_hnt_b2_title", "Ловчие Западни" },
                 { "rp_hnt_b2_sub", "Установка капкана при перекате" },
@@ -949,7 +951,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_src_a1_title", "Резонанс Посохов" },
                 { "rp_src_a1_sub", "Усиление всех магических посохов" },
-                { "rp_src_a1_desc", "<color=#D8C8A8><i>Концентрирует чистый Эйтр в навершиях боевых и стихийных посохов.</i></color>\n\n• Урон всех магических посохов: <color=#80E878>+15%</color>\n• Скорость полёта снарядов и радиус их взрыва: <color=#80E878>+20%</color>" },
+                { "rp_src_a1_desc", "<color=#D8C8A8><i>Концентрирует чистый Эйтр в навершиях боевых и стихийных посохов.</i></color>\n\n• Урон всех магических посохов: <color=#80E878>+15%</color>\n• Скорость полёта снарядов и радиус их взрыва: <color=#80E878>+20%</color>\n• Прокачка навыка «Магия стихий»: <color=#80E878>+100%</color>" },
 
                 { "rp_src_a2_title", "Двойное Эхо Эйтра" },
                 { "rp_src_a2_sub", "Сверхзаряд бесплатного заклинания" },
@@ -974,7 +976,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_src_b1_title", "Костяной Легион" },
                 { "rp_src_b1_sub", "+1 к лимиту скелетов и экономия Магии Крови" },
-                { "rp_src_b1_desc", "<color=#D8C8A8><i>Расширяет свиту нежити и смягчает кровавую плату за ритуальные посохи.</i></color>\n\n• Максимальное число призванных скелетов: <color=#80E878>+1</color>\n• Расход Эйтра и здоровья посохами Магии Крови: <color=#80E878>-20%</color>" },
+                { "rp_src_b1_desc", "<color=#D8C8A8><i>Расширяет свиту нежити и смягчает кровавую плату за ритуальные посохи.</i></color>\n\n• Максимальное число призванных скелетов: <color=#80E878>+1</color>\n• Расход Эйтра и здоровья посохами Магии Крови: <color=#80E878>-20%</color>\n• Прокачка навыка «Магия крови»: <color=#80E878>+100%</color>" },
 
                 { "rp_src_b2_title", "Кровавые Узы Ковена" },
                 { "rp_src_b2_sub", "Мощь скелетов и оберег Посоха Очищения" },
@@ -1006,7 +1008,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_beg_root_title", "Лужёный желудок" },
                 { "rp_beg_root_sub", "Ядро выживания бродяги" },
-                { "rp_beg_root_desc", "<color=#D8C8A8><i>Позволяет извлекать максимум жизненных сил из любой походной пищи.</i></color>\n\n• Здоровье, выносливость и Эйтр от еды: <color=#80E878>+15%</color>\n• Длительность действия еды: <color=#80E878>+30%</color>\n• <color=#FF6E6E>Бездарность</color>: штраф -50% к опыту навыков сохраняется до изучения «Пробуждения Таланта»" },
+                { "rp_beg_root_desc", "<color=#D8C8A8><i>Позволяет извлекать максимум жизненных сил из любой походной пищи.</i></color>\n\n• Здоровье, выносливость и Эйтр от еды: <color=#80E878>+15%</color>\n• Длительность действия еды: <color=#80E878>+30%</color>\n• <color=#FF6E6E>Бездарность</color>: штраф -75% к опыту навыков сохраняется до изучения «Пробуждения Таланта»" },
 
                 { "rp_beg_a1_title", "Походный Котелок" },
                 { "rp_beg_a1_sub", "Неугасающая сытость и быстрые медовухи" },
@@ -1018,7 +1020,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_beg_a3_title", "Пробуждение Таланта" },
                 { "rp_beg_a3_sub", "Снятие проклятия Бездарности" },
-                { "rp_beg_a3_desc", "<color=#D8C8A8><i>Суровые испытания раскрывают скрытый дар и сберегают накопленное мастерство.</i></color>\n\n• Штраф «Бездарности» (-50% к опыту навыков): <color=#80E878>Полностью снят</color>\n• Потеря уровней навыков при смерти: <color=#80E878>-50%</color>" },
+                { "rp_beg_a3_desc", "<color=#D8C8A8><i>Суровые испытания раскрывают скрытый дар и сберегают накопленное мастерство.</i></color>\n\n• Штраф «Бездарности» (-75% к опыту навыков): <color=#80E878>Полностью снят</color>\n• Прокачка навыков любого боевого оружия: <color=#80E878>+100%</color>\n• Потеря уровней навыков при смерти: <color=#80E878>-50%</color>" },
 
                 { "rp_beg_ulta_title", "БЕЗЫМЯННЫЙ ИЗБРАННЫЙ" },
                 { "rp_beg_ulta_sub", "Высшая Эволюция • Ветка А" },

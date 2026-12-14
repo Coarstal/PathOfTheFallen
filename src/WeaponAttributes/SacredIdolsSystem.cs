@@ -30,6 +30,9 @@ namespace WeaponAttributesMod
 
         public static ConfigEntry<float> ChampionBlessedIdolDropChance;
         public static ConfigEntry<float> BossDestructionIdolDropChance;
+        public static ConfigEntry<float> Star1MonsterIdolDropChance;
+        public static ConfigEntry<float> Star2MonsterIdolDropChance;
+        public static ConfigEntry<bool> CursedDungeonGuaranteedBlessedIdol;
 
         private static bool s_prefabsRegistered;
         private static readonly Dictionary<string, string> s_vanillaToBlessedPrefab = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -60,6 +63,21 @@ namespace WeaponAttributesMod
                 "BossDestructionIdolDropChance",
                 25f,
                 new ConfigDescription("Percentage chance (0-100%) for a slain Main Biome Boss to drop an Idol of Destruction (Battle or Protection) matching its biome tier (default 25%).", null, adminAttr));
+            Star1MonsterIdolDropChance = config.Bind(
+                "02. Weapon Attributes",
+                "Star1MonsterIdolDropChance",
+                3f,
+                new ConfigDescription("Percentage chance (0-100%) for a slain 1-star (Level 2) hostile monster to drop a regular regional Upgrade Idol (Battle or Protection) matching its biome tier (default 3%).", null, adminAttr));
+            Star2MonsterIdolDropChance = config.Bind(
+                "02. Weapon Attributes",
+                "Star2MonsterIdolDropChance",
+                8f,
+                new ConfigDescription("Percentage chance (0-100%) for a slain 2-star+ (Level 3+) hostile monster to drop a regular regional Upgrade Idol (Battle or Protection) matching its biome tier (default 8%).", null, adminAttr));
+            CursedDungeonGuaranteedBlessedIdol = config.Bind(
+                "02. Weapon Attributes",
+                "CursedDungeonGuaranteedBlessedIdol",
+                true,
+                new ConfigDescription("Guarantee 1x regional Blessed Idol (Battle or Protection) drop upon slaying the Warden Champion to cleanse a Sealed Cursed Dungeon (default true).", null, adminAttr));
         }
 
         public static void Init()
@@ -182,9 +200,42 @@ namespace WeaponAttributesMod
             return go;
         }
 
+        public static GameObject ResolveVanillaIdolPrefab(int tier, bool isWeapon)
+        {
+            int clamped = Mathf.Clamp(tier, 0, TierCount - 1);
+            string prefabName = string.Format("Upgrader{0}{1}", clamped, isWeapon ? "Weapon" : "Armor");
+
+            GameObject go = null;
+            if (ZNetScene.instance != null)
+            {
+                go = ZNetScene.instance.GetPrefab(prefabName);
+            }
+            if (go == null && ObjectDB.instance != null)
+            {
+                go = ObjectDB.instance.GetItemPrefab(prefabName);
+            }
+            if (go == null && PrefabManager.Instance != null)
+            {
+                go = PrefabManager.Instance.GetPrefab(prefabName);
+            }
+            return go;
+        }
+
         public static void TryDropChampionBlessedIdol(Character champion, Heightmap.Biome biome, Vector3 dropCenter)
         {
             if (!WeaponAttributesPlugin.IsActive || champion == null) return;
+
+            // Sealed Cursed Dungeon Wardens already drop a guaranteed 1x Blessed Idol in DropGuaranteedCursedDungeonBlessedIdol!
+            if (CursedDungeonGuaranteedBlessedIdol == null || CursedDungeonGuaranteedBlessedIdol.Value)
+            {
+                ZNetView nv = champion.GetComponent<ZNetView>();
+                if (nv != null && nv.IsValid() && nv.GetZDO() != null &&
+                    nv.GetZDO().GetBool(CoarstalsEnemyOverhaul.ChampionSystem.ZdoIsDungeonWarden, false))
+                {
+                    return;
+                }
+            }
+
             float chancePct = ChampionBlessedIdolDropChance != null ? Mathf.Clamp(ChampionBlessedIdolDropChance.Value, 0f, 100f) : 10f;
             if (CoarstalsRPClasses.RPBeggarEvolutionCombat.HasNearbyBeggarWithNode(
                 champion.transform.position, 35f, CoarstalsRPClasses.RPClassEvolutionManager.NodeB2))
@@ -202,6 +253,58 @@ namespace WeaponAttributesMod
             if (idolPrefab != null)
             {
                 SpawnWorldIdolDrop(idolPrefab, dropCenter);
+            }
+        }
+
+        public static void DropGuaranteedCursedDungeonBlessedIdol(Character warden, Heightmap.Biome biome)
+        {
+            if (!WeaponAttributesPlugin.IsActive || warden == null) return;
+            if (CursedDungeonGuaranteedBlessedIdol != null && !CursedDungeonGuaranteedBlessedIdol.Value) return;
+
+            int tier = GetTierForBiome(biome);
+            bool isWeapon = (UnityEngine.Random.value < 0.5f);
+            GameObject idolPrefab = ResolveIdolPrefab(false, tier, isWeapon);
+            if (idolPrefab != null)
+            {
+                Vector3 dropCenter = warden.GetCenterPoint() + Vector3.up * 0.40f;
+                SpawnWorldIdolDrop(idolPrefab, dropCenter);
+            }
+        }
+
+        public static void TryDropStarredMonsterRegularIdol(Character creature)
+        {
+            if (!WeaponAttributesPlugin.IsActive || creature == null) return;
+            int level = creature.GetLevel();
+            if (level < 2) return; // Level 1 = 0★, Level 2 = 1★, Level 3+ = 2★+
+            if (!CoarstalsEnemyOverhaul.ChampionSystem.IsEligibleHuntSpecies(creature)) return;
+
+            float chancePct = (level >= 3)
+                ? (Star2MonsterIdolDropChance != null ? Mathf.Clamp(Star2MonsterIdolDropChance.Value, 0f, 100f) : 8f)
+                : (Star1MonsterIdolDropChance != null ? Mathf.Clamp(Star1MonsterIdolDropChance.Value, 0f, 100f) : 3f);
+
+            if (CoarstalsRPClasses.RPBeggarEvolutionCombat.HasNearbyBeggarWithNode(
+                creature.transform.position, 35f, CoarstalsRPClasses.RPClassEvolutionManager.NodeB2))
+            {
+                chancePct = Mathf.Min(100f, chancePct * 1.35f);
+            }
+
+            if (chancePct <= 0f || UnityEngine.Random.Range(0f, 100f) >= chancePct)
+            {
+                return;
+            }
+
+            Vector3 pos = creature.transform.position;
+            Heightmap.Biome biome = WorldGenerator.instance != null
+                ? WorldGenerator.instance.GetBiome(new Vector3(pos.x, 0f, pos.z))
+                : Heightmap.Biome.Meadows;
+
+            int tier = GetTierForBiome(biome);
+            bool isWeapon = (UnityEngine.Random.value < 0.5f);
+            GameObject vanillaIdol = ResolveVanillaIdolPrefab(tier, isWeapon);
+            if (vanillaIdol != null)
+            {
+                Vector3 dropCenter = creature.GetCenterPoint() + Vector3.up * 0.35f;
+                SpawnWorldIdolDrop(vanillaIdol, dropCenter);
             }
         }
 
@@ -1182,6 +1285,7 @@ namespace WeaponAttributesMod
             if (isOwner)
             {
                 SacredIdolsSystem.TryDropBossDestructionIdol(__instance);
+                SacredIdolsSystem.TryDropStarredMonsterRegularIdol(__instance);
             }
         }
     }

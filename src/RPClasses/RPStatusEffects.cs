@@ -362,6 +362,106 @@ namespace CoarstalsRPClasses
             {
                 value += RPClassConfig.SorcererSkillXPBonus.Value;
             }
+
+            Player p = m_character as Player;
+            if (p != null && HasBranchWeaponSkillMastery(p, ClassType, skill))
+            {
+                float bonus = RPClassConfig.BranchWeaponMasteryXPBonus != null
+                    ? Mathf.Max(0f, RPClassConfig.BranchWeaponMasteryXPBonus.Value)
+                    : 1.00f;
+                value += bonus;
+            }
+        }
+
+        public static bool HasBranchWeaponSkillMastery(Player player, RPClassType cls, Skills.SkillType skill)
+        {
+            if (player == null || skill == Skills.SkillType.None ||
+                skill == Skills.SkillType.WoodCutting || skill == Skills.SkillType.Pickaxes)
+            {
+                return false;
+            }
+
+            switch (cls)
+            {
+                case RPClassType.Warrior:
+                    if (IsCombatMeleeSkill(skill))
+                    {
+                        if (RPClassEvolutionManager.HasWarriorNode(player, RPClassEvolutionManager.NodeA1) &&
+                            RPClassEvolutionManager.QualifiesForWhirlwindBlades(player, null))
+                        {
+                            return true;
+                        }
+                        if (RPClassEvolutionManager.HasWarriorNode(player, RPClassEvolutionManager.NodeB1) &&
+                            RPClassEvolutionManager.IsHeavyTwoHandedMelee(RPClassEvolutionManager.GetEquippedRightWeapon(player)))
+                        {
+                            return true;
+                        }
+                    }
+                    return false;
+
+                case RPClassType.Knight:
+                    if (RPClassEvolutionManager.HasKnightNode(player, RPClassEvolutionManager.NodeA1) &&
+                        (skill == Skills.SkillType.Blocking || skill == Skills.SkillType.Clubs))
+                    {
+                        return true;
+                    }
+                    if (RPClassEvolutionManager.HasKnightNode(player, RPClassEvolutionManager.NodeB1) &&
+                        (skill == Skills.SkillType.Blocking || skill == Skills.SkillType.Swords || skill == Skills.SkillType.Axes))
+                    {
+                        return true;
+                    }
+                    return false;
+
+                case RPClassType.Thief:
+                    if (RPClassEvolutionManager.HasThiefNode(player, RPClassEvolutionManager.NodeA1) &&
+                        (skill == Skills.SkillType.Knives || skill == Skills.SkillType.Unarmed || skill == Skills.SkillType.Sneak))
+                    {
+                        return true;
+                    }
+                    if (RPClassEvolutionManager.HasThiefNode(player, RPClassEvolutionManager.NodeB1) &&
+                        (skill == Skills.SkillType.Knives || skill == Skills.SkillType.Unarmed))
+                    {
+                        return true;
+                    }
+                    return false;
+
+                case RPClassType.Hunter:
+                    if (RPClassEvolutionManager.HasHunterNode(player, RPClassEvolutionManager.NodeA1) &&
+                        (skill == Skills.SkillType.Bows || skill == Skills.SkillType.Crossbows))
+                    {
+                        return true;
+                    }
+                    if (RPClassEvolutionManager.HasHunterNode(player, RPClassEvolutionManager.NodeB1) &&
+                        (skill == Skills.SkillType.Spears || skill == Skills.SkillType.Polearms))
+                    {
+                        return true;
+                    }
+                    return false;
+
+                case RPClassType.Sorcerer:
+                    if (RPClassEvolutionManager.HasSorcererNode(player, RPClassEvolutionManager.NodeA1) &&
+                        skill == Skills.SkillType.ElementalMagic)
+                    {
+                        return true;
+                    }
+                    if (RPClassEvolutionManager.HasSorcererNode(player, RPClassEvolutionManager.NodeB1) &&
+                        skill == Skills.SkillType.BloodMagic)
+                    {
+                        return true;
+                    }
+                    return false;
+
+                case RPClassType.Beggar:
+                    if (RPClassEvolutionManager.HasBeggarNode(player, RPClassEvolutionManager.NodeA3) &&
+                        (IsCombatMeleeSkill(skill) || IsRangedSkill(skill) || IsMagicSkill(skill)))
+                    {
+                        return true;
+                    }
+                    return false;
+
+                default:
+                    return false;
+            }
         }
 
         public override void ModifySkillLevel(Skills.SkillType skill, ref float level)
