@@ -47,7 +47,7 @@ namespace CoarstalsEnemyOverhaul
     {
         public const string PluginGUID = "com.coarstal.enemyoverhaul";
         public const string PluginName = "Coarstal's Enemy Overhaul";
-        public const string PluginVersion = "1.1.2";
+        public const string PluginVersion = "1.2.0";
 
         internal static ManualLogSource ModLogger;
     }

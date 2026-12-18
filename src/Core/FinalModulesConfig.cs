@@ -13,6 +13,7 @@ namespace FinalMod
         public static ConfigEntry<bool> EnableEitrArmor;
         public static ConfigEntry<bool> EnableEnemyOverhaul;
         public static ConfigEntry<bool> EnableNoVegvisir;
+        public static ConfigEntry<bool> EnableDvergrCasino;
 
         public static void Bind(ConfigFile config)
         {
@@ -53,6 +54,12 @@ namespace FinalMod
                 "EnableNoVegvisir",
                 true,
                 new ConfigDescription("Включить модуль удаления рунных камней-вегвизиров боссов в мире и подземельях (NoVegvisir).", null, adminAttr));
+
+            EnableDvergrCasino = config.Bind(
+                SectionName,
+                "EnableDvergrCasino",
+                true,
+                new ConfigDescription("Включить модуль 3-этажного Казино двергов в Туманных землях (DvergrCasino: Вегасир 1-й этаж, Крупьир и мультиплеерные игры 2-й этаж, лавка Священных Идолов Азартора 3-й этаж).", null, adminAttr));
         }
     }
 }

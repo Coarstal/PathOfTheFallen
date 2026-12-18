@@ -10,6 +10,7 @@ using NewDualAxesMod;
 using CoarstalsEitrArmorMod;
 using CoarstalsEnemyOverhaul;
 using NoVegvisir;
+using DvergrCasino;
 
 namespace FinalMod
 {
@@ -20,7 +21,7 @@ namespace FinalMod
     {
         public const string PluginGUID = "com.coarstal.pathofthefallen";
         public const string PluginName = "Valheim - Path of the Fallen";
-        public const string PluginVersion = "1.1.2";
+        public const string PluginVersion = "1.2.0";
 
         internal static ManualLogSource ModLogger;
         private Harmony m_harmony;
@@ -32,13 +33,14 @@ namespace FinalMod
             // 00. Master Module Toggles
             FinalModulesConfig.Bind(Config);
 
-            // 01..06. Bind all module configurations in unified com.coarstal.pathofthefallen.cfg order
+            // 01..07. Bind all module configurations in unified com.coarstal.pathofthefallen.cfg order
             RPClassesModule.BindConfigs(Config);
             WeaponAttributesPlugin.BindConfigs(Config);
             NewDualAxesPlugin.BindConfigs(Config);
             CoarstalsEitrArmorPlugin.BindConfigs(Config);
             EnemyOverhaulModule.BindConfigs(Config);
             NoVegvisirPlugin.BindConfigs(Config);
+            CasinoModule.BindConfigs(Config);
 
             m_harmony = new Harmony(PluginGUID);
 
@@ -79,6 +81,12 @@ namespace FinalMod
                 PatchModuleNamespace(m_harmony, "NoVegvisir");
             }
 
+            if (FinalModulesConfig.EnableDvergrCasino.Value)
+            {
+                CasinoModule.Init(Logger);
+                PatchModuleNamespace(m_harmony, "DvergrCasino");
+            }
+
             Logger.LogInfo(string.Format("{0} v{1} loaded successfully!", PluginName, PluginVersion));
         }
 
@@ -87,6 +95,10 @@ namespace FinalMod
             if (WeaponAttributesPlugin.IsActive)
             {
                 SoulExtractionUI.UpdateTick();
+            }
+            if (CasinoModule.IsActive)
+            {
+                CasinoModule.UpdateTick();
             }
         }
 
@@ -97,11 +109,19 @@ namespace FinalMod
             NewDualAxesPlugin.Shutdown();
             CoarstalsEitrArmorPlugin.Shutdown();
             EnemyOverhaulModule.Shutdown();
+            CasinoModule.Shutdown();
 
             if (m_harmony != null)
             {
                 m_harmony.UnpatchSelf();
             }
+        }
+
+        public static bool HasBeggarCasinoRelicDiscount(Player buyer)
+        {
+            if (buyer == null) return false;
+            if (FinalModulesConfig.EnableRPClasses != null && !FinalModulesConfig.EnableRPClasses.Value) return false;
+            return RPClassEvolutionManager.HasBeggarNode(buyer, RPClassEvolutionManager.NodeB2);
         }
 
         private static void PatchModuleNamespace(Harmony harmony, string targetNamespace)

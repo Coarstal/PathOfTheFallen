@@ -4,6 +4,40 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.2.0] — 2026-12-18
+
+### English
+- **New Expansion Module — Mistlands Dvergr Casino (`[07. Dvergr Casino]`):**
+  - **Unique Mistlands Sanctuary & Global Map Discovery:** Generates a protected Dvergr Casino hall inside a Haldor-style magic forcefield barrier (repelling monsters, clearing mist, and broadcasting its map pin to all players upon discovery).
+  - **Vegasir — Cashier & Personal Chip Bank (`1:1` Exchange & `999,999` Stacks):** Buy and cash out **Dvergr Casino Chips** (`CasinoChip`, `1 Chip = 10 Coins`, `0%` fee), store unlimited chips safely in **Vegasir's Personal Bank Vault**, and stack both Coins and Casino Chips up to **`999,999`** per slot (with lossless 32-bit `ItemData` serialization across relogs) across **16 chip denominations** (`1` up to `1,000,000`).
+  - **5 Interactive 3D Multiplayer Casino Games (`Croupir`):**
+    - **Texas Hold'em Poker (Standard `10 – 10,000` & VIP High-Stakes `1,000+` Unlimited):** Switchable table modes (+ dedicated `CasinoTable_PokerVIP` Hammer piece), 100% zero-knowledge GTO/pot-odds AI Dealer, live 4-seat status & translucent folded-bet indicators, concentric UV-matched 3D betting rings, repeat-bet support, and full 5-card Flush kickers.
+    - **Blackjack «21»:** Direct 3D tabletop circle betting with independent **Perfect Pairs** (`5:1 / 10:1 / 25:1`) and **21+3** (`5:1` to `100:1`) side-bet circles, **Split**, **Double Down**, **Insurance**, **Late Surrender**, sequential card dealing, and built-in rules guide.
+    - **Classic 40-Square 3D Tabletop Monopoly:** Hopping 3D pawns, straight-landing twin 3D dice, toggleable Top-Down camera (`[V]`), interactive 3D square inspection (`Esc` closes card), illustrated *Chance* & *Community Chest* cards, independent **Dealer** & **Bot** AI toggles (`x5` / `x3` profit multiplier counting **100% of owned streets, houses & hotels**), revisit-only `+1` house/hotel building, `+50%` seller-proceeds auctions, 15s end-turn timer, player/AI trading, and confirmation modals.
+    - **European Roulette (`0–36`) & Eitr Mechanical Slots (`~98.7%` RTP):** Centered 3D spinning roulette wheel & orbiting ivory ball; subdued non-blinding cyan Eitr crystal tubes and boosted slot reel odds (`3x 777` `x150` at exact `1 in 1,000`, frequent `x15 / x30 / x60` triples, and `x2` on any `2x Mead / Crown`).
+  - **Hazardor's 4-Tab Relic Sanctum & Casino Earnings Board:**
+    - **4 Tabs:** *Sacred Idols* (`32` Blessed & Destruction Idols, `5/5` stock per biome), *Enchant Trophies* (`7` mob trophies, `x1 / x5`), *Boss Trophies* (`7` Forsaken Boss trophies `3,000 – 40,000` Chips, `1/1` stock unlocked strictly after defeating each Boss), and *Gemstones* (Ashlands post-Fader & Deep North post-Frozen King, `5/5` stock), plus a **`10,000`-Chip Refresh Entire Assortment** header button and `-15%` discount for Beggar's *Fortune's Favorite* (`b2`).
+    - **Casino Earnings Notice Board:** Live 3D wall board tracking total house profit and per-player ledger across all games.
+- **Forge of Potential — Custom & Enchanted Weapon Break Salvage Fix:**
+  - Fixed a bug where custom/modded weapons (such as Primal Dual Axes) breaking during a failed upgrade at the Forge of Potential returned `0` crafting materials or Boss Soul enchantment trophies.
+
+### Русский
+- **Новый крупный модуль — Казино двергов в Туманных землях (`[07. Dvergr Casino]`):**
+  - **Защищённый купол и общая метка на карте:** Уникальный игорный зал двергов под магическим барьером (отталкивает монстров, рассеивает туман и синхронизирует метку на карте у всех игроков на сервере).
+  - **Вегасир — Касса `1:1` и Личный Банк фишек (стаки до `999 999`):** Обмен золота на **Фишки казино двергов** (`CasinoChip`, `1 фишка = 10 монет` без комиссии), хранение фишек на личном счету в **Банке Вегасира**, **16 номиналов фишек** (от `1` до `1 000 000`) и стаки фишек/золота по **`999 999`** в ячейке с полной 32-битной сохранностью при перезаходе.
+  - **5 интерактивных 3D-игр с видом от первого лица за столом (`Крупьир`):**
+    - **Техасский Холдем Покер («Обычный: 10 – 10 000» и «★ VIP: от 1 000, без лимита»):** Переключатель лимитов в шапке стола (+ отдельный VIP-стол `CasinoTable_PokerVIP`), честный GTO ИИ-дилер без подглядывания карт, плашки ставок всех 4 мест с полупрозрачной подсветкой паса, идеально отцентрированные 3D-кольца ставок, кнопка повтора ставки и показ всех 5 карт при флеше.
+    - **Блэкджек «21»:** Раздельные ставки кликом прямо по 3D-кругам на сукне, боковые ставки **«Пара»** (`5:1 / 10:1 / 25:1`) и **«21+3»** (`5:1 .. 100:1`), **Сплит**, **Удвоение**, **Страховка**, **Сдача карт** и встроенная памятка правил.
+    - **Настольная 3D-Монополия (40 полей):** Прыгающие по клеткам пешки, ровно падающие 3D-кубики, режим **«📷 Вид сверху [V]»**, клик по любому полю с карточкой собственника (`Esc` закрывает только карточку), иллюстрированные колоды *«Шанс ?»* и *«Казна»*, раздельное включение **Дилера** и **Бота** (`x5` / `x3` от прибыли со **100% учётом всех купленных улиц, домов и отелей**), постройка `+1` дома/отеля строго при повторном шаге на улицу, аукционы `+50%` в пользу продавца, таймер хода `15с`, сделки и окна двойного подтверждения.
+    - **Европейская Рулетка (`0–36`) и Механический Эйтр-Слот (`~98.7%` отдачи):** Выровненное 3D-колесо рулетки и шарик; мягкое неслепящее свечение эйтр-трубок слота и повышенные шансы выплат (джекпот `3x 777` `x150` — ровно `1 на 1 000`, частые комбинации `x15 / x30 / x60` и `x2` за любые `2x Мёда / Короны`).
+  - **Лавка реликвий Азартора (4 вкладки) и Доска доходов казино:**
+    - **4 вкладки:** *Священные Идолы* (`32` Благословенных и Разрушения, запас `5/5`), *Трофеи для чар* (`7` трофеев мобов `x1 / x5`), *Трофеи боссов* (`7` голов боссов за `3 000 – 40 000` фишек, лимит `1/1`, открываются строго после убийства босса) и *Самоцветы* (Пепельные земли и Дальний Север, `5/5`), кнопка **«⟳ Обновить ассортимент (10 000)»** в шапке и скидка `-15%` для таланта Нищего *«Любимец Фортуны»* (`b2`).
+    - **Доска объявлений казино:** Настенная 3D-доска рядом с Азартором со статистикой заработка казино на игроках.
+- **Кузница возможностей — исправление возврата ресурсов при поломке:**
+  - Исправлена ошибка, из-за которой при поломке модового и зачарованного оружия в Кузнице возможностей не возвращались ресурсы крафта и трофеи зачарования Души Босса.
+
+---
+
 ## [1.1.2] — 2026-12-14
 
 ### English

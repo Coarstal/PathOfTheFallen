@@ -3693,11 +3693,233 @@ namespace WeaponAttributesMod
         private static FieldInfo m_craftUpgradeItemField = typeof(InventoryGui).GetField("m_craftUpgradeItem", BindingFlags.Instance | BindingFlags.NonPublic);
         private static MethodInfo m_updateCraftingPanelMethod = typeof(InventoryGui).GetMethod("UpdateCraftingPanel", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        private static ItemDrop.ItemData s_preCraftUpgradeItemRef;
+        private static Recipe s_preCraftRecipe;
+        private static int s_preCraftOldQuality;
+        private static float s_preCraftBreakReturnPct;
+        private static int s_preCraftPrefabCount = -1;
+
+        private static void ClearPreCraftSnapshot()
+        {
+            s_preCraftUpgradeItemRef = null;
+            s_preCraftRecipe = null;
+            s_preCraftOldQuality = 0;
+            s_preCraftBreakReturnPct = 0f;
+            s_preCraftPrefabCount = -1;
+        }
+
+        private static float GetActiveUpgraderBreakReturnFraction(Player player, Recipe recipe, ItemDrop.ItemData upgradeItem)
+        {
+            if (player == null || recipe == null || upgradeItem == null || recipe.m_item == null ||
+                recipe.m_item.m_itemData == null || recipe.m_item.m_itemData.m_shared == null || recipe.m_resources == null)
+            {
+                return 0f;
+            }
+
+            int nextQuality = upgradeItem.m_quality + 1;
+            int maxQual = recipe.m_item.m_itemData.m_shared.m_maxQuality;
+            CraftingStation st = player.GetCurrentCraftingStation();
+            bool isUpgraderCraft = (nextQuality > maxQual) && (st != null && st.m_upgrader);
+            if (!isUpgraderCraft) return 0f;
+
+            for (int i = 0; i < recipe.m_resources.Length; i++)
+            {
+                Piece.Requirement req = recipe.m_resources[i];
+                if (req != null && req.m_upgraderResource && req.m_resItem != null &&
+                    req.m_resItem.m_itemData != null && req.m_resItem.m_itemData.m_shared != null)
+                {
+                    float pct = req.m_resItem.m_itemData.m_shared.m_breakReturnIngreientsAmount;
+                    return pct > 0f ? pct : 0.25f;
+                }
+            }
+            return 0f;
+        }
+
+        private static int CountPrefabInstancesInInventory(Inventory inv, ItemDrop targetDrop)
+        {
+            if (inv == null || targetDrop == null) return 0;
+            string targetPrefabName = targetDrop.gameObject != null ? targetDrop.gameObject.name : targetDrop.name;
+            string targetSharedName = (targetDrop.m_itemData != null && targetDrop.m_itemData.m_shared != null)
+                ? targetDrop.m_itemData.m_shared.m_name
+                : null;
+
+            int count = 0;
+            List<ItemDrop.ItemData> all = inv.GetAllItems();
+            for (int i = 0; i < all.Count; i++)
+            {
+                ItemDrop.ItemData it = all[i];
+                if (it == null) continue;
+                if (it.m_dropPrefab != null && !string.IsNullOrEmpty(targetPrefabName) &&
+                    string.Equals(it.m_dropPrefab.name, targetPrefabName, StringComparison.OrdinalIgnoreCase))
+                {
+                    count += Mathf.Max(1, it.m_stack);
+                }
+                else if (it.m_dropPrefab == null && it.m_shared != null && !string.IsNullOrEmpty(targetSharedName) &&
+                         string.Equals(it.m_shared.m_name, targetSharedName, StringComparison.OrdinalIgnoreCase))
+                {
+                    count += Mathf.Max(1, it.m_stack);
+                }
+            }
+            return count;
+        }
+
+        private static Recipe FindBaseCraftRecipeForEquipment(ItemDrop equipDrop)
+        {
+            if (equipDrop == null || ObjectDB.instance == null || ObjectDB.instance.m_recipes == null) return null;
+            if (equipDrop.m_itemData == null || equipDrop.m_itemData.m_shared == null) return null;
+            if (equipDrop.m_itemData.m_shared.m_maxStackSize > 1) return null;
+
+            string prefabName = equipDrop.gameObject != null ? equipDrop.gameObject.name : equipDrop.name;
+            string sharedName = equipDrop.m_itemData.m_shared.m_name;
+
+            for (int i = 0; i < ObjectDB.instance.m_recipes.Count; i++)
+            {
+                Recipe r = ObjectDB.instance.m_recipes[i];
+                if (r == null || r.m_item == null || r.m_noCraftOnlyUpgrade || r.m_resources == null || r.m_resources.Length == 0) continue;
+                if (SoulCauldronGuiHelper.IsCauldronRecipe(r) || SacredIdolsSystem.IsCustomIdolRecipe(r) || Patch_InventoryGui_UpdateRecipeList.IsOurRecipe(r))
+                {
+                    continue;
+                }
+                string rName = r.m_item.gameObject != null ? r.m_item.gameObject.name : r.m_item.name;
+                if (!string.IsNullOrEmpty(prefabName) && string.Equals(rName, prefabName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return r;
+                }
+                if (!string.IsNullOrEmpty(sharedName) && r.m_item.m_itemData != null && r.m_item.m_itemData.m_shared != null &&
+                    string.Equals(r.m_item.m_itemData.m_shared.m_name, sharedName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return r;
+                }
+            }
+            return null;
+        }
+
+        private static void RefundMissingForgeBreakIngredients(Player player, Recipe brokenRecipe, int brokenQuality, float breakReturnPct)
+        {
+            if (player == null || brokenRecipe == null || brokenRecipe.m_resources == null || breakReturnPct <= 0f) return;
+
+            int qual = Mathf.Max(1, brokenQuality);
+            List<string> grantedLabels = new List<string>();
+
+            for (int i = 0; i < brokenRecipe.m_resources.Length; i++)
+            {
+                Piece.Requirement req = brokenRecipe.m_resources[i];
+                if (req == null || req.m_upgraderResource || req.m_resItem == null || req.m_resItem.gameObject == null) continue;
+
+                int totalSpent = 0;
+                for (int lv = 1; lv <= qual; lv++)
+                {
+                    totalSpent += req.GetAmount(lv);
+                }
+                if (totalSpent <= 0) continue;
+
+                // Exact formula used by vanilla InventoryGui.DoCrafting (IL_04c3..IL_0503):
+                int vanillaGave = req.m_recover ? Mathf.RoundToInt((float)totalSpent * breakReturnPct) : 0;
+
+                // If this requirement is itself a base weapon/equipment (e.g. AxeBerzerkr inside AxeBerzerkrNature "Primal Axes"),
+                // unwrap its base crafting materials (FlametalNew, CharredBone, AskHide, etc.) so breaking Gemstone weapons returns real scrap!
+                Recipe subEquipRecipe = FindBaseCraftRecipeForEquipment(req.m_resItem);
+                if (subEquipRecipe != null && vanillaGave == 0)
+                {
+                    for (int s = 0; s < subEquipRecipe.m_resources.Length; s++)
+                    {
+                        Piece.Requirement subReq = subEquipRecipe.m_resources[s];
+                        if (subReq == null || subReq.m_upgraderResource || subReq.m_resItem == null || subReq.m_resItem.gameObject == null) continue;
+                        int subSpent = subReq.GetAmount(1) * totalSpent;
+                        if (subSpent <= 0) continue;
+
+                        int subReturn = Mathf.Max(1, Mathf.FloorToInt((float)subSpent * breakReturnPct + 0.5f));
+                        string subPrefab = subReq.m_resItem.gameObject.name;
+                        SoulExtractionSystem.GiveOrDropItems(player, subPrefab, subReturn);
+                        string subLoc = SoulExtractionSystem.GetLocalizedItemPrefabName(subPrefab, subPrefab);
+                        grantedLabels.Add(string.Format("{0} x{1}", subLoc, subReturn));
+                    }
+                    continue;
+                }
+
+                // Standard away-from-zero rounding with minimum 1 so precious Gemstones (e.g. 2 * 0.25 = 0.5) never Banker-round to 0!
+                int fairReturn = Mathf.Max(1, Mathf.FloorToInt((float)totalSpent * breakReturnPct + 0.5f));
+                int missing = fairReturn - vanillaGave;
+                if (missing > 0)
+                {
+                    string resPrefab = req.m_resItem.gameObject.name;
+                    SoulExtractionSystem.GiveOrDropItems(player, resPrefab, missing);
+                    string resLoc = SoulExtractionSystem.GetLocalizedItemPrefabName(resPrefab, resPrefab);
+                    grantedLabels.Add(string.Format("{0} x{1}", resLoc, missing));
+                }
+            }
+
+            if (grantedLabels.Count > 0)
+            {
+                player.Message(
+                    MessageHud.MessageType.TopLeft,
+                    string.Format(WeaponAttributesLocalization.Loc("$wa_msg_forge_broke_salvage_materials"), string.Join(", ", grantedLabels.ToArray())));
+            }
+        }
+
+        private static void SalvageBrokenWeaponEnchantment(Player player, string bossKeyRaw, string enchantStr, string levelStr)
+        {
+            if (player == null || string.IsNullOrEmpty(enchantStr)) return;
+            int lv = 1;
+            if (!string.IsNullOrEmpty(levelStr))
+            {
+                if (!int.TryParse(levelStr, out lv)) lv = 1;
+            }
+            lv = Mathf.Clamp(lv, 1, 5);
+
+            string bossKey = !string.IsNullOrEmpty(bossKeyRaw) ? bossKeyRaw.Trim().ToLower() : "";
+            if (string.IsNullOrEmpty(bossKey))
+            {
+                string low = enchantStr.ToLower();
+                if (low.Contains("fire") && low.Contains("spirit")) bossKey = "fader";
+                else if (low.Contains("poison") && low.Contains("lightning")) bossKey = "queen";
+                else if (low.Contains("lightning")) bossKey = "eikthyr";
+                else if (low.Contains("physical")) bossKey = "elder";
+                else if (low.Contains("poison")) bossKey = "bonemass";
+                else if (low.Contains("frost")) bossKey = "moder";
+                else if (low.Contains("fire")) bossKey = "yagluth";
+                else bossKey = "eikthyr";
+            }
+
+            int mobReturn = SoulExtractionSystem.GetReturnedMobTrophyCount(lv, player);
+            string mobPrefab = WeaponAttributesPlugin.GetMobTrophyPrefab(bossKey);
+            if (!string.IsNullOrEmpty(mobPrefab) && mobReturn > 0)
+            {
+                SoulExtractionSystem.GiveOrDropItems(player, mobPrefab, mobReturn);
+            }
+
+            float bossChance = SoulExtractionSystem.GetBossReturnChancePercent(player);
+            string bossPrefab = null;
+            WeaponAttributesPlugin.BossKeyToTrophyPrefab.TryGetValue(bossKey, out bossPrefab);
+            bool wonBoss = !string.IsNullOrEmpty(bossPrefab) && (UnityEngine.Random.Range(0f, 100f) < bossChance);
+            if (wonBoss)
+            {
+                SoulExtractionSystem.GiveOrDropItems(player, bossPrefab, 1);
+            }
+
+            string mobName = SoulExtractionSystem.GetLocalizedItemPrefabName(mobPrefab, mobPrefab ?? "");
+            string bossName = SoulExtractionSystem.GetLocalizedItemPrefabName(bossPrefab, Patch_InventoryGui_UpdateRecipeList.GetShortBossLabel(bossKey));
+
+            if (wonBoss)
+            {
+                player.Message(
+                    MessageHud.MessageType.TopLeft,
+                    string.Format(WeaponAttributesLocalization.Loc("$wa_msg_forge_broke_salvage_enchant_boss"), bossName, mobReturn, mobName));
+            }
+            else if (mobReturn > 0)
+            {
+                player.Message(
+                    MessageHud.MessageType.TopLeft,
+                    string.Format(WeaponAttributesLocalization.Loc("$wa_msg_forge_broke_salvage_enchant_mob"), mobReturn, mobName));
+            }
+        }
+
         public static bool Prefix(InventoryGui __instance, Player player)
         {
             WeaponAttributesPlugin.m_upgradingEnchant = null;
             WeaponAttributesPlugin.m_upgradingBoss = null;
             WeaponAttributesPlugin.m_upgradingLevel = null;
+            ClearPreCraftSnapshot();
 
             Recipe currentRecipe = m_craftRecipeField != null ? (Recipe)m_craftRecipeField.GetValue(__instance) : null;
 
@@ -3842,16 +4064,29 @@ namespace WeaponAttributesMod
                 return false;
             }
 
-            // Normal crafting / upgrading: save enchantment and level of weapon being upgraded
+            // Normal crafting / upgrading: snapshot item for Forge of Potential break detection & enchantment preservation
             ItemDrop.ItemData upgradeItem = m_craftUpgradeItemField != null ? (ItemDrop.ItemData)m_craftUpgradeItemField.GetValue(__instance) : null;
-            if (upgradeItem != null && WeaponAttributesPlugin.IsWeapon(upgradeItem))
+            if (upgradeItem != null)
             {
-                WeaponAttributesPlugin.m_upgradingEnchant = WeaponAttributesPlugin.GetAttributeEnchantString(upgradeItem);
-                WeaponAttributesPlugin.m_upgradingBoss = WeaponAttributesPlugin.GetEnchantBossKey(upgradeItem);
-                int lvl = WeaponAttributesPlugin.GetEnchantLevel(upgradeItem);
-                if (lvl > 0)
+                float breakPct = GetActiveUpgraderBreakReturnFraction(player, currentRecipe, upgradeItem);
+                if (breakPct > 0f && player != null && player.GetInventory() != null && player.GetInventory().ContainsItem(upgradeItem))
                 {
-                    WeaponAttributesPlugin.m_upgradingLevel = lvl.ToString();
+                    s_preCraftUpgradeItemRef = upgradeItem;
+                    s_preCraftRecipe = currentRecipe;
+                    s_preCraftOldQuality = upgradeItem.m_quality;
+                    s_preCraftBreakReturnPct = breakPct;
+                    s_preCraftPrefabCount = CountPrefabInstancesInInventory(player.GetInventory(), currentRecipe.m_item);
+                }
+
+                if (WeaponAttributesPlugin.IsWeapon(upgradeItem))
+                {
+                    WeaponAttributesPlugin.m_upgradingEnchant = WeaponAttributesPlugin.GetAttributeEnchantString(upgradeItem);
+                    WeaponAttributesPlugin.m_upgradingBoss = SoulExtractionSystem.InferBossKeyFromWeapon(upgradeItem);
+                    int lvl = WeaponAttributesPlugin.GetEnchantLevel(upgradeItem);
+                    if (lvl > 0)
+                    {
+                        WeaponAttributesPlugin.m_upgradingLevel = lvl.ToString();
+                    }
                 }
             }
 
@@ -3860,45 +4095,78 @@ namespace WeaponAttributesMod
 
         public static void Postfix(InventoryGui __instance, Player player)
         {
-            if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingEnchant) && player != null)
+            try
             {
-                Recipe currentRecipe = m_craftRecipeField != null ? (Recipe)m_craftRecipeField.GetValue(__instance) : null;
-                string prefabName = (currentRecipe != null && currentRecipe.m_item != null && currentRecipe.m_item.m_itemData != null && currentRecipe.m_item.m_itemData.m_dropPrefab != null)
-                    ? currentRecipe.m_item.m_itemData.m_dropPrefab.name
-                    : null;
+                bool itemBrokeAtForge =
+                    player != null &&
+                    player.GetInventory() != null &&
+                    s_preCraftUpgradeItemRef != null &&
+                    s_preCraftRecipe != null &&
+                    s_preCraftBreakReturnPct > 0f &&
+                    s_preCraftPrefabCount >= 0 &&
+                    !player.GetInventory().ContainsItem(s_preCraftUpgradeItemRef) &&
+                    CountPrefabInstancesInInventory(player.GetInventory(), s_preCraftRecipe.m_item) < s_preCraftPrefabCount;
 
-                List<ItemDrop.ItemData> allItems = player.GetInventory().GetAllItems();
-                for (int i = 0; i < allItems.Count; i++)
+                if (itemBrokeAtForge)
                 {
-                    ItemDrop.ItemData item = allItems[i];
-                    if (item == null || item.m_dropPrefab == null) continue;
-
-                    if (prefabName == null || string.Equals(item.m_dropPrefab.name, prefabName, StringComparison.OrdinalIgnoreCase))
+                    if (WeaponAttributesPlugin.IsActive)
                     {
-                        if (string.IsNullOrEmpty(WeaponAttributesPlugin.GetAttributeEnchantString(item)))
+                        RefundMissingForgeBreakIngredients(player, s_preCraftRecipe, s_preCraftOldQuality, s_preCraftBreakReturnPct);
+                        if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingEnchant))
                         {
-                            if (item.m_customData == null)
+                            SalvageBrokenWeaponEnchantment(
+                                player,
+                                WeaponAttributesPlugin.m_upgradingBoss,
+                                WeaponAttributesPlugin.m_upgradingEnchant,
+                                WeaponAttributesPlugin.m_upgradingLevel);
+                        }
+                    }
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingEnchant) && player != null)
+                {
+                    Recipe currentRecipe = m_craftRecipeField != null ? (Recipe)m_craftRecipeField.GetValue(__instance) : null;
+                    string prefabName = (currentRecipe != null && currentRecipe.m_item != null && currentRecipe.m_item.m_itemData != null && currentRecipe.m_item.m_itemData.m_dropPrefab != null)
+                        ? currentRecipe.m_item.m_itemData.m_dropPrefab.name
+                        : null;
+
+                    List<ItemDrop.ItemData> allItems = player.GetInventory().GetAllItems();
+                    for (int i = 0; i < allItems.Count; i++)
+                    {
+                        ItemDrop.ItemData item = allItems[i];
+                        if (item == null || item.m_dropPrefab == null) continue;
+
+                        if (prefabName == null || string.Equals(item.m_dropPrefab.name, prefabName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (string.IsNullOrEmpty(WeaponAttributesPlugin.GetAttributeEnchantString(item)))
                             {
-                                item.m_customData = new Dictionary<string, string>();
+                                if (item.m_customData == null)
+                                {
+                                    item.m_customData = new Dictionary<string, string>();
+                                }
+                                item.m_customData[WeaponAttributesPlugin.CUSTOM_DATA_KEY] = WeaponAttributesPlugin.m_upgradingEnchant;
+                                if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingBoss))
+                                {
+                                    item.m_customData[WeaponAttributesPlugin.CUSTOM_DATA_BOSS_KEY] = WeaponAttributesPlugin.m_upgradingBoss;
+                                }
+                                if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingLevel))
+                                {
+                                    item.m_customData[WeaponAttributesPlugin.CUSTOM_DATA_LEVEL_KEY] = WeaponAttributesPlugin.m_upgradingLevel;
+                                }
+                                break;
                             }
-                            item.m_customData[WeaponAttributesPlugin.CUSTOM_DATA_KEY] = WeaponAttributesPlugin.m_upgradingEnchant;
-                            if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingBoss))
-                            {
-                                item.m_customData[WeaponAttributesPlugin.CUSTOM_DATA_BOSS_KEY] = WeaponAttributesPlugin.m_upgradingBoss;
-                            }
-                            if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingLevel))
-                            {
-                                item.m_customData[WeaponAttributesPlugin.CUSTOM_DATA_LEVEL_KEY] = WeaponAttributesPlugin.m_upgradingLevel;
-                            }
-                            break;
                         }
                     }
                 }
             }
-
-            WeaponAttributesPlugin.m_upgradingEnchant = null;
-            WeaponAttributesPlugin.m_upgradingBoss = null;
-            WeaponAttributesPlugin.m_upgradingLevel = null;
+            finally
+            {
+                WeaponAttributesPlugin.m_upgradingEnchant = null;
+                WeaponAttributesPlugin.m_upgradingBoss = null;
+                WeaponAttributesPlugin.m_upgradingLevel = null;
+                ClearPreCraftSnapshot();
+            }
         }
     }
 }

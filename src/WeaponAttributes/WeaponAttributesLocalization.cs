@@ -146,7 +146,10 @@ namespace WeaponAttributesMod
                 { "wa_upgrader_note_blessed", "• Blessed Idol: on failure, item is NOT destroyed (quality resets to Lv. 1)." },
                 { "wa_upgrader_note_destr", "• Idol of Destruction: safe attempt — on failure, item and current level are preserved." },
                 { "wa_msg_blessed_idol_reset", "Upgrade failed! Blessed Idol saved «{0}» from breaking (reset to Lv. 1)." },
-                { "wa_msg_destr_idol_saved", "Attempt failed! Idol of Destruction absorbed the backlash — «{0}» (Lv. {1}) is unharmed." }
+                { "wa_msg_destr_idol_saved", "Attempt failed! Idol of Destruction absorbed the backlash — «{0}» (Lv. {1}) is unharmed." },
+                { "wa_msg_forge_broke_salvage_materials", "Salvaged from shattered gear: {0}" },
+                { "wa_msg_forge_broke_salvage_enchant_boss", "Soul Enchantment salvaged: {0} + {1}x {2}!" },
+                { "wa_msg_forge_broke_salvage_enchant_mob", "Soul Enchantment salvaged: {0}x {1} (boss soul dissipated)." }
             });
 
             string rus = "Russian";
@@ -272,7 +275,10 @@ namespace WeaponAttributesMod
                 { "wa_upgrader_note_blessed", "• Благословенный идол: при неудаче предмет НЕ ломается, а сбрасывается до Ур. 1." },
                 { "wa_upgrader_note_destr", "• Идол Разрушения: безопасная попытка — при неудаче предмет и его уровень сохраняются." },
                 { "wa_msg_blessed_idol_reset", "Неудача! Благословенный идол спас «{0}» от поломки (уровень сброшен до 1)." },
-                { "wa_msg_destr_idol_saved", "Попытка не удалась! Идол Разрушения поглотил отдачу — «{0}» (Ур. {1}) не пострадал." }
+                { "wa_msg_destr_idol_saved", "Попытка не удалась! Идол Разрушения поглотил отдачу — «{0}» (Ур. {1}) не пострадал." },
+                { "wa_msg_forge_broke_salvage_materials", "Возврат ресурсов при поломке: {0}" },
+                { "wa_msg_forge_broke_salvage_enchant_boss", "Возврат чар Души Босса: {0} и {1}x {2}!" },
+                { "wa_msg_forge_broke_salvage_enchant_mob", "Возврат чар Души Босса: {0}x {1} (душа босса рассеялась)." }
             });
 
             s_registered = true;

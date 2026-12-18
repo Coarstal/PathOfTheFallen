@@ -97,6 +97,14 @@ Removes boss **Vegvisir** runestones from the overworld and dungeons (or optiona
 
 ---
 
+### 🎰 6. Mistlands Dvergr Casino (`Dvergr Casino`)
+Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic sanctuary dome (synced map pin for all players):
+- **Vegasir (Cashier & Personal Bank):** Exchange Coins 1:1 for **Dvergr Casino Chips** (`1 Chip = 10 Coins`, `0%` fee, stacks up to `999,999`) and store chips safely in **Vegasir's Personal Bank Vault**.
+- **Croupir & 5 Interactive 3D Multiplayer Games:** **Texas Hold'em Poker** (*Standard `10 – 10,000`* & *VIP High-Stakes `1,000+` Unlimited*), **Blackjack «21»** (*Perfect Pairs*, *21+3*, *Split*, *Double*, *Insurance*, *Surrender*), **3D 40-Square Tabletop Monopoly** (*vs configurable Dealer & Bot AI for `x5` / `x3` profit payout*), **European Roulette (`0–36`)**, and **Eitr Mechanical Slots (`~98.7%` RTP)**.
+- **Hazardor's 4-Tab Relic Sanctum & Earnings Board:** Spend Chips on **Blessed & Destruction Idols**, **Enchantment Mob Trophies**, **Forsaken Boss Trophies** (*unlocked after defeating each Boss*), and **Ashlands / Deep North Gemstones** — with a **`10,000`-Chip Refresh Entire Assortment** button (`-15%` discount for Beggar Branch B) and a live **Casino Earnings Notice Board**.
+
+---
+
 ### ⚙️ Installation & Configuration
 1. Install **BepInExPack Valheim** and **Jötunn**.
 2. Install **Path of the Fallen** via Thunderstore Mod Manager / r2modman (or extract `PathOfTheFallen.dll` into `BepInEx/plugins/`).
@@ -117,6 +125,9 @@ Removes boss **Vegvisir** runestones from the overworld and dungeons (or optiona
 | `enemyoverhaul map` / `enemyoverhaul map clear` | Show or clear map pins for all active **Cursed Dungeons** |
 | `enemyoverhaul cursedungeon` / `enemyoverhaul uncurse` | Force-curse & seal (or unseal) the nearest/current dungeon |
 | `enemyoverhaul status` | Print debug status of the current dungeon |
+| `casino locate` / `casino tp` / `casino spawn` | Locate, teleport to, or spawn the Mistlands Dvergr Casino |
+| `casino buildmode` / `casino place <name>` | Toggle Hammer building for all Casino tables/slots or place an NPC/table |
+| `casino chips [amount]` / `casino restock [0..7\|all]` | Grant Casino Chips or refill Hazardor's Idol Vault stock |
 
 #### All Item & Building Prefab IDs
 | Prefab ID | Item / Piece Name | Category |
@@ -136,6 +147,8 @@ Removes boss **Vegvisir** runestones from the overworld and dungeons (or optiona
 | `RebirthScroll` | Scroll of Rebirth | Class Respec Consumable (also sold by Hildir for `1000` Coins) |
 | `piece_enchanting_table` | Enchanting Table | Boss Soul Enchanting Station (Base Lvl 1) |
 | `piece_enchant_ext_elder` / `piece_enchant_ext_bonemass` / `piece_enchant_ext_moder` / `piece_enchant_ext_yagluth` | Station Extensions (`+1` Lvl each) | Upgrades Enchanting Table up to Lvl 5 |
+| `CasinoChip` | Dvergr Casino Chip | Casino Currency & Vault Token (`1 Chip = 10 Coins`, stack `999,999`) |
+| `CasinoTable_Roulette` / `CasinoTable_Blackjack` / `CasinoTable_Poker` / `CasinoTable_PokerVIP` / `CasinoTable_Dice` / `CasinoMachine_Slots` | 3D Casino Gaming Stations | Multiplayer Roulette, Blackjack, Standard/VIP Poker, Monopoly & Eitr Slots |
 
 ---
 ---
@@ -228,6 +241,14 @@ Removes boss **Vegvisir** runestones from the overworld and dungeons (or optiona
 
 ---
 
+### 🎰 6. Казино двергов в Туманных землях (`Dvergr Casino`)
+Отыщите в Туманных землях защищённый магическим куполом игорный дом двергов (общая метка на карте открывается для всех игроков на сервере):
+- **Вегасир (Касса `1:1` и Личный Банк):** Обменивайте монеты на **Фишки казино двергов** (`1 фишка = 10 монет` без комиссии, стаки фишек и золота до `999 999`) и сдавайте фишки на хранение в **Личный Банк Вегасира**.
+- **Крупьир и 5 интерактивных 3D-игр за столами:** **Техасский Холдем Покер** (*«Обычный: `10 – 10 000`»* и *«★ VIP Большие ставки: от `1 000`, без лимита»*), **Блэкджек «21»** (*боковые ставки «Пара» и «21+3», Сплит, Удвоение, Страховка, Сдача карт*), **Настольная 3D-Монополия на 40 клеток** (*против настраиваемых Дилера и Бота с наградой `x5` / `x3` от прибыли*), **Европейская Рулетка (`0–36`)** и **Механический Эйтр-Слот (`~98.7%` отдачи)**.
+- **Хранилище реликвий Азартора (4 вкладки) и Доска объявлений:** Покупайте за фишки **Благословенные идолы и Идолы Разрушения**, **Трофеи мобов для чар**, **Трофеи Боссов** (*открываются строго после убийства босса*), а также **Самоцветы Пепельных земель и Дальнего Севера** — с кнопкой **«⟳ Обновить ассортимент (`10 000`)»** (скидка `-15%` у Ветки Б Нищего) и настенной **Доской заработка казино**.
+
+---
+
 ### ⚙️ Установка и настройка
 1. Установите **BepInExPack Valheim** и **Jötunn**.
 2. Установите **Path of the Fallen** через Thunderstore Mod Manager / r2modman (или поместите `PathOfTheFallen.dll` в `BepInEx/plugins/`).
@@ -260,6 +281,9 @@ Removes boss **Vegvisir** runestones from the overworld and dungeons (or optiona
 | `enemyoverhaul map` / `enemyoverhaul map clear` | Показать или убрать на карте метки всех активных **Проклятых подземелий** |
 | `enemyoverhaul cursedungeon` / `enemyoverhaul uncurse` | Принудительно запечатать проклятием (или очистить) текущее подземелье |
 | `enemyoverhaul status` | Показать статус и отладочную информацию текущего подземелья |
+| `casino locate` / `casino tp` / `casino spawn` | Найти на карте, телепортироваться ко входу или заспавнить Казино двергов |
+| `casino buildmode` / `casino place <имя>` | Включить столы казино в молотке (вкладка Мебель) или поставить стол/НПС |
+| `casino chips [кол-во]` / `casino restock [0..7\|all]` | Выдать фишки казино или пополнить запасы лавки Азартора |
 
 #### ID оружия, посохов и реликвий
 | ID префаба | Название | Тип / Биом |
@@ -302,3 +326,5 @@ Removes boss **Vegvisir** runestones from the overworld and dungeons (or optiona
 | `piece_enchant_ext_bonemass` | Ядовитая урна Массы Костей | Улучшение Стола зачарования `+1` (до Ур. 3) |
 | `piece_enchant_ext_moder` | Кристальный алтарь Моудер | Улучшение Стола зачарования `+1` (до Ур. 4) |
 | `piece_enchant_ext_yagluth` | Вечное пламя Яглута | Улучшение Стола зачарования `+1` (до Ур. 5) |
+| `CasinoChip` | Фишка казино двергов | Валюта казино и вкладов в Банк (`1 фишка = 10 монет`, стак `999 999`) |
+| `CasinoTable_Roulette` / `CasinoTable_Blackjack` / `CasinoTable_Poker` / `CasinoTable_PokerVIP` / `CasinoTable_Dice` / `CasinoMachine_Slots` | Игровые 3D-столы и автомат казино | Рулетка, Блэкджек, Обычный и VIP Покер, 3D-Монополия и Эйтр-Слот |
