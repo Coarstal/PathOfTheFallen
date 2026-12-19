@@ -214,6 +214,20 @@ namespace CoarstalsRPClasses
                     {
                         ScaleCombatDamageOnly(ref hitData.m_damage, Mathf.Max(0.05f, 1f - RPClassConfig.ThiefRangedDamagePenalty.Value));
                     }
+
+                    // Branch B1 ("Envenomed Blades"): apply +30% of weapon physical hit directly as native poison damage
+                    Player thf = m_character as Player;
+                    if (thf != null &&
+                        skill != Skills.SkillType.WoodCutting &&
+                        skill != Skills.SkillType.Pickaxes &&
+                        RPClassEvolutionManager.HasThiefNode(thf, RPClassEvolutionManager.NodeB1))
+                    {
+                        float physHit = hitData.m_damage.m_blunt + hitData.m_damage.m_slash + hitData.m_damage.m_pierce;
+                        if (physHit > 0.05f)
+                        {
+                            hitData.m_damage.m_poison += physHit * 0.30f;
+                        }
+                    }
                     break;
                 }
 

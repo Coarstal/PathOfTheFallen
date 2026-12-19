@@ -1044,6 +1044,35 @@ namespace WeaponAttributesMod
     [HarmonyPatch(typeof(ItemDrop.ItemData), "GetTooltip", new Type[] { typeof(ItemDrop.ItemData), typeof(int), typeof(bool), typeof(float), typeof(int), typeof(bool) })]
     public static class Patch_ItemData_GetTooltip
     {
+        private static readonly string[] s_damageTokens = new string[]
+        {
+            "\n$inventory_damage",
+            "\n$inventory_blunt",
+            "\n$inventory_slash",
+            "\n$inventory_pierce",
+            "\n$inventory_fire",
+            "\n$inventory_frost",
+            "\n$inventory_lightning",
+            "\n$inventory_poison",
+            "\n$inventory_spirit"
+        };
+
+        private static string InsertDamageLineAfterNativeBlock(string tooltip, string lineToInsert)
+        {
+            if (string.IsNullOrEmpty(tooltip) || string.IsNullOrEmpty(lineToInsert)) return tooltip;
+            int lastIdx = -1;
+            for (int i = 0; i < s_damageTokens.Length; i++)
+            {
+                int idx = tooltip.LastIndexOf(s_damageTokens[i], StringComparison.Ordinal);
+                if (idx > lastIdx) lastIdx = idx;
+            }
+            if (lastIdx < 0) return null;
+
+            int lineEnd = tooltip.IndexOf('\n', lastIdx + 1);
+            if (lineEnd < 0) return tooltip + lineToInsert;
+            return tooltip.Insert(lineEnd, lineToInsert);
+        }
+
         public static void Postfix(ItemDrop.ItemData item, int qualityLevel, ref string __result)
         {
             if (item == null || !WeaponAttributesPlugin.IsActive) return;
@@ -1054,39 +1083,90 @@ namespace WeaponAttributesMod
                 return;
             }
 
-            string enchantStr = WeaponAttributesPlugin.GetAttributeEnchantString(item);
-            if (string.IsNullOrEmpty(enchantStr)) return;
-
-            string[] attrs = enchantStr.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            if (attrs.Length == 0) return;
-
-            int enchantLevel = Mathf.Clamp(WeaponAttributesPlugin.GetEnchantLevel(item), 1, 5);
-            float perAttr = WeaponAttributesPlugin.GetEnchantDamagePerAttribute(item, attrs, enchantLevel, qualityLevel);
-            if (perAttr <= 0f) return;
-
-            string suffix = "";
-            if (WeaponAttributesPlugin.IsPureSummonStaff(item))
-            {
-                suffix = WeaponAttributesLocalization.Loc("$wa_summon_suffix");
-            }
-            else if (WeaponAttributesPlugin.IsHybridSummonStaff(item))
-            {
-                suffix = WeaponAttributesLocalization.Loc("$wa_roots_suffix");
-            }
-
             StringBuilder sb = new StringBuilder();
-            sb.Append("\n<color=#A020F0>");
-            sb.Append(string.Format(WeaponAttributesLocalization.Loc("$wa_tooltip_header"), enchantLevel));
-            sb.Append("</color>");
-            string formattedVal = WeaponAttributesPlugin.FormatEnchantValue(perAttr);
-            for (int i = 0; i < attrs.Length; i++)
+
+            // Thief Branch B1 ("Envenomed Blades") weapon poison line on the currently held weapon
+            Player localPlayer = Player.m_localPlayer;
+            if (localPlayer != null)
             {
-                string attrName = WeaponAttributesPlugin.GetAttributeNameLocalized(attrs[i]);
-                sb.Append(string.Format("\n  {0}{1}: <color=#00FFFF>+{2}</color>", attrName, suffix, formattedVal));
+                string thiefPoisonLine = CoarstalsRPClasses.RPThiefEvolutionCombat.BuildHeldWeaponPoisonTooltipLine(localPlayer, item, qualityLevel);
+                if (!string.IsNullOrEmpty(thiefPoisonLine))
+                {
+                    string inserted = InsertDamageLineAfterNativeBlock(__result, thiefPoisonLine);
+                    if (inserted != null)
+                    {
+                        __result = inserted;
+                    }
+                    else
+                    {
+                        sb.Append(thiefPoisonLine);
+                    }
+                }
             }
 
-            // Append at the very bottom (below movement speed modifier, etc.)
-            __result += sb.ToString();
+            string enchantStr = WeaponAttributesPlugin.GetAttributeEnchantString(item);
+            if (!string.IsNullOrEmpty(enchantStr))
+            {
+                string[] attrs = enchantStr.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                if (attrs.Length > 0)
+                {
+                    int enchantLevel = Mathf.Clamp(WeaponAttributesPlugin.GetEnchantLevel(item), 1, 5);
+                    float perAttr = WeaponAttributesPlugin.GetEnchantDamagePerAttribute(item, attrs, enchantLevel, qualityLevel);
+                    if (perAttr > 0f)
+                    {
+                        string suffix = "";
+                        if (WeaponAttributesPlugin.IsPureSummonStaff(item))
+                        {
+                            suffix = WeaponAttributesLocalization.Loc("$wa_summon_suffix");
+                        }
+                        else if (WeaponAttributesPlugin.IsHybridSummonStaff(item))
+                        {
+                            suffix = WeaponAttributesLocalization.Loc("$wa_roots_suffix");
+                        }
+
+                        sb.Append("\n<color=#A020F0>");
+                        sb.Append(string.Format(WeaponAttributesLocalization.Loc("$wa_tooltip_header"), enchantLevel));
+                        sb.Append("</color>");
+                        string formattedVal = WeaponAttributesPlugin.FormatEnchantValue(perAttr);
+                        for (int i = 0; i < attrs.Length; i++)
+                        {
+                            string attrName = WeaponAttributesPlugin.GetAttributeNameLocalized(attrs[i]);
+                            sb.Append(string.Format("\n  {0}{1}: <color=#00FFFF>+{2}</color>", attrName, suffix, formattedVal));
+                        }
+                    }
+                }
+            }
+
+            // Forge of Potential +12 / +16 mastery bonuses (also shown in Forge preview via qualityLevel)
+            int effQual = qualityLevel > 0 ? qualityLevel : item.m_quality;
+            if (SacredIdolsSystem.IsArmorSpeedPiece(item) && effQual >= SacredIdolsSystem.MaxArmorForgeQuality)
+            {
+                sb.Append("\n<color=#FFD700>");
+                sb.Append(WeaponAttributesLocalization.Loc("$wa_mastery_armor12"));
+                sb.Append("</color>");
+            }
+            else if (SacredIdolsSystem.IsShieldItem(item) && effQual >= SacredIdolsSystem.MaxArmorForgeQuality)
+            {
+                sb.Append("\n<color=#FFD700>");
+                sb.Append(WeaponAttributesLocalization.Loc("$wa_mastery_shield12"));
+                sb.Append("</color>");
+            }
+            else if (effQual >= SacredIdolsSystem.MaxWeaponForgeQuality &&
+                     (WeaponAttributesPlugin.IsWeapon(item) ||
+                      (item.m_shared != null &&
+                       (item.m_shared.m_skillType == Skills.SkillType.ElementalMagic ||
+                        item.m_shared.m_skillType == Skills.SkillType.BloodMagic))))
+            {
+                sb.Append("\n<color=#FFD700>");
+                sb.Append(WeaponAttributesLocalization.Loc("$wa_mastery_weapon16"));
+                sb.Append("</color>");
+            }
+
+            if (sb.Length > 0)
+            {
+                // Append at the very bottom (below movement speed modifier, etc.)
+                __result += sb.ToString();
+            }
         }
     }
 
@@ -3452,8 +3532,44 @@ namespace WeaponAttributesMod
 
             if (recipe != null && SacredIdolsSystem.IsCustomIdolRecipe(recipe))
             {
-                SacredIdolsSystem.AppendSelectedRecipeDescription(__instance, recipe);
+                PropertyInfo itemPropC = rdpObj.GetType().GetProperty("ItemData");
+                ItemDrop.ItemData targetC = itemPropC != null ? (ItemDrop.ItemData)itemPropC.GetValue(rdpObj, null) : null;
+                SacredIdolsSystem.AppendSelectedRecipeDescription(__instance, recipe, targetC);
+                if (targetC != null && targetC.m_quality >= SacredIdolsSystem.GetMaxSacredIdolQuality(targetC))
+                {
+                    if (__instance.m_craftButton != null) __instance.m_craftButton.interactable = false;
+                    if (__instance.m_itemCraftType != null) __instance.m_itemCraftType.text = Localization.instance.Localize("$inventory_maxquality");
+                }
                 return;
+            }
+
+            CraftingStation stNow = player.GetCurrentCraftingStation();
+            if (stNow != null && stNow.m_upgrader && recipe != null && !SacredIdolsSystem.IsCustomIdolRecipe(recipe))
+            {
+                PropertyInfo itemPropU = rdpObj.GetType().GetProperty("ItemData");
+                ItemDrop.ItemData targetU = itemPropU != null ? (ItemDrop.ItemData)itemPropU.GetValue(rdpObj, null) : null;
+                if (targetU != null)
+                {
+                    int maxForgeU = SacredIdolsSystem.GetMaxForgeQuality(targetU);
+                    int maxSacredU = SacredIdolsSystem.GetMaxSacredIdolQuality(targetU);
+                    if (targetU.m_quality >= maxForgeU)
+                    {
+                        if (__instance.m_craftButton != null) __instance.m_craftButton.interactable = false;
+                        if (__instance.m_itemCraftType != null) __instance.m_itemCraftType.text = Localization.instance.Localize("$inventory_maxquality");
+                    }
+                    else if (targetU.m_quality == maxSacredU && __instance.m_recipeDecription != null)
+                    {
+                        string finalNote = string.Format(
+                            WeaponAttributesLocalization.Loc("$wa_note_final_regular_fmt"),
+                            maxSacredU,
+                            maxForgeU);
+                        string curDesc = __instance.m_recipeDecription.text ?? "";
+                        if (!curDesc.Contains(finalNote))
+                        {
+                            __instance.m_recipeDecription.text = string.Format("{0}\n<color=#FFB84D>{1}</color>", curDesc, finalNote);
+                        }
+                    }
+                }
             }
 
             if (recipe != null && Patch_InventoryGui_UpdateRecipeList.IsOurRecipe(recipe))
@@ -4285,6 +4401,16 @@ namespace WeaponAttributesMod
             ItemDrop.ItemData upgradeItem = m_craftUpgradeItemField != null ? (ItemDrop.ItemData)m_craftUpgradeItemField.GetValue(__instance) : null;
             if (upgradeItem != null)
             {
+                CraftingStation upSt = player != null ? player.GetCurrentCraftingStation() : null;
+                if (upSt != null && upSt.m_upgrader && upgradeItem.m_quality >= SacredIdolsSystem.GetMaxForgeQuality(upgradeItem))
+                {
+                    if (player != null)
+                    {
+                        player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$inventory_maxquality"));
+                    }
+                    return false;
+                }
+
                 float breakPct = GetActiveUpgraderBreakReturnFraction(player, currentRecipe, upgradeItem);
                 if (breakPct > 0f && player != null && player.GetInventory() != null && player.GetInventory().ContainsItem(upgradeItem))
                 {
@@ -4339,6 +4465,37 @@ namespace WeaponAttributesMod
                         }
                     }
                     return;
+                }
+
+                // Enforce hard Forge of Potential ceilings (12 armor/shield, 16 weapons) even if a vanilla Idol has multi-step upgrade steps
+                if (s_preCraftUpgradeItemRef != null)
+                {
+                    int preCap = SacredIdolsSystem.GetMaxForgeQuality(s_preCraftUpgradeItemRef);
+                    if (s_preCraftUpgradeItemRef.m_quality > preCap)
+                    {
+                        s_preCraftUpgradeItemRef.m_quality = preCap;
+                    }
+                }
+                if (player != null && player.GetInventory() != null)
+                {
+                    CraftingStation curStation = player.GetCurrentCraftingStation();
+                    if (curStation != null && curStation.m_upgrader)
+                    {
+                        List<ItemDrop.ItemData> invItems = player.GetInventory().GetAllItems();
+                        for (int ci = 0; ci < invItems.Count; ci++)
+                        {
+                            ItemDrop.ItemData invItem = invItems[ci];
+                            if (invItem != null && invItem.m_shared != null && invItem.m_shared.m_maxQuality > 1)
+                            {
+                                int cap = SacredIdolsSystem.GetMaxForgeQuality(invItem);
+                                if (invItem.m_quality > cap)
+                                {
+                                    invItem.m_quality = cap;
+                                }
+                            }
+                        }
+                        SacredIdolsSystem.RefreshPlayerEquipmentModifiers(player);
+                    }
                 }
 
                 if (!string.IsNullOrEmpty(WeaponAttributesPlugin.m_upgradingEnchant) && player != null)

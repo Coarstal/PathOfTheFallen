@@ -23,10 +23,69 @@ namespace WeaponAttributesMod
     public static class SacredIdolsSystem
     {
         public const int TierCount = 8; // 0 = Wooden .. 7 = Bloodgold
+        public const int MaxWeaponSacredIdolQuality = 15;
+        public const int MaxWeaponForgeQuality = 16;
+        public const int MaxArmorSacredIdolQuality = 11;
+        public const int MaxArmorForgeQuality = 12;
+        public const float DestructionIdolUpgradeChance = 0.30f;
+
+        // Backwards-compatible aliases for weapon ceiling
+        public const int MaxSacredIdolQuality = 15;
+        public const int MaxForgeOfPotentialQuality = 16;
         public const string BlessedPrefix = "Blessed";
         public const string DestructionPrefix = "Destruction";
         public const string CustomRecipeBlessedPrefix = "Recipe_PotF_IdolBlessed__";
         public const string CustomRecipeDestrPrefix = "Recipe_PotF_IdolDestr__";
+
+        private static readonly MethodInfo s_playerUpdateModifiersMethod = typeof(Player).GetMethod("UpdateModifiers", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        public static bool IsArmorSpeedPiece(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null) return false;
+            ItemDrop.ItemData.ItemType t = item.m_shared.m_itemType;
+            return t == ItemDrop.ItemData.ItemType.Helmet ||
+                   t == ItemDrop.ItemData.ItemType.Chest ||
+                   t == ItemDrop.ItemData.ItemType.Legs ||
+                   t == ItemDrop.ItemData.ItemType.Shoulder;
+        }
+
+        public static bool IsShieldItem(ItemDrop.ItemData item)
+        {
+            return item != null && item.m_shared != null && item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Shield;
+        }
+
+        public static bool IsArmorOrShieldItem(ItemDrop.ItemData item)
+        {
+            return IsArmorSpeedPiece(item) || IsShieldItem(item);
+        }
+
+        public static int GetMaxForgeQuality(ItemDrop.ItemData item)
+        {
+            return IsArmorOrShieldItem(item) ? MaxArmorForgeQuality : MaxWeaponForgeQuality;
+        }
+
+        public static int GetMaxSacredIdolQuality(ItemDrop.ItemData item)
+        {
+            return IsArmorOrShieldItem(item) ? MaxArmorSacredIdolQuality : MaxWeaponSacredIdolQuality;
+        }
+
+        public static bool HasPlus16WeaponSpeedBonus(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null || item.m_quality < MaxWeaponForgeQuality) return false;
+            return WeaponAttributesPlugin.IsWeapon(item) ||
+                   item.m_shared.m_skillType == Skills.SkillType.ElementalMagic ||
+                   item.m_shared.m_skillType == Skills.SkillType.BloodMagic;
+        }
+
+        public static void RefreshPlayerEquipmentModifiers(Player player)
+        {
+            if (player == null || s_playerUpdateModifiersMethod == null) return;
+            try
+            {
+                s_playerUpdateModifiersMethod.Invoke(player, null);
+            }
+            catch (Exception) { }
+        }
 
         public static ConfigEntry<float> ChampionBlessedIdolDropChance;
         public static ConfigEntry<float> BossDestructionIdolDropChance;
@@ -463,7 +522,7 @@ namespace WeaponAttributesMod
                 sh.m_breakChance = 0f;
                 if (vanDrop != null && vanDrop.m_itemData != null && vanDrop.m_itemData.m_shared != null)
                 {
-                    sh.m_upgradeChance = vanDrop.m_itemData.m_shared.m_upgradeChance;
+                    sh.m_upgradeChance = isDestruction ? DestructionIdolUpgradeChance : vanDrop.m_itemData.m_shared.m_upgradeChance;
                     sh.m_successUpgradeSteps = vanDrop.m_itemData.m_shared.m_successUpgradeSteps;
                     sh.m_weight = vanDrop.m_itemData.m_shared.m_weight;
                 }
@@ -522,7 +581,7 @@ namespace WeaponAttributesMod
             if (id == null || id.m_itemData == null || id.m_itemData.m_shared == null) return;
 
             ItemDrop.ItemData.SharedData sh = id.m_itemData.m_shared;
-            sh.m_upgradeChance = donorShared.m_upgradeChance;
+            sh.m_upgradeChance = isDestruction ? DestructionIdolUpgradeChance : donorShared.m_upgradeChance;
             sh.m_successUpgradeSteps = donorShared.m_successUpgradeSteps;
             sh.m_weight = donorShared.m_weight;
             sh.m_breakChance = 0f;
@@ -860,6 +919,34 @@ namespace WeaponAttributesMod
             PropertyInfo itemProp = null;
             PropertyInfo elemProp = null;
             PropertyInfo canCraftProp = null;
+            bool removedAnyMaxed = false;
+
+            for (int i = avail.Count - 1; i >= 0; i--)
+            {
+                object pair = avail[i];
+                if (pair == null) continue;
+                if (recProp == null)
+                {
+                    Type pt = pair.GetType();
+                    recProp = pt.GetProperty("Recipe");
+                    itemProp = pt.GetProperty("ItemData");
+                    elemProp = pt.GetProperty("InterfaceElement");
+                    canCraftProp = pt.GetProperty("CanCraft");
+                }
+                if (itemProp == null) break;
+
+                ItemDrop.ItemData it = itemProp.GetValue(pair, null) as ItemDrop.ItemData;
+                if (it != null && it.m_quality >= GetMaxForgeQuality(it))
+                {
+                    if (elemProp != null)
+                    {
+                        GameObject el = elemProp.GetValue(pair, null) as GameObject;
+                        if (el != null) UnityEngine.Object.Destroy(el);
+                    }
+                    avail.RemoveAt(i);
+                    removedAnyMaxed = true;
+                }
+            }
 
             for (int i = 0; i < avail.Count; i++)
             {
@@ -878,6 +965,8 @@ namespace WeaponAttributesMod
                 Recipe rec = recProp.GetValue(pair, null) as Recipe;
                 ItemDrop.ItemData it = itemProp.GetValue(pair, null) as ItemDrop.ItemData;
                 if (rec == null || it == null || IsCustomIdolRecipe(rec) || rec.m_resources == null) continue;
+                // Blessed & Destruction Idols stop strictly at 15 (weapons) or 11 (armor/shields); final step uses regular vanilla Idol only!
+                if (it.m_quality >= GetMaxSacredIdolQuality(it)) continue;
 
                 for (int r = 0; r < rec.m_resources.Length; r++)
                 {
@@ -899,7 +988,7 @@ namespace WeaponAttributesMod
                 }
             }
 
-            if (entries.Count == 0) return;
+            if (entries.Count == 0 && !removedAnyMaxed) return;
 
             bool addedAny = false;
             bool freeCheat = player.NoCostCheat();
@@ -960,7 +1049,7 @@ namespace WeaponAttributesMod
                 }
             }
 
-            if (!addedAny) return;
+            if (!addedAny && !removedAnyMaxed) return;
 
             // Stable reorder: keep all craftable rows (including newly added [Blessed] / [Destruction] rows) above uncraftable gray rows!
             if (canCraftProp != null && elemProp != null)
@@ -1038,11 +1127,14 @@ namespace WeaponAttributesMod
             }
         }
 
-        public static void AppendSelectedRecipeDescription(InventoryGui gui, Recipe recipe)
+        public static void AppendSelectedRecipeDescription(InventoryGui gui, Recipe recipe, ItemDrop.ItemData targetItem)
         {
             if (gui == null || gui.m_recipeDecription == null || !IsCustomIdolRecipe(recipe)) return;
             bool isDestr = IsDestructionIdolRecipe(recipe);
-            string note = WeaponAttributesLocalization.Loc(isDestr ? "$wa_upgrader_note_destr" : "$wa_upgrader_note_blessed");
+            int maxSacred = GetMaxSacredIdolQuality(targetItem);
+            string note = string.Format(
+                WeaponAttributesLocalization.Loc(isDestr ? "$wa_upgrader_note_destr_fmt" : "$wa_upgrader_note_blessed_fmt"),
+                maxSacred);
             string hex = isDestr ? "#FF6666" : "#FFE066";
             string cur = gui.m_recipeDecription.text ?? "";
             if (!cur.Contains(note))
@@ -1132,7 +1224,16 @@ namespace WeaponAttributesMod
                 }
 
                 bool isDestr = IsDestructionIdolRecipe(recipe);
+                int maxSacred = GetMaxSacredIdolQuality(upgradeItem);
+                int maxForge = GetMaxForgeQuality(upgradeItem);
                 int curQual = upgradeItem.m_quality;
+                if (curQual >= maxSacred)
+                {
+                    player.Message(
+                        MessageHud.MessageType.Center,
+                        string.Format(WeaponAttributesLocalization.Loc("$wa_msg_sacred_max_fmt"), maxSacred, maxForge));
+                    return true;
+                }
                 int nextQual = curQual + 1;
 
                 Piece.Requirement idolReq = null;
@@ -1195,7 +1296,7 @@ namespace WeaponAttributesMod
                 if (succeeded)
                 {
                     int steps = Mathf.Max(1, idolDrop.m_itemData.m_shared.m_successUpgradeSteps);
-                    upgradeItem.m_quality = curQual + steps;
+                    upgradeItem.m_quality = Mathf.Min(maxSacred, curQual + steps);
                     if (upgradeItem.m_shared.m_useDurability)
                     {
                         upgradeItem.m_durability = upgradeItem.GetMaxDurability();
@@ -1241,6 +1342,7 @@ namespace WeaponAttributesMod
                     }
                 }
 
+                RefreshPlayerEquipmentModifiers(player);
                 NotifyInventoryChangedSafe(inv);
 
                 if (updateCraftingPanelMethod != null)
@@ -1286,6 +1388,107 @@ namespace WeaponAttributesMod
             {
                 SacredIdolsSystem.TryDropBossDestructionIdol(__instance);
                 SacredIdolsSystem.TryDropStarredMonsterRegularIdol(__instance);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Player), "UpdateModifiers", new Type[0])]
+    public static class Patch_Player_UpdateModifiers_ArmorPlus12Speed
+    {
+        private static readonly FieldInfo s_equipModValuesField = typeof(Player).GetField("m_equipmentModifierValues", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo s_helmetField = typeof(Humanoid).GetField("m_helmetItem", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo s_chestField = typeof(Humanoid).GetField("m_chestItem", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo s_legField = typeof(Humanoid).GetField("m_legItem", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo s_shoulderField = typeof(Humanoid).GetField("m_shoulderItem", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        public static void Postfix(Player __instance)
+        {
+            if (__instance == null || !WeaponAttributesPlugin.IsActive || s_equipModValuesField == null) return;
+            float[] vals = s_equipModValuesField.GetValue(__instance) as float[];
+            if (vals == null || vals.Length == 0) return;
+
+            int bonusCount = 0;
+            ItemDrop.ItemData helm = s_helmetField != null ? s_helmetField.GetValue(__instance) as ItemDrop.ItemData : null;
+            ItemDrop.ItemData chest = s_chestField != null ? s_chestField.GetValue(__instance) as ItemDrop.ItemData : null;
+            ItemDrop.ItemData legs = s_legField != null ? s_legField.GetValue(__instance) as ItemDrop.ItemData : null;
+            ItemDrop.ItemData cape = s_shoulderField != null ? s_shoulderField.GetValue(__instance) as ItemDrop.ItemData : null;
+
+            if (helm != null && helm.m_quality >= SacredIdolsSystem.MaxArmorForgeQuality) bonusCount++;
+            if (chest != null && chest.m_quality >= SacredIdolsSystem.MaxArmorForgeQuality) bonusCount++;
+            if (legs != null && legs.m_quality >= SacredIdolsSystem.MaxArmorForgeQuality) bonusCount++;
+            if (cape != null && cape.m_quality >= SacredIdolsSystem.MaxArmorForgeQuality) bonusCount++;
+
+            if (bonusCount > 0)
+            {
+                vals[0] += bonusCount * 0.025f;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Player), "UpdateFood", new Type[] { typeof(float), typeof(bool) })]
+    public static class Patch_Player_UpdateFood_ShieldPlus12Regen
+    {
+        private static readonly FieldInfo s_foodRegenTimerField = typeof(Player).GetField("m_foodRegenTimer", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        public static void Prefix(Player __instance, float dt, bool forceUpdate, out bool __state)
+        {
+            __state = false;
+            if (!forceUpdate && WeaponAttributesPlugin.IsActive && __instance != null && s_foodRegenTimerField != null)
+            {
+                float cur = (float)s_foodRegenTimerField.GetValue(__instance);
+                if (cur + dt >= 10f)
+                {
+                    __state = true;
+                }
+            }
+        }
+
+        public static void Postfix(Player __instance, bool __state)
+        {
+            if (!__state || !WeaponAttributesPlugin.IsActive || __instance == null || __instance.IsDead()) return;
+
+            ItemDrop.ItemData left = CoarstalsRPClasses.RPClassEvolutionManager.GetEquippedLeftItem(__instance);
+            if (!SacredIdolsSystem.IsShieldItem(left) || left.m_quality < SacredIdolsSystem.MaxArmorForgeQuality) return;
+            if (__instance.GetHealth() >= __instance.GetMaxHealth() - 0.01f) return;
+
+            float mult = 1f;
+            SEMan sem = __instance.GetSEMan();
+            if (sem != null)
+            {
+                sem.ModifyHealthRegen(ref mult);
+            }
+            __instance.Heal(10f * mult, true);
+        }
+    }
+
+    [HarmonyPatch(typeof(Player), "UpdateAttackBowDraw", new Type[] { typeof(ItemDrop.ItemData), typeof(float) })]
+    public static class Patch_Player_UpdateAttackBowDraw_WeaponPlus16
+    {
+        private static readonly FieldInfo s_attackDrawTimeField = typeof(Humanoid).GetField("m_attackDrawTime", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        public static void Postfix(Player __instance, ItemDrop.ItemData weapon, float dt)
+        {
+            if (!WeaponAttributesPlugin.IsActive || __instance == null || __instance != Player.m_localPlayer) return;
+            if (weapon == null || weapon.m_quality < SacredIdolsSystem.MaxWeaponForgeQuality || s_attackDrawTimeField == null) return;
+            if (!__instance.IsDrawingBow()) return;
+
+            float cur = (float)s_attackDrawTimeField.GetValue(__instance);
+            if (cur > 0f)
+            {
+                s_attackDrawTimeField.SetValue(__instance, cur + dt * 0.10f);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemDrop.ItemData), "GetWeaponLoadingTime", new Type[0])]
+    public static class Patch_ItemData_GetWeaponLoadingTime_WeaponPlus16
+    {
+        public static void Postfix(ItemDrop.ItemData __instance, ref float __result)
+        {
+            if (!WeaponAttributesPlugin.IsActive || __instance == null) return;
+            if (__instance.m_quality >= SacredIdolsSystem.MaxWeaponForgeQuality && __result > 0.01f)
+            {
+                __result /= 1.10f;
             }
         }
     }

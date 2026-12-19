@@ -333,8 +333,8 @@ namespace CoarstalsRPClasses
                 { "rp_thf_relic2_desc", "<color=#D8C8A8><i>Accelerates your footwork throughout Ultimate Evasion.</i></color>\n\n• Movement Speed (during Ultimate Evasion): <color=#80E878>+25%</color>\n\n<color=#B8A888>Duration: <color=#FFD278>30s</color>  •  Cooldown: <color=#FFD278>10 min</color></color>" },
 
                 { "rp_thf_b1_title", "Envenomed Blades" },
-                { "rp_thf_b1_sub", "Neurotoxin & Enemy Weakening" },
-                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Coats all knife and claw strikes in crippling neurotoxin.</i></color>\n\n• Neurotoxin Poison Damage: <color=#80E878>30%</color> of physical hit damage\n• Poisoned Enemy Damage Dealt: <color=#80E878>-15%</color>\n• Knife & Claw Skill XP: <color=#80E878>+100%</color>\n\n<color=#B8A888>Duration: <color=#FFD278>5s</color></color>" },
+                { "rp_thf_b1_sub", "Weapon Poison & Enemy Weakening" },
+                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Applies poison directly to the weapon currently held in your hand.</i></color>\n\n• Held Weapon Poison Damage: <color=#80E878>+30%</color> of physical damage (displayed on the weapon)\n• Poisoned Enemy Damage Dealt: <color=#80E878>-15%</color>\n• Knife & Claw Skill XP: <color=#80E878>+100%</color>\n\n<color=#B8A888>Weakening Duration: <color=#FFD278>5s</color></color>" },
 
                 { "rp_thf_b2_title", "Shadow Marauder" },
                 { "rp_thf_b2_sub", "Pickpocket & Trophy Hunter" },
@@ -386,7 +386,7 @@ namespace CoarstalsRPClasses
                 { "rp_hnt_relic1_title", "Dead Eye" },
                 { "rp_hnt_relic1_hud", "Dead Eye" },
                 { "rp_hnt_relic1_sub", "Active Class Relic • 30s / 10 min Cooldown" },
-                { "rp_hnt_relic1_desc", "<color=#D8C8A8><i>Enters a state of lethal ranged focus at the cost of mobility.</i></color>\n\n• Bow, Crossbow & Thrown Spear Damage: <color=#80E878>+45%</color>\n• Bow Draw & Crossbow Reload Speed: <color=#80E878>+50%</color>\n• Ammunition Consumption: <color=#80E878>-100%</color> (free shots)\n• Movement Speed: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Control</color>: Press [Z] again to end stance early\n\n<color=#B8A888>Duration: <color=#FFD278>30s</color>  •  Cooldown: <color=#FFD278>10 min</color></color>" },
+                { "rp_hnt_relic1_desc", "<color=#D8C8A8><i>Enters a state of lethal ranged focus at the cost of mobility.</i></color>\n\n• Bow, Crossbow & Thrown Spear Damage: <color=#80E878>+45%</color>\n• Bow Draw & Crossbow Reload Speed: <color=#80E878>+50%</color>\n• Ammunition Consumption: <color=#80E878>-100%</color> (free shots)\n• <color=#FFD278>Armor-Piercing</color>: Ignores all Pierce resistance/immunity (100% white damage)\n• <color=#FFD278>Weak-Spot Shot</color>: Empowered combo (x2) hits act as a Weak Spot (<color=#FFD84D>x1.5 yellow crit</color>)\n• Movement Speed: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Control</color>: Press [Z] again to end stance early\n\n<color=#B8A888>Duration: <color=#FFD278>30s</color>  •  Cooldown: <color=#FFD278>10 min</color></color>" },
 
                 { "rp_hnt_relic2_title", "Awakening: Piercing Sight" },
                 { "rp_hnt_relic2_sub", "Relic Awakening • Dead Eye" },
@@ -410,8 +410,8 @@ namespace CoarstalsRPClasses
 
                 // Hunter Status Effects
                 { "rp_se_dead_eye", "Dead Eye" },
-                { "rp_se_dead_eye_desc", "<color=#D8C8A8><i>Focused marksman stance.</i></color>\n\n• Ranged & Spear Throw Damage: <color=#80E878>+45%</color>\n• Draw & Reload Speed: <color=#80E878>+50%</color>\n• Ammo Cost: <color=#80E878>0%</color>\n• Movement Speed: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Control</color>: Press [Z] to end early" },
-                { "rp_se_dead_eye_up_desc", "<color=#D8C8A8><i>Awakened marksman focus.</i></color>\n\n• Ranged & Spear Throw Damage: <color=#80E878>+45%</color>\n• Draw & Reload Speed: <color=#80E878>+50%</color>\n• Ammo Cost: <color=#80E878>0%</color>\n• <color=#FFD278>Penetration</color>: Pierces 1st enemy hit" },
+                { "rp_se_dead_eye_desc", "<color=#D8C8A8><i>Focused marksman stance.</i></color>\n\n• Ranged & Spear Throw Damage: <color=#80E878>+45%</color>\n• Draw & Reload Speed: <color=#80E878>+50%</color>\n• Ammo Cost: <color=#80E878>0%</color>\n• Ignores Pierce resistance (white dmg); x2 shot hits Weak Spot (yellow x1.5)\n• Movement Speed: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Control</color>: Press [Z] to end early" },
+                { "rp_se_dead_eye_up_desc", "<color=#D8C8A8><i>Awakened marksman focus.</i></color>\n\n• Ranged & Spear Throw Damage: <color=#80E878>+45%</color>\n• Draw & Reload Speed: <color=#80E878>+50%</color>\n• Ammo Cost: <color=#80E878>0%</color>\n• Ignores Pierce resistance (white dmg); x2 shot hits Weak Spot (yellow x1.5)\n• <color=#FFD278>Penetration</color>: Pierces 1st enemy hit" },
                 { "rp_se_wild_hunt", "Wild Hunt Stride" },
                 { "rp_se_wild_hunt_desc", "<color=#D8C8A8><i>Swiftness triggered by a spear strike.</i></color>\n\n• Movement Speed: <color=#80E878>+20%</color>\n• Dodge Stamina Cost: <color=#80E878>-25%</color>" },
 
@@ -859,8 +859,8 @@ namespace CoarstalsRPClasses
                 { "rp_thf_relic2_desc", "<color=#D8C8A8><i>Придаёт стремительность каждому шагу под покровом дымки.</i></color>\n\n• Скорость передвижения (во время эффекта): <color=#80E878>+25%</color>\n\n<color=#B8A888>Длительность: <color=#FFD278>30 сек.</color>  •  Перезарядка: <color=#FFD278>10 мин.</color></color>" },
 
                 { "rp_thf_b1_title", "Смазанные Лезвия" },
-                { "rp_thf_b1_sub", "Нейротоксин и ослабление врагов" },
-                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Каждая атака кинжалами и когтями поражает цель парализующим токсином.</i></color>\n\n• Периодический урон ядом (нейротоксин): <color=#80E878>30%</color> от физического урона удара\n• Наносимый отравленным врагом урон: <color=#80E878>-15%</color>\n• Прокачка навыков «Ножи» и «Без оружия (когти)»: <color=#80E878>+100%</color>\n\n<color=#B8A888>Длительность токсина: <color=#FFD278>5 сек.</color></color>" },
+                { "rp_thf_b1_sub", "Яд на оружие и ослабление врагов" },
+                { "rp_thf_b1_desc", "<color=#D8C8A8><i>Добавляет урон ядом напрямую на оружие, которое вы держите в руке.</i></color>\n\n• Яд на оружии в руке: <color=#80E878>+30%</color> от физического урона (отображается на самом оружии)\n• Наносимый отравленным врагом урон: <color=#80E878>-15%</color>\n• Прокачка навыков «Ножи» и «Без оружия (когти)»: <color=#80E878>+100%</color>\n\n<color=#B8A888>Длительность ослабления: <color=#FFD278>5 сек.</color></color>" },
 
                 { "rp_thf_b2_title", "Мародёр Теней" },
                 { "rp_thf_b2_sub", "Карманная кража и добыча трофеев" },
@@ -912,7 +912,7 @@ namespace CoarstalsRPClasses
                 { "rp_hnt_relic1_title", "Смертельный Прицел" },
                 { "rp_hnt_relic1_hud", "Смерт. Прицел" },
                 { "rp_hnt_relic1_sub", "Классовая Реликвия • 30 сек. / Перезарядка 10 мин." },
-                { "rp_hnt_relic1_desc", "<color=#D8C8A8><i>Вводит стрелка в предельную боевую концентрацию ценой подвижности.</i></color>\n\n• Урон луков, арбалетов и метательных копий: <color=#80E878>+45%</color>\n• Скорость натяжения лука и перезарядки арбалета: <color=#80E878>+50%</color>\n• Расход стрел и болтов: <color=#80E878>-100%</color> (боеприпасы не тратятся)\n• Скорость передвижения: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Управление</color>: повторное нажатие [Z] завершает стойку досрочно\n\n<color=#B8A888>Длительность: <color=#FFD278>30 сек.</color>  •  Перезарядка: <color=#FFD278>10 мин.</color></color>" },
+                { "rp_hnt_relic1_desc", "<color=#D8C8A8><i>Вводит стрелка в предельную боевую концентрацию ценой подвижности.</i></color>\n\n• Урон луков, арбалетов и метательных копий: <color=#80E878>+45%</color>\n• Скорость натяжения лука и перезарядки арбалета: <color=#80E878>+50%</color>\n• Расход стрел и болтов: <color=#80E878>-100%</color> (боеприпасы не тратятся)\n• <color=#FFD278>Бронебойность</color>: игнорирует любой колющий резист/иммунитет (белый урон 100%)\n• <color=#FFD278>Уязвимое место</color>: усиленный (x2) выстрел бьёт как по уязвимому месту (<color=#FFD84D>x1.5, жёлтые цифры</color>)\n• Скорость передвижения: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Управление</color>: повторное нажатие [Z] завершает стойку досрочно\n\n<color=#B8A888>Длительность: <color=#FFD278>30 сек.</color>  •  Перезарядка: <color=#FFD278>10 мин.</color></color>" },
 
                 { "rp_hnt_relic2_title", "Пробуждение: Сквозной Взгляд" },
                 { "rp_hnt_relic2_sub", "Пробуждение Реликвии • Смертельный Прицел" },
@@ -936,8 +936,8 @@ namespace CoarstalsRPClasses
 
                 // Статус-эффекты Охотника
                 { "rp_se_dead_eye", "Смертельный Прицел" },
-                { "rp_se_dead_eye_desc", "<color=#D8C8A8><i>Предельная стрелковая концентрация.</i></color>\n\n• Урон дальнего боя и броска копья: <color=#80E878>+45%</color>\n• Скорость стрельбы и перезарядки: <color=#80E878>+50%</color>\n• Расход боеприпасов: <color=#80E878>0%</color>\n• Скорость передвижения: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Управление</color>: повторное [Z] завершает стойку" },
-                { "rp_se_dead_eye_up_desc", "<color=#D8C8A8><i>Пробуждённая концентрация стрелка.</i></color>\n\n• Урон дальнего боя и броска копья: <color=#80E878>+45%</color>\n• Скорость стрельбы и перезарядки: <color=#80E878>+50%</color>\n• Расход боеприпасов: <color=#80E878>0%</color>\n• <color=#FFD278>Пробитие</color>: снаряды прошивают первую цель насквозь" },
+                { "rp_se_dead_eye_desc", "<color=#D8C8A8><i>Предельная стрелковая концентрация.</i></color>\n\n• Урон дальнего боя и броска копья: <color=#80E878>+45%</color>\n• Скорость стрельбы и перезарядки: <color=#80E878>+50%</color>\n• Расход боеприпасов: <color=#80E878>0%</color>\n• Игнор колющего резиста (белый урон); x2 выстрел — уязвимое место (жёлтые x1.5)\n• Скорость передвижения: <color=#FF6E6E>-20%</color>\n• <color=#FFD278>Управление</color>: повторное [Z] завершает стойку" },
+                { "rp_se_dead_eye_up_desc", "<color=#D8C8A8><i>Пробуждённая концентрация стрелка.</i></color>\n\n• Урон дальнего боя и броска копья: <color=#80E878>+45%</color>\n• Скорость стрельбы и перезарядки: <color=#80E878>+50%</color>\n• Расход боеприпасов: <color=#80E878>0%</color>\n• Игнор колющего резиста (белый урон); x2 выстрел — уязвимое место (жёлтые x1.5)\n• <color=#FFD278>Пробитие</color>: снаряды прошивают первую цель насквозь" },
                 { "rp_se_wild_hunt", "Шаг Дикой Охоты" },
                 { "rp_se_wild_hunt_desc", "<color=#D8C8A8><i>Охотничий порыв после попадания копьём.</i></color>\n\n• Скорость передвижения: <color=#80E878>+20%</color>\n• Расход выносливости на перекат: <color=#80E878>-25%</color>" },
 

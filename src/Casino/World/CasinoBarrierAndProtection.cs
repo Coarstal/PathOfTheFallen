@@ -553,7 +553,17 @@ namespace DvergrCasino
                         s_templateHolder.SetActive(false);
                     }
 
-                    GameObject clone = UnityEngine.Object.Instantiate(found.gameObject, s_templateHolder.transform);
+                    bool prevDisableInit = ZNetView.m_forceDisableInit;
+                    ZNetView.m_forceDisableInit = true;
+                    GameObject clone;
+                    try
+                    {
+                        clone = UnityEngine.Object.Instantiate(found.gameObject, s_templateHolder.transform);
+                    }
+                    finally
+                    {
+                        ZNetView.m_forceDisableInit = prevDisableInit;
+                    }
                     clone.name = "VanillaTraderForceFieldVisual";
                     clone.transform.localPosition = Vector3.zero;
                     clone.transform.localRotation = Quaternion.identity;

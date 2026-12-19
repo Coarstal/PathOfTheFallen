@@ -1070,7 +1070,7 @@ namespace FinalMod.InventorySystem
             // Ensure TombStones ALWAYS accommodate our expanded inventory + equipment/quick rows on zone reload!
             if (__instance != null && __instance.GetComponent<TombStone>() != null)
             {
-                int minGraveRows = Mathf.Max(10, PlayerInventorySystem.GetTotalInventoryHeight());
+                int minGraveRows = Mathf.Max(12, PlayerInventorySystem.GetTotalInventoryHeight());
                 if (__instance.m_height < minGraveRows)
                 {
                     __instance.m_height = minGraveRows;

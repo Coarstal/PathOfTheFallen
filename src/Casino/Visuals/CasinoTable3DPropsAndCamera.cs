@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -56,6 +57,10 @@ namespace DvergrCasino
         private string m_lastMonoBuildingsSig = "";
         private GameObject m_monoSelectedQuad3D;
         private Material m_monoSelectedMat3D;
+        private GameObject m_monoPricesCanvas3D;
+        private readonly TMP_Text[] m_monoPriceLabels3D = new TMP_Text[40];
+        private readonly UnityEngine.UI.Text[] m_monoPriceUiLabels3D = new UnityEngine.UI.Text[40];
+        private int m_lastMonoBoardScaledBuyIn = -1;
         private static Mesh s_monoHouseMesh;
         private static Mesh s_monoHotelMesh;
         private static Mesh s_monoOwnerPipMesh;
@@ -455,6 +460,14 @@ namespace DvergrCasino
                 RebuildMonopoly3DBuildings(mono, boardSurfY);
             }
 
+            // 3b) Live dynamic scaled prices printed cleanly onto the masked 3D Monopoly board
+            int dispBuyIn = CasinoMonopolyUI.GetEffectiveDisplayBuyIn(mono);
+            if (dispBuyIn != m_lastMonoBoardScaledBuyIn)
+            {
+                m_lastMonoBoardScaledBuyIn = dispBuyIn;
+                RefreshMonopoly3DPriceLabels(dispBuyIn);
+            }
+
             // 4) Zero-Flicker Single-Mesh 3D Golden Tile Frame cleanly elevated at TableTopY + 0.0076f (zero Z-fighting!)
             if (m_monoSelectedQuad3D != null)
             {
@@ -537,6 +550,129 @@ namespace DvergrCasino
             m_monoSelectedQuad3D = Casino3DFurnitureBuilder.CreateMeshChild(
                 "MonoSelectedTileFrame3D", m_dynamicRoot, Vector3.zero, Quaternion.identity, s_monoTileFrameMesh, m_monoSelectedMat3D);
             m_monoSelectedQuad3D.SetActive(false);
+
+            // Ensure static 3D board mesh uses the clean masked texture (for tables built prior to texture swap or cloned)
+            Transform boardTop = transform.Find("MonopolyBoardTop40");
+            if (boardTop != null)
+            {
+                MeshRenderer bmr = boardTop.GetComponent<MeshRenderer>();
+                if (bmr != null && bmr.material != null)
+                {
+                    bmr.material.mainTexture = CasinoMonopolyData.GetCleanMaskedBoardTexture();
+                }
+            }
+
+            BuildMonopoly3DPriceOverlayCanvas();
+            m_lastMonoBoardScaledBuyIn = -1;
+        }
+
+        private void BuildMonopoly3DPriceOverlayCanvas()
+        {
+            if (m_monoPricesCanvas3D != null) return;
+            float boardSpan = CasinoMonopolyData.BoardHalfExtent3D * 2f; // 1.08m
+            const float CanvasPx = 1080f;
+
+            m_monoPricesCanvas3D = new GameObject("MonopolyBoardPricesCanvas3D");
+            m_monoPricesCanvas3D.transform.SetParent(m_dynamicRoot, false);
+            m_monoPricesCanvas3D.transform.localPosition = new Vector3(0f, Casino3DFurnitureBuilder.TableTopY + 0.0049f, 0f);
+            m_monoPricesCanvas3D.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            m_monoPricesCanvas3D.transform.localScale = Vector3.one * (boardSpan / CanvasPx);
+
+            RectTransform canvasRt = m_monoPricesCanvas3D.AddComponent<RectTransform>();
+            canvasRt.sizeDelta = new Vector2(CanvasPx, CanvasPx);
+
+            Canvas canvas = m_monoPricesCanvas3D.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = 0;
+
+            TMP_Text donorTmp = CasinoNoticeBoardInteractable.ResolveDonorSdfTmpText();
+            Material sdfMat = CasinoNoticeBoardInteractable.GetOrCreateDepthTestedSdfMaterial(donorTmp);
+            Font fallbackFont = CasinoUiBuilder.GetValheimFont();
+            Color inkCol = new Color(0.08f, 0.11f, 0.09f, 1f);
+
+            for (int t = 0; t < 40; t++)
+            {
+                Vector2 uvCenter, uvSize;
+                float rotZ;
+                if (!CasinoMonopolyData.TryGetTilePriceOverlayUV(t, out uvCenter, out rotZ, out uvSize)) continue;
+
+                Vector2 posPx = new Vector2((uvCenter.x - 0.5f) * CanvasPx, (uvCenter.y - 0.5f) * CanvasPx);
+                Vector2 sizePx = new Vector2(uvSize.x * CanvasPx, uvSize.y * CanvasPx);
+
+                if (donorTmp != null && sdfMat != null)
+                {
+                    GameObject lblGo = Instantiate(donorTmp.gameObject, m_monoPricesCanvas3D.transform);
+                    lblGo.name = "MonoPrice3D_" + t;
+                    lblGo.SetActive(true);
+                    MonoBehaviour[] mbs = lblGo.GetComponents<MonoBehaviour>();
+                    for (int m = 0; m < mbs.Length; m++)
+                    {
+                        if (mbs[m] != null && !(mbs[m] is TMP_Text)) DestroyImmediate(mbs[m]);
+                    }
+
+                    RectTransform rt = lblGo.GetComponent<RectTransform>();
+                    rt.anchorMin = new Vector2(0.5f, 0.5f);
+                    rt.anchorMax = new Vector2(0.5f, 0.5f);
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.anchoredPosition = posPx;
+                    rt.sizeDelta = sizePx;
+                    rt.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+                    rt.localScale = Vector3.one;
+
+                    TMP_Text tmp = lblGo.GetComponent<TMP_Text>();
+                    tmp.fontSharedMaterial = sdfMat;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.alignment = TextAlignmentOptions.Center;
+                    tmp.color = inkCol;
+                    tmp.richText = false;
+                    tmp.raycastTarget = false;
+                    tmp.enableAutoSizing = true;
+                    tmp.fontSizeMin = 6.0f;
+                    tmp.fontSizeMax = (t == 0) ? 9.5f : 12.0f;
+                    tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                    tmp.overflowMode = TextOverflowModes.Overflow;
+                    tmp.text = "";
+                    m_monoPriceLabels3D[t] = tmp;
+                }
+                else
+                {
+                    GameObject lblGo = new GameObject("MonoPrice3D_" + t, typeof(RectTransform), typeof(UnityEngine.UI.Text));
+                    lblGo.transform.SetParent(m_monoPricesCanvas3D.transform, false);
+                    RectTransform rt = lblGo.GetComponent<RectTransform>();
+                    rt.anchoredPosition = posPx;
+                    rt.sizeDelta = sizePx * 2f;
+                    rt.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+                    rt.localScale = new Vector3(0.5f, 0.5f, 1f);
+
+                    UnityEngine.UI.Text txt = lblGo.GetComponent<UnityEngine.UI.Text>();
+                    txt.font = fallbackFont;
+                    txt.fontSize = (t == 0) ? 16 : 20;
+                    txt.fontStyle = FontStyle.Bold;
+                    txt.alignment = TextAnchor.MiddleCenter;
+                    txt.color = inkCol;
+                    txt.supportRichText = false;
+                    txt.raycastTarget = false;
+                    txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    txt.verticalOverflow = VerticalWrapMode.Overflow;
+                    txt.text = "";
+                    m_monoPriceUiLabels3D[t] = txt;
+                }
+            }
+        }
+
+        private void RefreshMonopoly3DPriceLabels(int displayBuyIn)
+        {
+            for (int t = 0; t < 40; t++)
+            {
+                if (!CasinoMonopolyData.IsBoardPriceTile(t)) continue;
+                int baseAmt = (t == 0) ? 200 : CasinoMonopolyData.Tiles[t].BasePrice;
+                int scaled = CasinoMonopolyData.ScaleAmount(baseAmt, displayBuyIn);
+                string label = (t == 0)
+                    ? ("ПОЛУЧИТЕ " + CasinoMonopolyData.FormatBoardMoneyCompact(scaled))
+                    : CasinoMonopolyData.FormatBoardMoneyCompact(scaled);
+                if (m_monoPriceLabels3D[t] != null) m_monoPriceLabels3D[t].text = label;
+                if (m_monoPriceUiLabels3D[t] != null) m_monoPriceUiLabels3D[t].text = label;
+            }
         }
 
         private void RebuildMonopoly3DBuildings(CasinoMonopolyEngine mono, float boardSurfY)

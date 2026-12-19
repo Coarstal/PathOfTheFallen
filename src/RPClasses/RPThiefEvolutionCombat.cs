@@ -57,6 +57,9 @@ namespace CoarstalsRPClasses
         private float m_toxinTimer;
         private bool m_pierceUndeadImmunity;
 
+        private static readonly int s_vanillaPoisonHash = "Poison".GetStableHashCode();
+        private static readonly FieldInfo s_sePoisonDmgLeftField = typeof(SE_Poison).GetField("m_damageLeft", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
         private float m_bleedDmgPerTick;
         private int m_bleedTicksLeft;
         private float m_bleedTimer;
@@ -76,18 +79,32 @@ namespace CoarstalsRPClasses
         public float GetRemainingStoredDamage()
         {
             float rem = 0f;
-            if (m_toxinTicksLeft > 0) rem += m_toxinTicksLeft * m_toxinDmgPerTick;
             if (m_bleedTicksLeft > 0) rem += m_bleedTicksLeft * m_bleedDmgPerTick;
+            if (m_victim != null && !m_victim.IsDead())
+            {
+                SEMan sem = m_victim.GetSEMan();
+                if (sem != null)
+                {
+                    StatusEffect poisonSe = sem.GetStatusEffect(s_vanillaPoisonHash);
+                    if (poisonSe != null && s_sePoisonDmgLeftField != null && poisonSe is SE_Poison)
+                    {
+                        float dmgLeft = (float)s_sePoisonDmgLeftField.GetValue(poisonSe);
+                        if (dmgLeft > 0f) rem += dmgLeft;
+                    }
+                }
+            }
             return rem;
         }
 
         public void ApplyNeurotoxin(Character victim, Player attacker, float totalPoisonDmg, bool pierceUndead)
         {
+            // Weapon poison damage is now applied directly via HitData.m_damage.m_poison (SE_RPClass.ModifyAttack).
+            // Keep this 5-second marker solely for the -15% enemy outgoing damage debuff and affliction checks.
             m_victim = victim;
             m_attacker = attacker;
             m_pierceUndeadImmunity = pierceUndead;
             m_toxinTicksLeft = 5;
-            m_toxinDmgPerTick = Mathf.Max(0.8f, totalPoisonDmg / 5f);
+            m_toxinDmgPerTick = 0f;
             if (m_toxinTimer <= 0.05f || m_toxinTimer > 1.0f)
             {
                 m_toxinTimer = 1.0f;
@@ -124,7 +141,6 @@ namespace CoarstalsRPClasses
                 {
                     m_toxinTimer = 1.0f;
                     m_toxinTicksLeft--;
-                    TickNeurotoxin();
                 }
             }
 
@@ -388,6 +404,66 @@ namespace CoarstalsRPClasses
             if (attacker == null) return false;
             ThiefToxinBleedComponent comp = attacker.GetComponent<ThiefToxinBleedComponent>();
             return comp != null && comp.IsNeurotoxinActive;
+        }
+
+        public static void ApplyEnvenomedWeakenOnHit(Player thief, Character victim)
+        {
+            if (thief == null || victim == null || victim.IsPlayer() || victim.IsDead()) return;
+            if (!RPClassEvolutionManager.HasThiefNode(thief, RPClassEvolutionManager.NodeB1)) return;
+            ThiefToxinBleedComponent comp = victim.GetComponent<ThiefToxinBleedComponent>();
+            if (comp == null) comp = victim.gameObject.AddComponent<ThiefToxinBleedComponent>();
+            bool hasB3 = RPClassEvolutionManager.HasThiefNode(thief, RPClassEvolutionManager.NodeB3);
+            comp.ApplyNeurotoxin(victim, thief, 0f, hasB3);
+        }
+
+        public static float GetHeldWeaponThiefPoisonBonus(Player player, ItemDrop.ItemData item, int qualityOverride)
+        {
+            if (player == null || item == null || item.m_shared == null) return 0f;
+            if (RPPlayerClassManager.GetPlayerClass(player) != RPClassType.Thief) return 0f;
+            if (!RPClassEvolutionManager.HasThiefNode(player, RPClassEvolutionManager.NodeB1)) return 0f;
+            if (!WeaponAttributesMod.WeaponAttributesPlugin.IsWeapon(item)) return 0f;
+
+            Skills.SkillType sk = item.m_shared.m_skillType;
+            if (sk == Skills.SkillType.Pickaxes || sk == Skills.SkillType.WoodCutting) return 0f;
+
+            int effQual = qualityOverride > 0 ? qualityOverride : Mathf.Max(1, item.m_quality);
+            HitData.DamageTypes baseDmg = item.GetDamage(effQual, (float)Game.m_worldLevel);
+            float phys = baseDmg.m_blunt + baseDmg.m_slash + baseDmg.m_pierce;
+            if (phys <= 0.05f) return 0f;
+
+            if (sk == Skills.SkillType.Knives || RPClassEvolutionManager.IsThiefKnifeOrClaw(item))
+            {
+                phys *= (1f + RPClassConfig.ThiefKnifeDamageBonus.Value);
+            }
+            else if (SE_RPClass.IsRangedSkill(sk))
+            {
+                phys *= Mathf.Max(0.05f, 1f - RPClassConfig.ThiefRangedDamagePenalty.Value);
+            }
+
+            return phys * 0.30f;
+        }
+
+        public static string BuildHeldWeaponPoisonTooltipLine(Player player, ItemDrop.ItemData item, int qualityOverride)
+        {
+            float poisonBonus = GetHeldWeaponThiefPoisonBonus(player, item, qualityOverride);
+            if (poisonBonus <= 0.05f) return null;
+
+            float minF = 0.25f;
+            float maxF = 0.55f;
+            Skills skills = player.GetSkills();
+            if (skills != null)
+            {
+                skills.GetRandomSkillRange(out minF, out maxF, item.m_shared.m_skillType);
+            }
+
+            int dispBase = Mathf.Max(1, Mathf.RoundToInt(poisonBonus));
+            int dispMin = Mathf.FloorToInt(poisonBonus * minF);
+            int dispMax = Mathf.Max(Mathf.Max(1, dispMin), Mathf.RoundToInt(poisonBonus * maxF));
+            string tag = WeaponAttributesMod.WeaponAttributesLocalization.Loc("$wa_thief_poison_tag");
+
+            return string.Format(
+                "\n$inventory_poison: <color=#80E878>+{0}</color> <color=yellow>({1}-{2})</color> <color=#A8E6A0>({3})</color>",
+                dispBase, dispMin, dispMax, tag);
         }
 
         public static void UpdateLocalPlayerTick(Player local, float dt)

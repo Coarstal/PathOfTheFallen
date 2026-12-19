@@ -128,6 +128,7 @@ namespace FinalMod.InventorySystem
         private static Vector2 s_origBkgSizeDelta;
         private static Vector2 s_origBkgAnchoredPos;
         private static bool s_bkgExtended;
+        private static readonly Dictionary<int, Vector3> s_origRepairLocalPos = new Dictionary<int, Vector3>();
 
         // Unified Left Wing inside m_crafting + right-edge wood-tabs on m_player (Armor, Sort, Weight, Skill Tree)
         private static GameObject s_wingRoot;
@@ -141,8 +142,13 @@ namespace FinalMod.InventorySystem
         private static RectTransform s_capturedWeightContainer;
         private static Vector3 s_origArmorContainerLocalPos;
         private static Vector3 s_origWeightContainerLocalPos;
+        private static Vector2 s_origArmorContainerAnchoredPos;
+        private static Vector2 s_origWeightContainerAnchoredPos;
+        private static float s_origArmorBoxCenterX;
         private static Vector3 s_origArmorBoxCenterLocal;
         private static Vector3 s_origWeightBoxCenterLocal;
+        private static int s_lastAppliedGuiBagRows = -1;
+        private static InventoryGui s_lastSizedGui;
 
         // 12 dedicated slot mounts: 0..5 Left Column, 6..11 Right Column
         private static readonly RectTransform[] s_columnMounts = new RectTransform[TotalDedicatedSlots];
@@ -267,14 +273,16 @@ namespace FinalMod.InventorySystem
             s_skillTreeBadgeText = null;
             if (s_capturedArmorContainer != null)
             {
-                s_capturedArmorContainer.localPosition = s_origArmorContainerLocalPos;
+                s_capturedArmorContainer.anchoredPosition = s_origArmorContainerAnchoredPos;
                 s_capturedArmorContainer = null;
             }
             if (s_capturedWeightContainer != null)
             {
-                s_capturedWeightContainer.localPosition = s_origWeightContainerLocalPos;
+                s_capturedWeightContainer.anchoredPosition = s_origWeightContainerAnchoredPos;
                 s_capturedWeightContainer = null;
             }
+            s_lastAppliedGuiBagRows = -1;
+            s_lastSizedGui = null;
 
             for (int i = 0; i < TotalDedicatedSlots; i++)
             {
@@ -315,6 +323,78 @@ namespace FinalMod.InventorySystem
             }
             s_bkgExtended = false;
             s_craftingBkgRt = null;
+            s_origRepairLocalPos.Clear();
+        }
+
+        private static void EnsureRepairPanelShiftedLeftOfWing(InventoryGui gui)
+        {
+            if (gui == null) return;
+            List<Transform> candidates = new List<Transform>(3);
+            if (gui.m_repairPanel != null) candidates.Add(gui.m_repairPanel);
+            if (gui.m_repairPanelSelection != null) candidates.Add(gui.m_repairPanelSelection);
+            if (gui.m_repairButton != null && gui.m_repairButton.transform != null) candidates.Add(gui.m_repairButton.transform);
+
+            int nextRepairSiblingIndex = 0;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                Transform tr = candidates[i];
+                if (tr == null) continue;
+                bool isChildOfOther = false;
+                for (int j = 0; j < candidates.Count; j++)
+                {
+                    if (i == j || candidates[j] == null) continue;
+                    if (tr.IsChildOf(candidates[j]))
+                    {
+                        isChildOfOther = true;
+                        break;
+                    }
+                }
+                if (isChildOfOther) continue;
+
+                // Deduplicate identical transform references
+                bool duplicate = false;
+                for (int k = 0; k < i; k++)
+                {
+                    if (candidates[k] == tr) { duplicate = true; break; }
+                }
+                if (duplicate) continue;
+
+                int id = tr.GetInstanceID();
+                Vector3 origPos;
+                if (!s_origRepairLocalPos.TryGetValue(id, out origPos))
+                {
+                    origPos = tr.localPosition;
+                    s_origRepairLocalPos[id] = origPos;
+                }
+                Vector3 target = new Vector3(origPos.x - WingWidth, origPos.y, origPos.z);
+                if ((tr.localPosition - target).sqrMagnitude > 0.01f)
+                {
+                    tr.localPosition = target;
+                }
+
+                // Keep repair panel behind Bkg & wing/wardrobe/stats overlays so only the hammer button protrudes on the left
+                bool sharesParentWithBkgOrCrafting =
+                    (s_craftingBkgRt != null && tr.parent == s_craftingBkgRt.parent) ||
+                    (gui.m_crafting != null && tr.parent == gui.m_crafting);
+                if (sharesParentWithBkgOrCrafting)
+                {
+                    tr.SetSiblingIndex(nextRepairSiblingIndex++);
+                }
+            }
+
+            if (s_craftingBkgRt != null && gui.m_crafting != null &&
+                s_craftingBkgRt.parent == gui.m_crafting &&
+                s_craftingBkgRt.GetSiblingIndex() < nextRepairSiblingIndex)
+            {
+                s_craftingBkgRt.SetSiblingIndex(nextRepairSiblingIndex);
+            }
+            if (s_wingRoot != null && gui.m_crafting != null && s_craftingBkgRt != null &&
+                s_wingRoot.transform.parent == gui.m_crafting &&
+                s_craftingBkgRt.parent == gui.m_crafting &&
+                s_wingRoot.transform.GetSiblingIndex() <= s_craftingBkgRt.GetSiblingIndex())
+            {
+                s_wingRoot.transform.SetSiblingIndex(s_craftingBkgRt.GetSiblingIndex() + 1);
+            }
         }
 
         private static Font GetValheimFont()
@@ -441,6 +521,23 @@ namespace FinalMod.InventorySystem
             return best;
         }
 
+        public static void SyncPlayerPanelBagSize(InventoryGui gui, bool forceRefreshTabs)
+        {
+            if (!PlayerInventorySystem.IsActive || gui == null) return;
+            int bagRows = PlayerInventorySystem.GetBagRowCount(Player.m_localPlayer);
+            if (gui != s_lastSizedGui || bagRows != s_lastAppliedGuiBagRows || forceRefreshTabs)
+            {
+                s_lastSizedGui = gui;
+                s_lastAppliedGuiBagRows = bagRows;
+                gui.SetInventorySize(bagRows);
+                if (gui.m_player != null)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(gui.m_player);
+                }
+                EnsurePlayerRightEdgeWoodTabs(gui);
+            }
+        }
+
         public static void EnsurePlayerRightEdgeWoodTabs(InventoryGui gui)
         {
             if (gui == null || gui.m_armor == null || gui.m_weight == null) return;
@@ -462,11 +559,14 @@ namespace FinalMod.InventorySystem
                 s_capturedWeightContainer = weightContainer;
                 s_origArmorContainerLocalPos = armorContainer.localPosition;
                 s_origWeightContainerLocalPos = weightContainer.localPosition;
+                s_origArmorContainerAnchoredPos = armorContainer.anchoredPosition;
+                s_origWeightContainerAnchoredPos = weightContainer.anchoredPosition;
 
-                RectTransform aRef = armorBkgImg != null ? armorBkgImg.rectTransform : gui.m_armor.rectTransform;
-                RectTransform wRef = weightBkgImg != null ? weightBkgImg.rectTransform : gui.m_weight.rectTransform;
-                s_origArmorBoxCenterLocal = tabParent.InverseTransformPoint(aRef.TransformPoint(aRef.rect.center));
-                s_origWeightBoxCenterLocal = tabParent.InverseTransformPoint(wRef.TransformPoint(wRef.rect.center));
+                RectTransform aRefInit = armorBkgImg != null ? armorBkgImg.rectTransform : gui.m_armor.rectTransform;
+                RectTransform wRefInit = weightBkgImg != null ? weightBkgImg.rectTransform : gui.m_weight.rectTransform;
+                s_origArmorBoxCenterLocal = tabParent.InverseTransformPoint(aRefInit.TransformPoint(aRefInit.rect.center));
+                s_origWeightBoxCenterLocal = tabParent.InverseTransformPoint(wRefInit.TransformPoint(wRefInit.rect.center));
+                s_origArmorBoxCenterX = s_origArmorBoxCenterLocal.x;
             }
 
             float tabW = (armorBkgImg != null && armorBkgImg.rectTransform.rect.width > 36f)
@@ -515,7 +615,7 @@ namespace FinalMod.InventorySystem
                 float freeSpace = Mathf.Max(20f, panelH - minSpan);
                 float gap = Mathf.Clamp(freeSpace * 0.175f, 7f, 22f);
                 float remMargins = Mathf.Max(8f, freeSpace - 3f * gap);
-                float topMargin = remMargins * 0.35f;
+                float topMargin = Mathf.Clamp(remMargins * 0.35f, 6f, 18f);
 
                 armorCenterY = panelTopY - topMargin - iconProtrusion - armorHalfH;
                 sortCenterY = (armorCenterY - armorHalfH) - gap - btnHalfH;
@@ -527,7 +627,7 @@ namespace FinalMod.InventorySystem
                 float minSpan3 = 2f * rawH + btnTabH + 2f * iconProtrusion;
                 float freeSpace3 = Mathf.Max(20f, panelH - minSpan3);
                 float gap3 = Mathf.Clamp(freeSpace3 * 0.22f, 10f, 28f);
-                float topMargin3 = Mathf.Max(6f, (freeSpace3 - 2f * gap3) * 0.32f);
+                float topMargin3 = Mathf.Clamp((freeSpace3 - 2f * gap3) * 0.32f, 6f, 18f);
 
                 armorCenterY = panelTopY - topMargin3 - iconProtrusion - armorHalfH;
                 sortCenterY = (armorCenterY - armorHalfH) - gap3 - btnHalfH;
@@ -535,15 +635,19 @@ namespace FinalMod.InventorySystem
                 treeCenterY = (weightCenterY - armorHalfH) - gap3 - btnHalfH;
             }
 
-            // Apply upward-shifted Y positions to vanilla Armor & Weight wood-tabs
-            armorContainer.localPosition = new Vector3(
-                s_origArmorContainerLocalPos.x,
-                s_origArmorContainerLocalPos.y + (armorCenterY - s_origArmorBoxCenterLocal.y),
-                s_origArmorContainerLocalPos.z);
-            weightContainer.localPosition = new Vector3(
-                s_origWeightContainerLocalPos.x,
-                s_origWeightContainerLocalPos.y + (weightCenterY - s_origWeightBoxCenterLocal.y),
-                s_origWeightContainerLocalPos.z);
+            // Apply live delta-based Y positions so Armor & Weight wood-tabs stay cleanly aligned across dynamic bag heights (4..9 rows)
+            RectTransform aRef = armorBkgImg != null ? armorBkgImg.rectTransform : gui.m_armor.rectTransform;
+            RectTransform wRef = weightBkgImg != null ? weightBkgImg.rectTransform : gui.m_weight.rectTransform;
+            float curArmorCenterY = tabParent.InverseTransformPoint(aRef.TransformPoint(aRef.rect.center)).y;
+            float curWeightCenterY = tabParent.InverseTransformPoint(wRef.TransformPoint(wRef.rect.center)).y;
+            if (Mathf.Abs(armorCenterY - curArmorCenterY) > 0.25f)
+            {
+                armorContainer.localPosition += new Vector3(0f, armorCenterY - curArmorCenterY, 0f);
+            }
+            if (Mathf.Abs(weightCenterY - curWeightCenterY) > 0.25f)
+            {
+                weightContainer.localPosition += new Vector3(0f, weightCenterY - curWeightCenterY, 0f);
+            }
 
             int baseSiblingIdx = armorContainer.GetSiblingIndex();
 
@@ -607,7 +711,7 @@ namespace FinalMod.InventorySystem
             if (sRt != null)
             {
                 sRt.sizeDelta = new Vector2(tabW, btnTabH);
-                sRt.localPosition = new Vector3(s_origArmorBoxCenterLocal.x, sortCenterY, 0f);
+                sRt.localPosition = new Vector3(s_origArmorBoxCenterX, sortCenterY, 0f);
             }
 
             // 2) Skill Tree wood-tab (between Sort and Weight)
@@ -694,7 +798,7 @@ namespace FinalMod.InventorySystem
             if (tRt != null)
             {
                 tRt.sizeDelta = new Vector2(tabW, btnTabH);
-                tRt.localPosition = new Vector3(s_origArmorBoxCenterLocal.x, treeCenterY, 0f);
+                tRt.localPosition = new Vector3(s_origArmorBoxCenterX, treeCenterY, 0f);
             }
             if (s_skillTreeTabIconImg != null)
             {
@@ -834,6 +938,7 @@ namespace FinalMod.InventorySystem
             }
 
             InventoryLocalization.Register();
+            SyncPlayerPanelBagSize(gui, false);
             EnsurePlayerRightEdgeWoodTabs(gui);
             CacheValheimSlotButtonSprite(gui.m_playerGrid);
 
@@ -861,6 +966,8 @@ namespace FinalMod.InventorySystem
                 Image bkgImg = bkgRt.GetComponent<Image>();
                 if (bkgImg != null) bkgImg.raycastTarget = true;
             }
+
+            EnsureRepairPanelShiftedLeftOfWing(gui);
 
             if (s_wingRoot != null)
             {
@@ -2641,10 +2748,15 @@ namespace FinalMod.InventorySystem
                 }
             }
 
+            float shieldHpRegen = (WeaponAttributesMod.SacredIdolsSystem.IsShieldItem(leftItem) &&
+                                   leftItem.m_quality >= WeaponAttributesMod.SacredIdolsSystem.MaxArmorForgeQuality)
+                ? 10f
+                : 0f;
+
             AppendStatRow(sbL, sbR, InventoryLocalization.Loc("$potf_stats_hp", "Здоровье"),
                 string.Format("<color=#FF8A75>{0:0}</color> / {1:0}", p.GetHealth(), p.GetMaxHealth()));
             AppendStatRow(sbL, sbR, InventoryLocalization.Loc("$potf_det_regen_hp", "Реген. здоровья"),
-                string.Format("<color=#FF9E8A>{0:0.#}/10с</color> ({1:0}%)", foodHpRegen * hpRegenMult, hpRegenMult * 100f));
+                string.Format("<color=#FF9E8A>{0:0.#}/10с</color> ({1:0}%)", (foodHpRegen + shieldHpRegen) * hpRegenMult, hpRegenMult * 100f));
             AppendStatRow(sbL, sbR, InventoryLocalization.Loc("$potf_stats_stamina", "Выносливость"),
                 string.Format("<color=#FFD56B>{0:0}</color> / {1:0}", p.GetStamina(), p.GetMaxStamina()));
             AppendStatRow(sbL, sbR, InventoryLocalization.Loc("$potf_det_regen_stam", "Реген. выносл."),
@@ -2702,6 +2814,7 @@ namespace FinalMod.InventorySystem
                         string.Format("<color={0}>{1:0}</color> / {2:0} ({3:0}%)", durCol, rightWep.m_durability, maxDur, durPct));
                 }
 
+                float thiefPoisonBonus = CoarstalsRPClasses.RPThiefEvolutionCombat.GetHeldWeaponThiefPoisonBonus(p, rightWep, 0);
                 HitData.DamageTypes dmg = rightWep.GetDamage();
                 AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_blunt", "Дробящий"), dmg.m_blunt, "#E8D0A8");
                 AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_slash", "Рубящий"), dmg.m_slash, "#E8D0A8");
@@ -2709,8 +2822,41 @@ namespace FinalMod.InventorySystem
                 AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_fire", "Огонь"), dmg.m_fire, "#FF7A52");
                 AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_frost", "Мороз"), dmg.m_frost, "#7AD8FF");
                 AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_lightning", "Молния"), dmg.m_lightning, "#FFE066");
-                AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_poison", "Яд"), dmg.m_poison, "#82E87A");
+                if (thiefPoisonBonus > 0.05f)
+                {
+                    string thiefTag = WeaponAttributesMod.WeaponAttributesLocalization.Loc("$wa_thief_poison_tag");
+                    AppendStatRow(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_poison", "Яд"),
+                        string.Format("<color=#82E87A>{0:0.#}</color> <color=#A8E6A0>(+{1:0.#} {2})</color>",
+                            dmg.m_poison + thiefPoisonBonus, thiefPoisonBonus, thiefTag));
+                }
+                else
+                {
+                    AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_poison", "Яд"), dmg.m_poison, "#82E87A");
+                }
                 AppendDamageRowIfPositive(sbL, sbR, InventoryLocalization.Loc("$potf_det_dmg_spirit", "Дух"), dmg.m_spirit, "#C2F5FF");
+
+                float atkSpdBonus = 0f;
+                if (WeaponAttributesMod.SacredIdolsSystem.HasPlus16WeaponSpeedBonus(rightWep))
+                {
+                    atkSpdBonus += 0.10f;
+                }
+                if (CoarstalsRPClasses.RPPlayerClassManager.GetPlayerClass(p) == CoarstalsRPClasses.RPClassType.Warrior &&
+                    CoarstalsRPClasses.RPClassEvolutionManager.IsRootPassiveUnlocked(p, CoarstalsRPClasses.RPClassType.Warrior) &&
+                    !CoarstalsRPClasses.SE_RPClass.IsRangedSkill(rightWep.m_shared.m_skillType))
+                {
+                    int wStacks = CoarstalsRPClasses.SE_RPBraveHeart.GetActiveStacks();
+                    if (wStacks > 0 && CoarstalsRPClasses.RPClassConfig.WarriorBloodlustAttackSpeedPerStack != null)
+                    {
+                        atkSpdBonus += wStacks * CoarstalsRPClasses.RPClassConfig.WarriorBloodlustAttackSpeedPerStack.Value;
+                    }
+                    if (CoarstalsRPClasses.RPWarriorEvolutionCombat.HasBerserkerRageActive(p)) atkSpdBonus += 0.25f;
+                    if (CoarstalsRPClasses.RPWarriorEvolutionCombat.HasImmortalRageActive(p)) atkSpdBonus += 0.35f;
+                }
+                if (atkSpdBonus > 0.001f)
+                {
+                    AppendStatRow(sbL, sbR, InventoryLocalization.Loc("$potf_det_atk_speed", "Скорость атаки"),
+                        string.Format("<color=#68FFA4>+{0:0.#}%</color>", atkSpdBonus * 100f));
+                }
             }
             else
             {
@@ -3123,6 +3269,7 @@ namespace FinalMod.InventorySystem
             if (!PlayerInventorySystem.IsActive || grid == null || InventoryGui.instance == null) return;
             if (grid != InventoryGui.instance.m_playerGrid) return;
 
+            SyncPlayerPanelBagSize(InventoryGui.instance, false);
             EnsureUnifiedCraftingWing(InventoryGui.instance);
 
             List<InventoryElement> elements = s_gridElementsField != null
@@ -3130,9 +3277,10 @@ namespace FinalMod.InventorySystem
                 : null;
             if (elements == null || elements.Count == 0) return;
 
-            int bagRows = PlayerInventorySystem.GetBagRowCount(); // 4
-            int width = PlayerInventorySystem.BagWidth;           // 8
-            int mainBagCellCount = bagRows * width;               // 32
+            Player local = Player.m_localPlayer;
+            int bagRows = PlayerInventorySystem.GetBagRowCount(local); // Dynamic 4..9 Haldor bag rows!
+            int width = PlayerInventorySystem.BagWidth;                 // 8
+            int mainBagCellCount = bagRows * width;
 
             if (grid.m_gridRoot != null)
             {
@@ -3154,10 +3302,9 @@ namespace FinalMod.InventorySystem
                 cellSize = new Vector2(refRt.rect.width, refRt.rect.height);
             }
 
-            Player local = Player.m_localPlayer;
             Inventory inv = local != null ? local.GetInventory() : null;
 
-            // Mount all 12 dedicated slots (0..5 Left Column, 6..11 Right Column -> flat 32..43)
+            // Mount all 12 dedicated slots (0..5 Left Column, 6..11 Right Column -> flat mainBagCellCount + 0..11)
             for (int spIdx = 0; spIdx < TotalDedicatedSlots; spIdx++)
             {
                 int elemIdx = mainBagCellCount + spIdx;
@@ -3176,7 +3323,7 @@ namespace FinalMod.InventorySystem
                 }
                 else
                 {
-                    MountAndSyncSpecialElement(elements, elemIdx, s_columnMounts[spIdx], s_columnWatermarks[spIdx], inv, spIdx, cellSize);
+                    MountAndSyncSpecialElement(elements, elemIdx, s_columnMounts[spIdx], s_columnWatermarks[spIdx], inv, spIdx, bagRows, cellSize);
                 }
             }
 
@@ -3244,6 +3391,7 @@ namespace FinalMod.InventorySystem
             GameObject watermarkObj,
             Inventory inv,
             int specialIdx,
+            int bagRows,
             Vector2 cellSize)
         {
             if (elemIdx < 0 || elemIdx >= elements.Count || mount == null) return;
@@ -3273,7 +3421,7 @@ namespace FinalMod.InventorySystem
 
             if (watermarkObj != null)
             {
-                Vector2i cellPos = PlayerInventorySystem.GetSpecialSlotGridPos(specialIdx);
+                Vector2i cellPos = PlayerInventorySystem.GetSpecialSlotGridPos(specialIdx, bagRows);
                 ItemDrop.ItemData itemInCell = inv != null ? inv.GetItemAt(cellPos.x, cellPos.y) : null;
                 bool isEmpty = (itemInCell == null && !el.m_used);
                 if (watermarkObj.activeSelf != isEmpty)

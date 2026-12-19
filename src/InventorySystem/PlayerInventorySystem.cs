@@ -34,7 +34,10 @@ namespace FinalMod.InventorySystem
     {
         public const int BagWidth = 8;
         public const int BaseVanillaRows = 4;
-        public const int TotalInventoryRows = 6; // 48 total cells: 32 bag + 12 dedicated + 4 pad
+        public const int MaxVanillaBagRows = 9;
+        public const int DedicatedExtraRows = 2; // 12 dedicated gear/jewelry slots + 4 hidden padding cells
+        public const int TotalInventoryRows = 6; // Legacy base 4+2 constant (use GetTotalInventoryHeight for dynamic bags)
+        public const int MaxPossibleInventoryRows = 14;
 
         public const int ArmorAndArtifactSlotCount = 7; // 0..3 Armor + 4 Belt + 5 Amulet + 6 Wisplight/Wishbone
         public const int JewelryStartSlot = 7;          // 7..11 L2 Jewelry
@@ -56,6 +59,7 @@ namespace FinalMod.InventorySystem
 
         private static readonly HashSet<Inventory> s_playerInventories = new HashSet<Inventory>();
         private static readonly Dictionary<Inventory, Player> s_inventoryOwners = new Dictionary<Inventory, Player>();
+        private static readonly Dictionary<Inventory, int> s_activeBagRows = new Dictionary<Inventory, int>();
         private static readonly HashSet<int> s_lockedSlotCodes = new HashSet<int>();
         private static Player s_lockedCacheOwner;
 
@@ -90,6 +94,7 @@ namespace FinalMod.InventorySystem
         private static readonly FieldInfo s_trinketItemField = AccessTools.Field(typeof(Humanoid), "m_trinketItem");
         private static readonly FieldInfo s_equipStatusEffectsField = AccessTools.Field(typeof(Humanoid), "m_equipmentStatusEffects");
         private static readonly FieldInfo s_semanField = AccessTools.Field(typeof(Character), "m_seman");
+        private static readonly FieldInfo s_playerIsLoadingField = AccessTools.Field(typeof(Player), "m_isLoading");
         private static readonly MethodInfo s_setupEquipmentMethod = AccessTools.Method(typeof(Humanoid), "SetupEquipment", new Type[0]);
         private static readonly MethodInfo s_updateEquipStatusMethod = AccessTools.Method(typeof(Humanoid), "UpdateEquipmentStatusEffects", new Type[0]);
 
@@ -102,6 +107,7 @@ namespace FinalMod.InventorySystem
         {
             s_playerInventories.Clear();
             s_inventoryOwners.Clear();
+            s_activeBagRows.Clear();
             s_lockedSlotCodes.Clear();
             s_lockedCacheOwner = null;
             s_equippedUtilities.Clear();
@@ -114,51 +120,191 @@ namespace FinalMod.InventorySystem
             s_inEquipInventoryItems = false;
         }
 
+        public static bool IsPlayerCurrentlyLoading(Player player)
+        {
+            return player != null && s_playerIsLoadingField != null && (bool)s_playerIsLoadingField.GetValue(player);
+        }
+
+        public static void SetCachedBagRows(Inventory inv, int bagRows)
+        {
+            if (inv != null)
+            {
+                s_activeBagRows[inv] = Mathf.Clamp(bagRows, BaseVanillaRows, MaxVanillaBagRows);
+            }
+        }
+
+        public static int GetCachedOrSavedBagRows(Player player)
+        {
+            if (player != null && player.GetInventory() != null)
+            {
+                int cached;
+                if (s_activeBagRows.TryGetValue(player.GetInventory(), out cached))
+                {
+                    return Mathf.Clamp(cached, BaseVanillaRows, MaxVanillaBagRows);
+                }
+            }
+            return GetBagRowCount(player);
+        }
+
+        public static int GetBagRowCount(Player player)
+        {
+            Player p = player != null ? player : Player.m_localPlayer;
+            if (p != null)
+            {
+                string raw;
+                int parsed;
+                if (p.TryGetUniqueKeyValue("invrows", out raw) &&
+                    !string.IsNullOrEmpty(raw) &&
+                    int.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed))
+                {
+                    return Mathf.Clamp(parsed, BaseVanillaRows, MaxVanillaBagRows);
+                }
+                Inventory pInv = p.GetInventory();
+                if (pInv != null)
+                {
+                    int cached;
+                    if (s_activeBagRows.TryGetValue(pInv, out cached))
+                    {
+                        return Mathf.Clamp(cached, BaseVanillaRows, MaxVanillaBagRows);
+                    }
+                }
+            }
+            return BaseVanillaRows;
+        }
+
         public static int GetBagRowCount()
         {
-            return BaseVanillaRows;
+            return GetBagRowCount(Player.m_localPlayer);
+        }
+
+        public static int GetBagRowCountForInventory(Inventory inv)
+        {
+            Player owner = GetOwnerForInventory(inv);
+            if (owner != null)
+            {
+                return GetBagRowCount(owner);
+            }
+            int cached;
+            if (inv != null && s_activeBagRows.TryGetValue(inv, out cached))
+            {
+                return Mathf.Clamp(cached, BaseVanillaRows, MaxVanillaBagRows);
+            }
+            return GetBagRowCount(Player.m_localPlayer);
+        }
+
+        public static int GetTotalInventoryHeight(Player player)
+        {
+            int br = GetBagRowCount(player);
+            return IsActive ? (br + DedicatedExtraRows) : br;
+        }
+
+        public static int GetTotalInventoryHeightForInventory(Inventory inv)
+        {
+            int br = GetBagRowCountForInventory(inv);
+            return IsActive ? (br + DedicatedExtraRows) : br;
         }
 
         public static int GetTotalInventoryHeight()
         {
-            return IsActive ? TotalInventoryRows : BaseVanillaRows;
+            return GetTotalInventoryHeight(Player.m_localPlayer);
+        }
+
+        public static Vector2i GetSpecialSlotGridPos(int specialIndex0To11, int bagRows)
+        {
+            int br = Mathf.Clamp(bagRows, BaseVanillaRows, MaxVanillaBagRows);
+            int flat = br * BagWidth + specialIndex0To11;
+            return new Vector2i(flat % BagWidth, flat / BagWidth);
         }
 
         public static Vector2i GetSpecialSlotGridPos(int specialIndex0To11)
         {
-            int flat = BaseVanillaRows * BagWidth + specialIndex0To11;
-            return new Vector2i(flat % BagWidth, flat / BagWidth);
+            return GetSpecialSlotGridPos(specialIndex0To11, GetBagRowCount());
+        }
+
+        public static int GetSpecialSlotIndexFromPos(Vector2i pos, int bagRows)
+        {
+            int br = Mathf.Clamp(bagRows, BaseVanillaRows, MaxVanillaBagRows);
+            if (pos.x < 0 || pos.x >= BagWidth || pos.y < br || pos.y >= br + DedicatedExtraRows)
+            {
+                return -1;
+            }
+            int idx = (pos.y - br) * BagWidth + pos.x;
+            return (idx >= 0 && idx < TotalSpecialSlotCount) ? idx : -1;
         }
 
         public static int GetSpecialSlotIndexFromPos(Vector2i pos)
         {
-            if (pos.x < 0 || pos.x >= BagWidth || pos.y < BaseVanillaRows || pos.y >= TotalInventoryRows)
-            {
-                return -1;
-            }
-            int idx = (pos.y - BaseVanillaRows) * BagWidth + pos.x;
-            return (idx >= 0 && idx < TotalSpecialSlotCount) ? idx : -1;
+            return GetSpecialSlotIndexFromPos(pos, GetBagRowCount());
+        }
+
+        public static bool IsEquipmentOrArtifactSlotPos(Vector2i pos, int bagRows)
+        {
+            if (!IsActive) return false;
+            int idx = GetSpecialSlotIndexFromPos(pos, bagRows);
+            return idx >= 0 && idx < ArmorAndArtifactSlotCount;
         }
 
         public static bool IsEquipmentOrArtifactSlotPos(Vector2i pos)
         {
+            return IsEquipmentOrArtifactSlotPos(pos, GetBagRowCount());
+        }
+
+        public static bool IsJewelrySlotPos(Vector2i pos, int bagRows)
+        {
             if (!IsActive) return false;
-            int idx = GetSpecialSlotIndexFromPos(pos);
-            return idx >= 0 && idx < ArmorAndArtifactSlotCount;
+            int idx = GetSpecialSlotIndexFromPos(pos, bagRows);
+            return idx >= JewelryStartSlot && idx < TotalSpecialSlotCount;
         }
 
         public static bool IsJewelrySlotPos(Vector2i pos)
         {
+            return IsJewelrySlotPos(pos, GetBagRowCount());
+        }
+
+        public static bool IsUnusedPaddingPos(Vector2i pos, int bagRows)
+        {
             if (!IsActive) return false;
-            int idx = GetSpecialSlotIndexFromPos(pos);
-            return idx >= JewelryStartSlot && idx < TotalSpecialSlotCount;
+            int br = Mathf.Clamp(bagRows, BaseVanillaRows, MaxVanillaBagRows);
+            if (pos.y < br) return false;
+            return GetSpecialSlotIndexFromPos(pos, br) < 0;
         }
 
         public static bool IsUnusedPaddingPos(Vector2i pos)
         {
-            if (!IsActive) return false;
-            if (pos.y < BaseVanillaRows) return false;
-            return GetSpecialSlotIndexFromPos(pos) < 0;
+            return IsUnusedPaddingPos(pos, GetBagRowCount());
+        }
+
+        public static void ShiftSpecialItemsOnBagResize(Inventory inv, int oldBagRows, int newBagRows)
+        {
+            if (inv == null || !IsActive) return;
+            int oldBr = Mathf.Clamp(oldBagRows, BaseVanillaRows, MaxVanillaBagRows);
+            int newBr = Mathf.Clamp(newBagRows, BaseVanillaRows, MaxVanillaBagRows);
+            if (oldBr == newBr)
+            {
+                SetCachedBagRows(inv, newBr);
+                return;
+            }
+
+            inv.SetHeight(Mathf.Max(oldBr, newBr) + DedicatedExtraRows);
+            List<ItemDrop.ItemData> items = inv.GetAllItems();
+            if (items != null)
+            {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    ItemDrop.ItemData it = items[i];
+                    if (it == null) continue;
+                    if (it.m_gridPos.x >= 0 && it.m_gridPos.x < BagWidth &&
+                        it.m_gridPos.y >= oldBr && it.m_gridPos.y < oldBr + DedicatedExtraRows)
+                    {
+                        int spIdx = (it.m_gridPos.y - oldBr) * BagWidth + it.m_gridPos.x;
+                        if (spIdx >= 0 && spIdx < TotalSpecialSlotCount)
+                        {
+                            it.m_gridPos = GetSpecialSlotGridPos(spIdx, newBr);
+                        }
+                    }
+                }
+            }
+            SetCachedBagRows(inv, newBr);
         }
 
         public static bool IsWisplightItem(ItemDrop.ItemData item)
@@ -628,7 +774,7 @@ namespace FinalMod.InventorySystem
             s_inventoryOwners[inv] = player;
             if (IsActive)
             {
-                inv.SetHeight(GetTotalInventoryHeight());
+                inv.SetHeight(GetTotalInventoryHeight(player));
             }
         }
 
@@ -656,13 +802,16 @@ namespace FinalMod.InventorySystem
         {
             if (!IsActive || s_suppressAutoRoute || player == null || inv == null) return;
 
-            int targetH = GetTotalInventoryHeight();
+            int bagRows = GetBagRowCount(player);
+            SetCachedBagRows(inv, bagRows);
+            int targetH = GetTotalInventoryHeight(player);
             if (inv.GetHeight() != targetH)
             {
                 inv.SetHeight(targetH);
             }
 
             ScanInventoryForWardrobeUnlocks(player, false);
+            EnsureCoinsWeightless(inv);
 
             for (int eqIdx = 0; eqIdx < ArmorAndArtifactSlotCount; eqIdx++)
             {
@@ -670,20 +819,20 @@ namespace FinalMod.InventorySystem
                 if (eqItem == null || !eqItem.m_equipped) continue;
                 if (!inv.ContainsItem(eqItem)) continue;
 
-                Vector2i desired = GetSpecialSlotGridPos(eqIdx);
+                Vector2i desired = GetSpecialSlotGridPos(eqIdx, bagRows);
                 if (eqItem.m_gridPos == desired) continue;
 
                 ItemDrop.ItemData blocker = inv.GetItemAt(desired.x, desired.y);
                 if (blocker != null && blocker != eqItem)
                 {
                     if (eqItem.m_gridPos.x >= 0 && eqItem.m_gridPos.x < BagWidth &&
-                        eqItem.m_gridPos.y >= 0 && eqItem.m_gridPos.y < BaseVanillaRows)
+                        eqItem.m_gridPos.y >= 0 && eqItem.m_gridPos.y < bagRows)
                     {
                         blocker.m_gridPos = eqItem.m_gridPos;
                     }
                     else
                     {
-                        Vector2i freeCell = FindFreeBagSlotRaw(inv, BaseVanillaRows, eqItem);
+                        Vector2i freeCell = FindFreeBagSlotRaw(inv, bagRows, eqItem);
                         if (freeCell.x >= 0)
                         {
                             blocker.m_gridPos = freeCell;
@@ -694,12 +843,43 @@ namespace FinalMod.InventorySystem
             }
         }
 
+        public static void EnsureCoinsWeightless(Inventory inv)
+        {
+            if (ObjectDB.instance != null)
+            {
+                GameObject coinsPrefab = ObjectDB.instance.GetItemPrefab("Coins");
+                if (coinsPrefab != null)
+                {
+                    ItemDrop id = coinsPrefab.GetComponent<ItemDrop>();
+                    if (id != null && id.m_itemData != null && id.m_itemData.m_shared != null)
+                    {
+                        id.m_itemData.m_shared.m_weight = 0f;
+                    }
+                }
+            }
+            if (inv == null) return;
+            List<ItemDrop.ItemData> all = inv.GetAllItems();
+            if (all == null) return;
+            for (int i = 0; i < all.Count; i++)
+            {
+                ItemDrop.ItemData it = all[i];
+                if (it != null && it.m_shared != null &&
+                    (string.Equals(it.m_shared.m_name, "$item_coins", StringComparison.Ordinal) ||
+                     (it.m_dropPrefab != null && string.Equals(it.m_dropPrefab.name, "Coins", StringComparison.OrdinalIgnoreCase))))
+                {
+                    it.m_shared.m_weight = 0f;
+                }
+            }
+        }
+
         public static void NormalizeAndRescueItemsAfterResize(Player owner, Inventory inv)
         {
             if (inv == null || !IsActive) return;
+            EnsureCoinsWeightless(inv);
 
-            int bagRows = GetBagRowCount();
-            int totalH = GetTotalInventoryHeight();
+            int bagRows = owner != null ? GetBagRowCount(owner) : GetBagRowCountForInventory(inv);
+            int totalH = IsActive ? (bagRows + DedicatedExtraRows) : bagRows;
+            SetCachedBagRows(inv, bagRows);
 
             List<ItemDrop.ItemData> items = inv.GetAllItems();
             if (items == null)
@@ -733,7 +913,7 @@ namespace FinalMod.InventorySystem
                     }
                     occupiedGear[eqIdx] = true;
 
-                    Vector2i desired = GetSpecialSlotGridPos(eqIdx);
+                    Vector2i desired = GetSpecialSlotGridPos(eqIdx, bagRows);
                     if (it.m_gridPos == desired) continue;
 
                     ItemDrop.ItemData blocker = inv.GetItemAt(desired.x, desired.y);
@@ -744,7 +924,27 @@ namespace FinalMod.InventorySystem
                     it.m_gridPos = desired;
                 }
 
-                // 2) Rescue any non-matching or old vanity/overflow items sitting outside y = 0..3
+                // 1b) If bagRows > 4, migrate any unequipped Jewelry sitting at legacy y=4..5 up to the shifted Jewelry slots
+                if (bagRows > BaseVanillaRows)
+                {
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        ItemDrop.ItemData it = items[i];
+                        if (it == null || it.m_equipped) continue;
+                        if (GetJewelryKindForItem(it) == null) continue;
+                        int legIdx = GetSpecialSlotIndexFromPos(it.m_gridPos, BaseVanillaRows);
+                        if (legIdx >= JewelryStartSlot && legIdx < TotalSpecialSlotCount && CanPlaceInJewelrySlot(it, legIdx))
+                        {
+                            Vector2i newJPos = GetSpecialSlotGridPos(legIdx, bagRows);
+                            if (inv.GetItemAt(newJPos.x, newJPos.y) == null)
+                            {
+                                it.m_gridPos = newJPos;
+                            }
+                        }
+                    }
+                }
+
+                // 2) Rescue any non-matching or old vanity/overflow items sitting outside y = 0..(bagRows-1)
                 for (int i = items.Count - 1; i >= 0; i--)
                 {
                     if (i >= items.Count) continue;
@@ -759,7 +959,7 @@ namespace FinalMod.InventorySystem
                     }
                     else
                     {
-                        int spIdx = GetSpecialSlotIndexFromPos(it.m_gridPos);
+                        int spIdx = GetSpecialSlotIndexFromPos(it.m_gridPos, bagRows);
                         if (spIdx >= 0 && spIdx < ArmorAndArtifactSlotCount)
                         {
                             validPos = (GetEquipmentColumnForItem(it) == spIdx);
@@ -818,16 +1018,17 @@ namespace FinalMod.InventorySystem
             Inventory inv = player.GetInventory();
             if (inv == null || !inv.ContainsItem(item)) return;
 
-            Vector2i target = GetSpecialSlotGridPos(eqIdx);
+            int bagRows = GetBagRowCount(player);
+            Vector2i target = GetSpecialSlotGridPos(eqIdx, bagRows);
             if (item.m_gridPos == target) return;
 
             ItemDrop.ItemData occupant = inv.GetItemAt(target.x, target.y);
             Vector2i oldPos = item.m_gridPos;
             if (occupant != null && occupant != item)
             {
-                if (oldPos.y >= GetBagRowCount() || oldPos.x < 0 || oldPos.x >= BagWidth)
+                if (oldPos.y >= bagRows || oldPos.x < 0 || oldPos.x >= BagWidth)
                 {
-                    Vector2i freeBag = FindFreeBagSlotRaw(inv, GetBagRowCount(), item);
+                    Vector2i freeBag = FindFreeBagSlotRaw(inv, bagRows, item);
                     occupant.m_gridPos = freeBag.x >= 0 ? freeBag : new Vector2i(0, 0);
                 }
                 else
@@ -872,7 +1073,7 @@ namespace FinalMod.InventorySystem
                 if (int.TryParse(xy[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out x) &&
                     int.TryParse(xy[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out y))
                 {
-                    if (x >= 0 && x < BagWidth && y >= 0 && y < BaseVanillaRows)
+                    if (x >= 0 && x < BagWidth && y >= 0 && y < MaxVanillaBagRows)
                     {
                         s_lockedSlotCodes.Add(EncodeSlot(x, y));
                     }
@@ -893,7 +1094,7 @@ namespace FinalMod.InventorySystem
             {
                 int y = code / 32;
                 int x = code % 32;
-                if (y >= BaseVanillaRows) continue;
+                if (y >= MaxVanillaBagRows) continue;
                 if (sb.Length > 0) sb.Append(';');
                 sb.Append(x.ToString(CultureInfo.InvariantCulture));
                 sb.Append(',');
@@ -904,7 +1105,7 @@ namespace FinalMod.InventorySystem
 
         public static bool IsSlotLocked(Player player, Vector2i pos)
         {
-            if (player == null || pos.x < 0 || pos.y < 0 || pos.y >= BaseVanillaRows) return false;
+            if (player == null || pos.x < 0 || pos.y < 0 || pos.y >= GetBagRowCount(player)) return false;
             EnsureLockedSlotsLoaded(player);
             return s_lockedSlotCodes.Contains(EncodeSlot(pos.x, pos.y));
         }
@@ -917,7 +1118,7 @@ namespace FinalMod.InventorySystem
 
         public static bool ToggleSlotLock(Player player, Vector2i pos)
         {
-            if (player == null || pos.x < 0 || pos.x >= BagWidth || pos.y < 0 || pos.y >= GetBagRowCount())
+            if (player == null || pos.x < 0 || pos.x >= BagWidth || pos.y < 0 || pos.y >= GetBagRowCount(player))
             {
                 return false;
             }
@@ -946,7 +1147,7 @@ namespace FinalMod.InventorySystem
             Inventory inv = player.GetInventory();
             if (inv == null) return;
 
-            int bagRows = GetBagRowCount();
+            int bagRows = GetBagRowCount(player);
             List<ItemDrop.ItemData> all = inv.GetAllItems();
             if (all == null || all.Count == 0) return;
 
@@ -1088,7 +1289,7 @@ namespace FinalMod.InventorySystem
                 return;
             }
 
-            int bagRows = GetBagRowCount();
+            int bagRows = GetBagRowCount(player);
             int totalMovedCount = 0;
             HashSet<Container> dirtyContainers = new HashSet<Container>();
 
@@ -1220,15 +1421,39 @@ namespace FinalMod.InventorySystem
         {
             if (!PlayerInventorySystem.IsActive || __instance == null) return true;
 
-            int clamped = Mathf.Clamp(rows, 4, 9);
+            int clamped = Mathf.Clamp(rows, PlayerInventorySystem.BaseVanillaRows, PlayerInventorySystem.MaxVanillaBagRows);
+            Inventory inv = __instance.GetInventory();
+            int oldBagRows = PlayerInventorySystem.GetCachedOrSavedBagRows(__instance);
             __instance.AddUniqueKeyValue("invrows", clamped.ToString(CultureInfo.InvariantCulture));
             PlayerInventorySystem.RegisterPlayerInventory(__instance);
-            if (InventoryGui.instance != null)
+            if (inv != null && oldBagRows != clamped)
             {
-                InventoryGui.instance.SetInventorySize(PlayerInventorySystem.GetBagRowCount());
+                PlayerInventorySystem.ShiftSpecialItemsOnBagResize(inv, oldBagRows, clamped);
             }
-            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(__instance, __instance.GetInventory());
+            PlayerInventorySystem.SetCachedBagRows(inv, clamped);
+            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(__instance, inv);
+            if (__instance == Player.m_localPlayer && InventoryGui.instance != null)
+            {
+                InventorySidePanelAndHudUI.SyncPlayerPanelBagSize(InventoryGui.instance, true);
+            }
             return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(Player), "Load", new Type[] { typeof(ZPackage) })]
+    public static class Patch_Player_Load_FinalizeBagAndSpecialRows
+    {
+        public static void Postfix(Player __instance)
+        {
+            if (!PlayerInventorySystem.IsActive || __instance == null) return;
+            Inventory inv = __instance.GetInventory();
+            int bagRows = PlayerInventorySystem.GetBagRowCount(__instance);
+            PlayerInventorySystem.SetCachedBagRows(inv, bagRows);
+            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(__instance, inv);
+            if (__instance == Player.m_localPlayer && InventoryGui.instance != null)
+            {
+                InventorySidePanelAndHudUI.SyncPlayerPanelBagSize(InventoryGui.instance, true);
+            }
         }
     }
 
@@ -1243,7 +1468,7 @@ namespace FinalMod.InventorySystem
             if (p != null)
             {
                 Inventory inv = p.GetInventory();
-                int targetH = PlayerInventorySystem.GetTotalInventoryHeight();
+                int targetH = PlayerInventorySystem.GetTotalInventoryHeight(p);
                 if (inv != null && inv.GetHeight() < targetH)
                 {
                     inv.SetHeight(targetH);
@@ -1275,14 +1500,16 @@ namespace FinalMod.InventorySystem
         public static void Prefix(Inventory __instance)
         {
             if (!PlayerInventorySystem.IsActive || !PlayerInventorySystem.IsPlayerInventory(__instance)) return;
-            __instance.SetHeight(12);
+            __instance.SetHeight(PlayerInventorySystem.MaxPossibleInventoryRows);
         }
 
         [HarmonyPriority(Priority.Last)]
         public static void Postfix(Inventory __instance)
         {
             if (!PlayerInventorySystem.IsActive || !PlayerInventorySystem.IsPlayerInventory(__instance)) return;
-            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(PlayerInventorySystem.GetOwnerForInventory(__instance), __instance);
+            Player owner = PlayerInventorySystem.GetOwnerForInventory(__instance);
+            if (owner != null && PlayerInventorySystem.IsPlayerCurrentlyLoading(owner)) return;
+            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(owner, __instance);
         }
     }
 
@@ -1293,14 +1520,16 @@ namespace FinalMod.InventorySystem
         public static void Prefix(Inventory __instance)
         {
             if (!PlayerInventorySystem.IsActive || !PlayerInventorySystem.IsPlayerInventory(__instance)) return;
-            __instance.SetHeight(12);
+            __instance.SetHeight(PlayerInventorySystem.MaxPossibleInventoryRows);
         }
 
         [HarmonyPriority(Priority.Last)]
         public static void Postfix(Inventory __instance)
         {
             if (!PlayerInventorySystem.IsActive || !PlayerInventorySystem.IsPlayerInventory(__instance)) return;
-            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(PlayerInventorySystem.GetOwnerForInventory(__instance), __instance);
+            Player owner = PlayerInventorySystem.GetOwnerForInventory(__instance);
+            if (owner != null && PlayerInventorySystem.IsPlayerCurrentlyLoading(owner)) return;
+            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(owner, __instance);
         }
     }
 
@@ -1312,7 +1541,7 @@ namespace FinalMod.InventorySystem
             if (!PlayerInventorySystem.IsActive || PlayerInventorySystem.InTombstoneTransfer) return true;
             if (!PlayerInventorySystem.IsPlayerInventory(__instance)) return true;
 
-            int bagRows = PlayerInventorySystem.GetBagRowCount();
+            int bagRows = PlayerInventorySystem.GetBagRowCountForInventory(__instance);
             int width = __instance.GetWidth();
 
             if (topFirst)
@@ -1357,7 +1586,7 @@ namespace FinalMod.InventorySystem
             if (!PlayerInventorySystem.IsActive || PlayerInventorySystem.InTombstoneTransfer) return true;
             if (!PlayerInventorySystem.IsPlayerInventory(__instance)) return true;
 
-            int bagRows = PlayerInventorySystem.GetBagRowCount();
+            int bagRows = PlayerInventorySystem.GetBagRowCountForInventory(__instance);
             int width = __instance.GetWidth();
             int occupiedBag = 0;
             List<ItemDrop.ItemData> all = __instance.GetAllItems();
@@ -1537,17 +1766,18 @@ namespace FinalMod.InventorySystem
             }
 
             // When manually unequipping (right-click) an item sitting in a dedicated equipment slot 0..6, return it to a free 8x4 backpack cell
+            int bagRows = PlayerInventorySystem.GetBagRowCount(p);
             if (!PlayerInventorySystem.InEquipCall &&
                 !PlayerInventorySystem.SuppressAutoRoute &&
                 gearSlot >= 0 &&
                 gearSlot < PlayerInventorySystem.ArmorAndArtifactSlotCount &&
                 !item.m_equipped &&
-                PlayerInventorySystem.IsEquipmentOrArtifactSlotPos(item.m_gridPos))
+                PlayerInventorySystem.IsEquipmentOrArtifactSlotPos(item.m_gridPos, bagRows))
             {
                 Inventory inv = p.GetInventory();
                 if (inv != null && inv.ContainsItem(item))
                 {
-                    Vector2i freeCell = PlayerInventorySystem.FindFreeBagSlotRaw(inv, PlayerInventorySystem.GetBagRowCount(), item);
+                    Vector2i freeCell = PlayerInventorySystem.FindFreeBagSlotRaw(inv, bagRows, item);
                     if (freeCell.x >= 0)
                     {
                         item.m_gridPos = freeCell;
@@ -1584,9 +1814,10 @@ namespace FinalMod.InventorySystem
             Inventory inv = __instance.GetInventory();
             if (inv != null)
             {
+                int bagRows = PlayerInventorySystem.GetBagRowCount(__instance);
                 for (int eqIdx = 0; eqIdx < PlayerInventorySystem.ArmorAndArtifactSlotCount; eqIdx++)
                 {
-                    Vector2i pos = PlayerInventorySystem.GetSpecialSlotGridPos(eqIdx);
+                    Vector2i pos = PlayerInventorySystem.GetSpecialSlotGridPos(eqIdx, bagRows);
                     ItemDrop.ItemData gear = inv.GetItemAt(pos.x, pos.y);
                     if (gear != null &&
                         !gear.m_equipped &&
@@ -1786,7 +2017,7 @@ namespace FinalMod.InventorySystem
                     Player.m_localPlayer.EquipItem(placed, true);
                 }
             }
-            else if (pos.y >= 0 && pos.y < PlayerInventorySystem.GetBagRowCount())
+            else if (pos.y >= 0 && pos.y < PlayerInventorySystem.GetBagRowCount(Player.m_localPlayer))
             {
                 ItemDrop.ItemData moved = pInv.GetItemAt(pos.x, pos.y);
                 if (moved != null && moved.m_equipped && PlayerInventorySystem.GetEquipmentColumnForItem(moved) >= 0)
@@ -1822,7 +2053,7 @@ namespace FinalMod.InventorySystem
             }
 
             Vector2i pos = PlayerInventorySystem.TryGetGridButtonPos(__instance, clickHandler.gameObject);
-            if (pos.x >= 0 && pos.y >= 0 && pos.y < PlayerInventorySystem.GetBagRowCount())
+            if (pos.x >= 0 && pos.y >= 0 && pos.y < PlayerInventorySystem.GetBagRowCount(Player.m_localPlayer))
             {
                 PlayerInventorySystem.ToggleSlotLock(Player.m_localPlayer, pos);
                 Player.m_localPlayer.PlayButtonSound();
@@ -1853,14 +2084,123 @@ namespace FinalMod.InventorySystem
             if (p == null || p.GetInventory() == null) return;
 
             Inventory inv = p.GetInventory();
+            int bagRows = PlayerInventorySystem.GetBagRowCount(p);
             for (int eqIdx = 0; eqIdx < PlayerInventorySystem.ArmorAndArtifactSlotCount; eqIdx++)
             {
-                Vector2i pos = PlayerInventorySystem.GetSpecialSlotGridPos(eqIdx);
+                Vector2i pos = PlayerInventorySystem.GetSpecialSlotGridPos(eqIdx, bagRows);
                 ItemDrop.ItemData gear = inv.GetItemAt(pos.x, pos.y);
                 if (gear != null && !gear.m_equipped && PlayerInventorySystem.GetEquipmentColumnForItem(gear) == eqIdx)
                 {
                     p.EquipItem(gear, false);
                 }
+            }
+        }
+    }
+
+    // ========================================================================
+    // VALHEIM 1.0 DOUBLE-ZNetView SANITIZER (fixes vfx_Place_bed RemoveObjects NRE)
+    // ========================================================================
+    [HarmonyPatch(typeof(ZNetScene), "Awake", new Type[0])]
+    public static class Patch_ZNetScene_Awake_SanitizeDuplicateEffectZNetViews
+    {
+        public static void Postfix(ZNetScene __instance)
+        {
+            if (__instance == null || __instance.m_prefabs == null) return;
+
+            for (int i = 0; i < __instance.m_prefabs.Count; i++)
+            {
+                GameObject prefab = __instance.m_prefabs[i];
+                if (prefab == null) continue;
+
+                bool isEffect = prefab.name.StartsWith("vfx_", StringComparison.OrdinalIgnoreCase) ||
+                                prefab.name.StartsWith("sfx_", StringComparison.OrdinalIgnoreCase);
+                ZNetView[] views = isEffect
+                    ? prefab.GetComponentsInChildren<ZNetView>(true)
+                    : prefab.GetComponents<ZNetView>();
+                if (views != null && views.Length > 1)
+                {
+                    for (int k = 1; k < views.Length; k++)
+                    {
+                        if (views[k] != null)
+                        {
+                            UnityEngine.Object.DestroyImmediate(views[k]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(ZNetScene), "Destroy", new Type[] { typeof(GameObject) })]
+    public static class Patch_ZNetScene_Destroy_CleanAllChildZNetViews
+    {
+        private static readonly FieldInfo s_instancesField = AccessTools.Field(typeof(ZNetScene), "m_instances");
+
+        public static void Prefix(ZNetScene __instance, GameObject go)
+        {
+            if (__instance == null || go == null || s_instancesField == null) return;
+
+            ZNetView[] views = go.GetComponentsInChildren<ZNetView>(true);
+            if (views == null || views.Length <= 1) return;
+
+            ZNetView primary = go.GetComponent<ZNetView>();
+            Dictionary<ZDO, ZNetView> dict = s_instancesField.GetValue(__instance) as Dictionary<ZDO, ZNetView>;
+            for (int i = 0; i < views.Length; i++)
+            {
+                ZNetView v = views[i];
+                if (v == null || v == primary) continue;
+
+                ZDO zdo = v.GetZDO();
+                if (zdo != null)
+                {
+                    v.ResetZDO();
+                    if (dict != null)
+                    {
+                        dict.Remove(zdo);
+                    }
+                    if (ZDOMan.instance != null && zdo.IsOwner())
+                    {
+                        ZDOMan.instance.DestroyZDO(zdo);
+                    }
+                }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(ZNetScene), "RemoveObjects", new Type[] { typeof(List<ZDO>), typeof(List<ZDO>) })]
+    public static class Patch_ZNetScene_RemoveObjects_PurgeDeadViews
+    {
+        private static readonly FieldInfo s_instancesField = AccessTools.Field(typeof(ZNetScene), "m_instances");
+        private static readonly List<ZDO> s_deadZdoBuffer = new List<ZDO>();
+
+        public static void Prefix(ZNetScene __instance)
+        {
+            if (__instance == null || s_instancesField == null) return;
+            Dictionary<ZDO, ZNetView> dict = s_instancesField.GetValue(__instance) as Dictionary<ZDO, ZNetView>;
+            if (dict == null || dict.Count == 0) return;
+
+            s_deadZdoBuffer.Clear();
+            foreach (KeyValuePair<ZDO, ZNetView> kvp in dict)
+            {
+                ZNetView nv = kvp.Value;
+                if ((object)nv == null || nv == null || nv.GetZDO() == null)
+                {
+                    s_deadZdoBuffer.Add(kvp.Key);
+                }
+            }
+
+            if (s_deadZdoBuffer.Count > 0)
+            {
+                for (int i = 0; i < s_deadZdoBuffer.Count; i++)
+                {
+                    ZDO zdo = s_deadZdoBuffer[i];
+                    dict.Remove(zdo);
+                    if (zdo != null && !zdo.Persistent && zdo.IsOwner() && ZDOMan.instance != null)
+                    {
+                        ZDOMan.instance.DestroyZDO(zdo);
+                    }
+                }
+                s_deadZdoBuffer.Clear();
             }
         }
     }

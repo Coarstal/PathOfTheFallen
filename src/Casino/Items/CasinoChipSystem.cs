@@ -173,6 +173,7 @@ namespace DvergrCasino
             if (drop != null && drop.m_itemData != null && drop.m_itemData.m_shared != null)
             {
                 drop.m_itemData.m_shared.m_maxStackSize = maxStack;
+                drop.m_itemData.m_shared.m_weight = 0f;
             }
         }
 
@@ -1075,6 +1076,7 @@ namespace DvergrCasino
                      string.Equals(it.m_shared.m_name, "$cas_item_chip", StringComparison.Ordinal)))
                 {
                     it.m_shared.m_maxStackSize = CasinoChipSystem.MaxCurrencyStackSize;
+                    it.m_shared.m_weight = 0f;
                 }
             }
         }

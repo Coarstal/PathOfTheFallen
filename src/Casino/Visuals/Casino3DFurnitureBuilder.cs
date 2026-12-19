@@ -353,7 +353,7 @@ namespace DvergrCasino
             Material matEmeraldFelt = CasinoAssetAtlas.CreateValheimMaterial(
                 Texture2D.whiteTexture, 0.0f, 0.04f, new Color(0.06f, 0.22f, 0.14f, 1f), Color.black);
             Material matBoard = CasinoAssetAtlas.CreateValheimMaterial(
-                CasinoMonopolyData.GetHasbroBoardTexture(), 0.0f, 0.02f, Color.white, Color.black);
+                CasinoMonopolyData.GetCleanMaskedBoardTexture(), 0.0f, 0.02f, Color.white, Color.black);
             Material matBoardFrame = CasinoAssetAtlas.CreateValheimMaterial(
                 Texture2D.whiteTexture, 0.16f, 0.10f, new Color(0.72f, 0.58f, 0.28f, 1f), Color.black);
             Material matDie = CasinoAssetAtlas.CreateValheimMaterial(

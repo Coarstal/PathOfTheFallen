@@ -71,6 +71,7 @@ namespace CoarstalsRPClasses
         public Vector3 LaunchPos;
         public int RemainingPierces;
         public bool IsEmpoweredComboShot;
+        public bool FiredDuringDeadEye;
         public bool TriggerCelestialVolley;
         public bool AutoReturnSpear;
         public bool TriggerWildHuntLightning;
@@ -203,6 +204,10 @@ namespace CoarstalsRPClasses
     {
         public const string DeadEyeEffectName = "SE_RPDeadEye";
         public const string WildHuntFuryEffectName = "SE_RPWildHuntFury";
+        public const short VariantDeadEyePierceIgnore = 71;
+        public const short VariantDeadEyeEmpoweredWeakSpot = 72;
+
+        internal static HunterProjectileComponent s_activeHittingProjectile;
 
         public static readonly int DeadEyeHash = DeadEyeEffectName.GetStableHashCode();
         public static readonly int WildHuntFuryHash = WildHuntFuryEffectName.GetStableHashCode();
@@ -455,6 +460,10 @@ namespace CoarstalsRPClasses
                 volleyHit.m_dir = Vector3.down;
                 volleyHit.m_skill = Skills.SkillType.None;
                 volleyHit.m_ranged = true;
+                if (HasDeadEyeActive(hunter))
+                {
+                    volleyHit.m_variant = VariantDeadEyePierceIgnore;
+                }
                 volleyHit.SetAttacker(hunter);
                 ch.Damage(volleyHit);
             }
@@ -676,6 +685,7 @@ namespace CoarstalsRPClasses
 
                 bool wasEmpowered = RPHarmonyPatches.HunterConsecutiveShotTracker.WasProjectileEmpowered(__instance.GetInstanceID());
                 hpc.IsEmpoweredComboShot = wasEmpowered;
+                hpc.FiredDuringDeadEye = HasDeadEyeActive(p);
 
                 int pierces = 0;
                 if (sk == Skills.SkillType.Bows || sk == Skills.SkillType.Crossbows)
@@ -706,6 +716,7 @@ namespace CoarstalsRPClasses
                 if (__instance == null) return true;
                 HunterProjectileComponent hpc = __instance.GetComponent<HunterProjectileComponent>();
                 if (hpc == null || hpc.Owner == null) return true;
+                s_activeHittingProjectile = hpc;
 
                 if (!water && collider != null)
                 {
@@ -717,6 +728,7 @@ namespace CoarstalsRPClasses
                         // Ignore secondary bone colliders of an enemy we already pierced through!
                         if (hpc.AlreadyHitIds.Contains(hitChar.GetInstanceID()))
                         {
+                            s_activeHittingProjectile = null;
                             return false;
                         }
 
@@ -743,6 +755,12 @@ namespace CoarstalsRPClasses
                             pierceHit.m_staggerMultiplier = 1f;
                             pierceHit.m_ranged = true;
                             pierceHit.m_skill = __instance.m_skill;
+                            if (hpc.FiredDuringDeadEye || HasDeadEyeActive(hpc.Owner))
+                            {
+                                pierceHit.m_variant = hpc.IsEmpoweredComboShot
+                                    ? VariantDeadEyeEmpoweredWeakSpot
+                                    : VariantDeadEyePierceIgnore;
+                            }
                             pierceHit.SetAttacker(hpc.Owner);
 
                             hitChar.Damage(pierceHit);
@@ -756,6 +774,7 @@ namespace CoarstalsRPClasses
                                     if (myCols[i] != null) Physics.IgnoreCollision(myCols[i], collider, true);
                                 }
                             }
+                            s_activeHittingProjectile = null;
                             return false; // Keep flying through to hit enemies behind!
                         }
                     }
@@ -781,6 +800,131 @@ namespace CoarstalsRPClasses
                 }
 
                 return true;
+            }
+
+            public static Exception Finalizer(Exception __exception)
+            {
+                s_activeHittingProjectile = null;
+                return __exception;
+            }
+        }
+
+        // 3b. Tag Dead Eye ranged hits (serialized over RPC_Damage via HitData.m_variant)
+        [HarmonyPatch(typeof(Character), "Damage", new Type[] { typeof(HitData) })]
+        public static class Patch_Character_Damage_DeadEyeTag
+        {
+            public static void Prefix(Character __instance, HitData hit)
+            {
+                if (__instance == null || hit == null || __instance.IsPlayer()) return;
+
+                HunterProjectileComponent hpc = s_activeHittingProjectile;
+                bool deadEyeShot = false;
+                bool empoweredX2 = false;
+
+                if (hpc != null && hpc.Owner != null)
+                {
+                    if (hpc.FiredDuringDeadEye || HasDeadEyeActive(hpc.Owner))
+                    {
+                        deadEyeShot = true;
+                        empoweredX2 = hpc.IsEmpoweredComboShot;
+                    }
+                }
+                else
+                {
+                    Player local = Player.m_localPlayer;
+                    if (local != null &&
+                        RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Hunter &&
+                        HasDeadEyeActive(local) &&
+                        hit.m_attacker == local.GetZDOID() &&
+                        (hit.m_ranged || hit.m_skill == Skills.SkillType.Bows || hit.m_skill == Skills.SkillType.Crossbows))
+                    {
+                        deadEyeShot = true;
+                    }
+                }
+
+                if (!deadEyeShot) return;
+
+                if (empoweredX2)
+                {
+                    hit.m_variant = VariantDeadEyeEmpoweredWeakSpot;
+                }
+                else if (hit.m_variant == 0)
+                {
+                    hit.m_variant = VariantDeadEyePierceIgnore;
+                }
+            }
+        }
+
+        // 3c. Dead Eye Pierce Resistance Ignore (white 100% dmg) & Empowered x2 Weak-Spot (yellow 1.5x dmg)
+        [HarmonyPatch]
+        public static class Patch_HitData_ApplyResistance_DeadEye
+        {
+            static MethodBase TargetMethod()
+            {
+                return AccessTools.Method(typeof(HitData), "ApplyResistance",
+                    new Type[] { typeof(HitData.DamageModifiers), typeof(HitData.DamageModifier).MakeByRefType() });
+            }
+            private static bool IsResistOrImmune(HitData.DamageModifier dm)
+            {
+                return dm == HitData.DamageModifier.Resistant ||
+                       dm == HitData.DamageModifier.VeryResistant ||
+                       dm == HitData.DamageModifier.SlightlyResistant ||
+                       dm == HitData.DamageModifier.Immune ||
+                       dm == HitData.DamageModifier.Ignore;
+            }
+
+            public static void Prefix(HitData __instance, ref HitData.DamageModifiers modifiers)
+            {
+                if (__instance == null) return;
+                short v = __instance.m_variant;
+                if (v != VariantDeadEyePierceIgnore && v != VariantDeadEyeEmpoweredWeakSpot) return;
+
+                if (v == VariantDeadEyeEmpoweredWeakSpot)
+                {
+                    // Upgrade Pierce (and secondary physical components) to Weak (1.5x) unless already VeryWeak (2.0x)
+                    if (modifiers.m_pierce != HitData.DamageModifier.VeryWeak)
+                    {
+                        modifiers.m_pierce = HitData.DamageModifier.Weak;
+                    }
+                    if (__instance.m_damage.m_blunt > 0f && modifiers.m_blunt != HitData.DamageModifier.VeryWeak && IsResistOrImmune(modifiers.m_blunt))
+                    {
+                        modifiers.m_blunt = HitData.DamageModifier.Weak;
+                    }
+                    if (__instance.m_damage.m_slash > 0f && modifiers.m_slash != HitData.DamageModifier.VeryWeak && IsResistOrImmune(modifiers.m_slash))
+                    {
+                        modifiers.m_slash = HitData.DamageModifier.Weak;
+                    }
+                }
+                else
+                {
+                    // Regular Dead Eye shot: ignore any Pierce resistance/immunity -> Normal (100% white damage), preserving natural Weak/VeryWeak
+                    if (IsResistOrImmune(modifiers.m_pierce))
+                    {
+                        modifiers.m_pierce = HitData.DamageModifier.Normal;
+                    }
+                }
+            }
+
+            public static void Postfix(HitData __instance, ref HitData.DamageModifier significantModifier)
+            {
+                if (__instance == null) return;
+                short v = __instance.m_variant;
+                if (v == VariantDeadEyeEmpoweredWeakSpot)
+                {
+                    // Always display crisp yellow Weak-Spot numbers for empowered x2 Dead Eye hits
+                    if (significantModifier != HitData.DamageModifier.VeryWeak)
+                    {
+                        significantModifier = HitData.DamageModifier.Weak;
+                    }
+                }
+                else if (v == VariantDeadEyePierceIgnore)
+                {
+                    // Always display crisp white Normal numbers instead of gray Resistant when Pierce resistance was ignored
+                    if (IsResistOrImmune(significantModifier))
+                    {
+                        significantModifier = HitData.DamageModifier.Normal;
+                    }
+                }
             }
         }
 

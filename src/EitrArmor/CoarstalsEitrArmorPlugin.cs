@@ -17,7 +17,7 @@ namespace CoarstalsEitrArmorMod
     {
         public const string PluginGUID = "com.coarstal.eitrarmor";
         public const string PluginName = "Coarstal's Eitr Armor";
-        public const string PluginVersion = "1.2.2";
+        public const string PluginVersion = "1.2.3";
 
         // Keep exact Prefab IDs so existing spawned items, recipes & saves keep working seamlessly!
         // Set 1: Black Forest (Blue Recolor of Vanilla Eitr-Weave Set: HelmetMage, ArmorMageChest, ArmorMageLegs)

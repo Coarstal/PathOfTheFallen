@@ -4,6 +4,52 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.2.3] — 2026-12-19
+
+### English
+- **Forge of Potential Caps, Mastery Bonuses & 30% Destruction Idol:**
+  - Raised Forge of Potential upgrade caps to **`+16` for Weapons** (Blessed & Destruction Idols stop at **`+15`**; final `15 → 16` requires a regular Idol) and **`+12` for Armor & Shields** (`Helmet`, `Chest`, `Legs`, `Shoulder`, `Shield`; Blessed & Destruction Idols stop at **`+11`**; final `11 → 12` requires a regular Idol).
+  - Lowered **Idol of Destruction** upgrade success chance to **`30%`** (Blessed & regular Idols keep their original higher chances).
+  - **`+12` Armor Mastery:** Each equipped `+12` armor piece (`Helmet`/`Chest`/`Legs`/`Shoulder`) grants **`+2.5%` movement speed** (up to `+10%`).
+  - **`+12` Shield Mastery:** An equipped `+12` shield grants **`+10 HP` health regen per 10s tick** (scales with health regen multipliers, works even without food, reflected in Detailed Stats).
+  - **`+16` Weapon Mastery:** Grants **`+10%` attack speed** across all weapon types (melee swings, magic staff casts, bow draw speed, and crossbow reload speed), stacking additively with Warrior buffs and shown in weapon tooltips & Detailed Stats.
+- **Thief `Envenomed Blades` Direct Weapon Poison:**
+  - Reworked Branch B1 (`Envenomed Blades` / «Смазанные Лезвия») to apply **`+30%` of weapon physical damage as native Poison (`m_damage.m_poison`)** directly on attacks and display `Яд: +X (min-max) (Умение вора)` / `Poison: +X (min-max) (Thief Skill)` on all eligible weapon tooltips and in Detailed Stats (removed the duplicate custom DoT tick while keeping the 5s `-15%` enemy outgoing damage debuff and `Plague Reaper` detonation reading native `SE_Poison.m_damageLeft`).
+- **Hunter `[Z] Dead Eye` Pierce & Weak-Spot Upgrade:**
+  - During `Dead Eye`, Hunter attacks ignore enemy Pierce resistances/immunities (white damage numbers), and empowered `x2` shots strike as Weak-Spot hits (`x1.5` yellow damage).
+- **Haldor Bag Expansion, `ZNetScene` Fix, Repair Button & Weightless Coins:**
+  - Implemented dynamic Valheim 1.0 Haldor bag row expansion (`4..9` rows) with proper `Player.Load` lifecycle ordering and live right-edge wood-tab realignment.
+  - Fixed vanilla Valheim 1.0.32 `vfx_Place_bed` double-`ZNetView` bug causing `NullReferenceException` spam in `ZNetScene.RemoveObjects` when leaving Haldor.
+  - Shifted the Inventory repair hammer panel left of the equipment wing and tucked it behind `Bkg` so it never overlaps Armor or Appearance (`Облик`) slots.
+  - Made gold `Coins` completely weightless (`0` weight).
+- **Dvergr Casino Monopoly Overhaul & Payout Balance:**
+  - Added dynamic buy-in scaled prices across both 3D and 2D Monopoly boards.
+  - Redesigned the Monopoly trade modal into a clear two-column multi-street offer/request view with live summaries.
+  - Balanced AI victory payouts to **`x1.5` of earned profit** vs 2 AI (`Dealer + Bot`) and **`x1.25`** vs 1 AI (including 100% of street/house/hotel asset value).
+
+### Русский
+- **Кузница возможностей: потолки `+16`/`+12`, мастерство закалки и шанс Идола Разрушения `30%`:**
+  - Максимальная заточка в Кузнице возможностей установлена на **`+16` для оружия** (Благословенные и Идолы Разрушения — до **`+15`**, шаг `15 → 16` только обычным идолом) и **`+12` для брони и щитов** (`Шлем`, `Нагрудник`, `Поножи`, `Плащ`, `Щит`; Благословенные и Идолы Разрушения — до **`+11`**, шаг `11 → 12` только обычным идолом).
+  - Шанс успеха **Идола Разрушения** снижен до **`30%`** (Благословенные и обычные идолы сохранили прежний шанс).
+  - **Мастерство брони (`+12`):** каждая надетая часть брони (`Шлем`/`Нагрудник`/`Поножи`/`Плащ`) даёт **`+2.5%` к скорости бега** (до `+10%`).
+  - **Мастерство щита (`+12`):** надетый щит даёт **`+10 ХП` регенерации за 10-секундный тик** (масштабируется множителями регенерации, работает даже без еды и отображается в подробной статистике).
+  - **Мастерство оружия (`+16`):** даёт **`+10%` к скорости атаки** на всех типах оружия (ближний бой, каст посохов, натяжение лука и перезарядка арбалета), складывается аддитивно с баффами Воина и отображается в тултипе и подробной статистике.
+- **Вор (`Смазанные Лезвия`) — яд напрямую на оружии:**
+  - Ветка B1 переработана: **`+30%` физического урона** накладывается напрямую как нативный урон ядом (`m_damage.m_poison`) и отображается строкой `Яд: +X (min-max) (Умение вора)` на тултипе любого подходящего боевого оружия и в подробной статистике (дублирующий тик убран, ослабление врагов `-15%` на 5 сек. и взрыв «Чумного Жнеца» через `SE_Poison.m_damageLeft` сохранены).
+- **Охотник (`[Z] Смертоносный прицел`):**
+  - Во время действия игнорирует сопротивление и иммунитет к колющему урону (белый урон), а усиленные выстрелы `x2` бьют как по уязвимому месту (жёлтый урон `x1.5`).
+- **Сумки Хальдора, фикс `ZNetScene`, кнопка починки и вес золота:**
+  - Добавлено динамическое расширение рядов инвентаря от сумок Хальдора в Valheim 1.0 (`4..9` рядов) с корректным порядком `Player.Load` и выравниванием правых деревянных вкладок.
+  - Исправлен баг ванильного `vfx_Place_bed` с двойным `ZNetView`, вызывавший спам `NullReferenceException` в `ZNetScene.RemoveObjects` при уходе от Хальдора.
+  - Панель молотка починки сдвинута левее крыла экипировки и убрана под фон `Bkg`, чтобы не перекрывать «Броню» и «Облик».
+  - Золотые монеты (`Coins`) теперь имеют вес `0`.
+- **Монополия (Казино Двергов):**
+  - Динамическое масштабирование цен на 3D- и 2D-доске в зависимости от бай-ина.
+  - Переработано меню обмена улицами: наглядные две колонки с выбором нескольких улиц и итоговой сводкой.
+  - Награда за победу перебалансирована на **`x1.5` от прибыли** против 2 ИИ (`Дилер + Бот`) и **`x1.25`** против 1 ИИ (с учётом полной стоимости улиц, домов и отелей).
+
+---
+
 ## [1.2.2] — 2026-12-19
 
 ### English

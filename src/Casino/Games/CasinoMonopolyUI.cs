@@ -33,7 +33,21 @@ namespace DvergrCasino
             public Image OwnerTint;
             public GameObject SelectOutline;
             public Text HouseText;
+            public Text PriceLabel;
             public readonly Image[] TokenDots = new Image[CasinoMonopolyEngine.TotalActors];
+        }
+
+        private class TradePropRowWidget
+        {
+            public GameObject Root;
+            public Button Btn;
+            public Image Bg;
+            public Image Swatch;
+            public Text CheckText;
+            public Text NameText;
+            public Text PriceText;
+            public Text TagText;
+            public int BoundTileIdx = -1;
         }
 
         private static GameObject s_rootLayer;
@@ -53,6 +67,7 @@ namespace DvergrCasino
         // Left 2D 40-Square Interactive Hasbro Board
         private static GameObject s_board2DPanel;
         private static readonly BoardTileWidget[] s_tileWidgets = new BoardTileWidget[40];
+        private static int s_last2DBoardScaledBuyIn = -1;
         private static Text s_centerDiceText;
         private static Text s_centerScaleText;
         private static GameObject s_centerCardPopup;
@@ -115,18 +130,31 @@ namespace DvergrCasino
         private static Text s_aucBid100Text;
         private static Button s_aucPassBtn;
 
-        // Trade Modal («⇄ Сделка») & Incoming Trade Prompt
+        // Trade Modal («⇄ Сделка») — Two-Column Multi-Street Swap & Incoming Trade Prompt
         private static GameObject s_tradeModal;
         private static int s_tradeTargetSlot = CasinoMonopolyEngine.DealerSlot;
-        private static int s_tradeOfferTileIdx = -1;
-        private static int s_tradeReqTileIdx = -1;
+        private static long s_tradeOfferMask;
+        private static long s_tradeReqMask;
         private static int s_tradeOfferCash;
         private static int s_tradeReqCash;
-        private static Text s_tradeTargetText;
-        private static Text s_tradeOfferTileText;
-        private static Text s_tradeOfferCashText;
-        private static Text s_tradeReqTileText;
-        private static Text s_tradeReqCashText;
+        private static bool s_suppressTradeInputEvent;
+        private static readonly Button[] s_tradePartnerBtns = new Button[5];
+        private static readonly Text[] s_tradePartnerTexts = new Text[5];
+        private static readonly Image[] s_tradePartnerDots = new Image[5];
+        private static readonly int[] s_tradePartnerBoundSlots = new int[5];
+        private static Text s_tradeLeftHeaderText;
+        private static Text s_tradeRightHeaderText;
+        private static Text s_tradeLeftEmptyText;
+        private static Text s_tradeRightEmptyText;
+        private static RectTransform s_tradeLeftContentRt;
+        private static RectTransform s_tradeRightContentRt;
+        private static readonly List<TradePropRowWidget> s_tradeLeftRows = new List<TradePropRowWidget>(28);
+        private static readonly List<TradePropRowWidget> s_tradeRightRows = new List<TradePropRowWidget>(28);
+        private static InputField s_tradeOfferCashInput;
+        private static InputField s_tradeReqCashInput;
+        private static Text s_tradeSummaryGiveText;
+        private static Text s_tradeSummaryGetText;
+        private static Button s_tradeSendBtn;
 
         private static GameObject s_incomingTradePanel;
         private static Text s_incomingTradeText;
@@ -166,6 +194,16 @@ namespace DvergrCasino
 
         public static int SelectedTileIndex { get { return s_selectedTile; } }
         public static int Hovered3DTileIndex { get { return s_hovered3DTile; } }
+
+        public static int GetEffectiveDisplayBuyIn(CasinoMonopolyEngine mono)
+        {
+            if (mono == null) return CasinoMonopolyData.MinBuyInChips;
+            if (mono.Stage == MonoMatchStage.Lobby && mono.CountPaidLobbyHumans() == 0)
+            {
+                return Mathf.Max(CasinoMonopolyData.MinBuyInChips, s_localDraftBuyIn);
+            }
+            return Mathf.Max(CasinoMonopolyData.MinBuyInChips, mono.BuyInChips);
+        }
 
         public static bool IsBlockingModalOpen
         {
@@ -248,6 +286,11 @@ namespace DvergrCasino
             s_built = false;
             s_rootLayer = null;
             s_tradeModal = null;
+            s_tradeOfferCashInput = null;
+            s_tradeReqCashInput = null;
+            s_tradeLeftRows.Clear();
+            s_tradeRightRows.Clear();
+            s_last2DBoardScaledBuyIn = -1;
             s_leaveConfirmModal = null;
             s_actionConfirmModal = null;
             s_pendingConfirmedAction = null;
@@ -264,6 +307,7 @@ namespace DvergrCasino
             s_showDeedCard = false;
             s_showRulesGuide = false;
             s_pendingConfirmedAction = null;
+            s_last2DBoardScaledBuyIn = -1;
             if (s_tradeModal != null) s_tradeModal.SetActive(false);
             if (s_leaveConfirmModal != null) s_leaveConfirmModal.SetActive(false);
             if (s_actionConfirmModal != null) s_actionConfirmModal.SetActive(false);
@@ -466,9 +510,26 @@ namespace DvergrCasino
                 mono.Die1, mono.Die2, mono.Die1 + mono.Die2,
                 dub ? "  <color=#68FFA4><size=13>ДУБЛЬ!</size></color>" : "");
 
-            float mult = (float)mono.BuyInChips / CasinoMonopolyData.MinBuyInChips;
+            int dispBuyIn = GetEffectiveDisplayBuyIn(mono);
+            float mult = (float)dispBuyIn / CasinoMonopolyData.MinBuyInChips;
             s_centerScaleText.text = string.Format("Банк входа: <color=#FFD858><b>{0:N0}</b></color> (x{1:0.##})\nКруг «ВПЕРЁД»: <color=#68FFA4><b>+{2:N0}</b></color>",
-                mono.BuyInChips, mult, mono.Scale(200));
+                dispBuyIn, mult, CasinoMonopolyData.ScaleAmount(200, dispBuyIn));
+
+            if (dispBuyIn != s_last2DBoardScaledBuyIn)
+            {
+                s_last2DBoardScaledBuyIn = dispBuyIn;
+                for (int pt = 0; pt < 40; pt++)
+                {
+                    if (s_tileWidgets[pt] != null && s_tileWidgets[pt].PriceLabel != null)
+                    {
+                        int baseAmt = (pt == 0) ? 200 : CasinoMonopolyData.Tiles[pt].BasePrice;
+                        int scaled = CasinoMonopolyData.ScaleAmount(baseAmt, dispBuyIn);
+                        s_tileWidgets[pt].PriceLabel.text = (pt == 0)
+                            ? ("ПОЛУЧИТЕ " + CasinoMonopolyData.FormatBoardMoneyCompact(scaled))
+                            : CasinoMonopolyData.FormatBoardMoneyCompact(scaled);
+                    }
+                }
+            }
 
             for (int t = 0; t < 40; t++)
             {
@@ -528,7 +589,7 @@ namespace DvergrCasino
                     "• <b>Участники:</b> 1–4 игрока, а также настраиваемые в лобби <b>Дилер</b> и <b>«Бот»</b> (каждого ИИ можно включить или выключить отдельно!).\n" +
                     "• <b>Постройка домов и отелей:</b> Соберите весь цветовой квартал и <b>наступите повторно на свою улицу</b>, чтобы улучшить её на <b>+1 уровень</b> за визит (4 дома → Отель ★).\n" +
                     "• <b>Аукцион +50%:</b> Если вы выставляете свободное поле на аукцион, стартовая цена составляет <b>+50%</b> от номинала, а вся выручка с торгов уходит вам.\n" +
-                    "• <b>Награда за победу:</b> Учитываются <b>100% стоимости всех ваших улиц, домов и отелей</b> + кошелёк! Против 2 ИИ — <color=#58FF98><b>x5 от прибыли</b></color>, против 1 ИИ — <color=#58FF98><b>x3 от прибыли</b></color>.\n" +
+                    "• <b>Награда за победу:</b> Учитываются <b>100% стоимости всех ваших улиц, домов и отелей</b> + кошелёк! Против 2 ИИ — <color=#58FF98><b>x1.5 от прибыли</b></color>, против 1 ИИ — <color=#58FF98><b>x1.25 от прибыли</b></color>.\n" +
                     "• <b>Управление и таймер 15с:</b> Клик по любой клетке на 3D-столе открывает её карточку (<b>Esc</b> — закрыть); ход ждёт 15с после броска.";
                 return;
             }
@@ -809,14 +870,14 @@ namespace DvergrCasino
             {
                 s_lobbyDescText.text =
                     "Против вас играют <b>Дилер</b> и <b>«Бот»</b> с кошельком равным вашей ставке.\n" +
-                    "Обанкротьте обоих ИИ, чтобы получить <color=#68FFA4><b>x5 от заработанной прибыли</b></color>!";
+                    "Обанкротьте обоих ИИ, чтобы получить <color=#68FFA4><b>x1.5 от заработанной прибыли</b></color>!";
             }
             else if (botCount == 1)
             {
                 string oneBotName = mono.EnableDealerBot ? "<b>Дилер</b>" : "<b>«Бот»</b>";
                 s_lobbyDescText.text =
                     "Против вас играет 1 ИИ (" + oneBotName + ") с кошельком равным вашей ставке.\n" +
-                    "Обанкротьте его, чтобы получить <color=#68FFA4><b>x3 от заработанной прибыли</b></color>!";
+                    "Обанкротьте его, чтобы получить <color=#68FFA4><b>x1.25 от заработанной прибыли</b></color>!";
             }
             else
             {
@@ -917,11 +978,21 @@ namespace DvergrCasino
             if (hasIncoming)
             {
                 string fromName = mono.Actors[mono.PendingTrade.FromActor].Name;
-                string offTile = mono.PendingTrade.OfferTile >= 0 ? CasinoMonopolyData.Tiles[mono.PendingTrade.OfferTile].NameRu : "без улицы";
-                string reqTile = mono.PendingTrade.RequestTile >= 0 ? CasinoMonopolyData.Tiles[mono.PendingTrade.RequestTile].NameRu : "без улицы";
+                long offMask = mono.PendingTrade.OfferMask;
+                if (offMask == 0L && mono.PendingTrade.OfferTile >= 0) offMask = 1L << mono.PendingTrade.OfferTile;
+                long reqMask = mono.PendingTrade.RequestMask;
+                if (reqMask == 0L && mono.PendingTrade.RequestTile >= 0) reqMask = 1L << mono.PendingTrade.RequestTile;
+
+                string offList = CasinoMonopolyEngine.FormatTileMaskShort(offMask);
+                string reqList = CasinoMonopolyEngine.FormatTileMaskShort(reqMask);
+                if (string.IsNullOrEmpty(offList)) offList = "без улиц";
+                if (string.IsNullOrEmpty(reqList)) reqList = "без улиц";
+
                 s_incomingTradeText.text = string.Format(
-                    "<b>СДЕЛКА ОТ {0}:</b>\nПредлагает: <color=#68FFA4>{1}</color> + <b>{2:N0}</b> фишек\nПросит у вас: <color=#FFE068>{3}</color> + <b>{4:N0}</b> фишек",
-                    fromName, offTile, mono.PendingTrade.OfferCash, reqTile, mono.PendingTrade.RequestCash);
+                    "<b>СДЕЛКА ОТ {0}:</b>\n" +
+                    "<color=#68FFA4><b>ВЫ ПОЛУЧАЕТЕ:</b></color> {1}  +  <b>{2:N0}</b> фишек\n" +
+                    "<color=#FFE068><b>ВЫ ОТДАЁТЕ:</b></color> {3}  +  <b>{4:N0}</b> фишек",
+                    fromName, offList, mono.PendingTrade.OfferCash, reqList, mono.PendingTrade.RequestCash);
             }
 
             if (s_tradeModal == null || !s_tradeModal.activeSelf) return;
@@ -933,17 +1004,159 @@ namespace DvergrCasino
 
             EnsureValidTradeSelections(mono, mySlot);
 
-            MonoActorState target = mono.Actors[s_tradeTargetSlot];
-            s_tradeTargetText.text = string.Format("Партнёр: <color=#FFD858><b>{0}</b></color> ({1:N0} фишек)", target.Name, target.Cash);
-            s_tradeOfferTileText.text = s_tradeOfferTileIdx >= 0
-                ? ("<color=#68FFA4>" + CasinoMonopolyData.Tiles[s_tradeOfferTileIdx].NameRu + "</color>")
-                : "<color=#9AA2AE>(Без вашей улицы)</color>";
-            s_tradeOfferCashText.text = string.Format("Ваша доплата: <color=#FFD858><b>{0:N0}</b></color>", s_tradeOfferCash);
+            // 1) Partner selector pill bar (up to 5 active rivals)
+            int btnIdx = 0;
+            for (int i = 0; i < CasinoMonopolyEngine.TotalActors && btnIdx < 5; i++)
+            {
+                if (i == mySlot) continue;
+                MonoActorState cand = mono.Actors[i];
+                if (!cand.InMatch || cand.Bankrupt) continue;
 
-            s_tradeReqTileText.text = s_tradeReqTileIdx >= 0
-                ? ("<color=#FFE068>" + CasinoMonopolyData.Tiles[s_tradeReqTileIdx].NameRu + "</color>")
-                : "<color=#9AA2AE>(Без улицы соперника)</color>";
-            s_tradeReqCashText.text = string.Format("Запрос фишек: <color=#FFD858><b>{0:N0}</b></color>", s_tradeReqCash);
+                int propCnt = 0;
+                for (int t = 0; t < 40; t++) if (mono.Board[t].Owner == i) propCnt++;
+
+                s_tradePartnerBoundSlots[btnIdx] = i;
+                Button pb = s_tradePartnerBtns[btnIdx];
+                pb.gameObject.SetActive(true);
+                bool selected = (i == s_tradeTargetSlot);
+                SetMonoBtnStyle(pb, selected ? "Ui_BtnGold.png" : "Ui_BtnSlate.png");
+                s_tradePartnerDots[btnIdx].color = CasinoMonopolyData.ActorTokenColors[i];
+
+                string nm = string.IsNullOrEmpty(cand.Name) ? ("Игрок " + (i + 1)) : cand.Name;
+                if (nm.Length > 10) nm = nm.Substring(0, 10);
+                s_tradePartnerTexts[btnIdx].text = string.Format("<b>{0}</b>\n<size=10>{1:N0} • {2} ул.</size>", nm, cand.Cash, propCnt);
+                btnIdx++;
+            }
+            for (int k = btnIdx; k < 5; k++) s_tradePartnerBtns[k].gameObject.SetActive(false);
+
+            MonoActorState target = mono.Actors[s_tradeTargetSlot];
+            string tgtName = string.IsNullOrEmpty(target.Name) ? ("Игрок " + (s_tradeTargetSlot + 1)) : target.Name;
+            s_tradeLeftHeaderText.text = string.Format("<color=#68FFA4><b>ВЫ ОТДАЁТЕ</b></color>  <size=12><color=#CFC6B0>(в кошельке: {0:N0})</color></size>", me.Cash);
+            s_tradeRightHeaderText.text = string.Format("<color=#FFD858><b>ВЫ ПОЛУЧАЕТЕ ОТ {0}</b></color>  <size=12><color=#CFC6B0>({1:N0})</color></size>", tgtName.ToUpperInvariant(), target.Cash);
+
+            // 2) Populate both scrollable color-coded property checklists
+            s_tradeOfferMask = RefreshTradeChecklistColumn(mono, mySlot, s_tradeLeftRows, s_tradeLeftContentRt, s_tradeLeftEmptyText, s_tradeOfferMask, true);
+            s_tradeReqMask = RefreshTradeChecklistColumn(mono, s_tradeTargetSlot, s_tradeRightRows, s_tradeRightContentRt, s_tradeRightEmptyText, s_tradeReqMask, false);
+
+            // 3) Sync cash InputFields cleanly when not actively typing
+            if (s_tradeOfferCashInput != null && !s_tradeOfferCashInput.isFocused)
+            {
+                s_suppressTradeInputEvent = true;
+                s_tradeOfferCashInput.text = s_tradeOfferCash.ToString(CultureInfo.InvariantCulture);
+                s_suppressTradeInputEvent = false;
+            }
+            if (s_tradeReqCashInput != null && !s_tradeReqCashInput.isFocused)
+            {
+                s_suppressTradeInputEvent = true;
+                s_tradeReqCashInput.text = s_tradeReqCash.ToString(CultureInfo.InvariantCulture);
+                s_suppressTradeInputEvent = false;
+            }
+
+            // 4) Live two-line «ИТОГ СДЕЛКИ» summary & validity check
+            int givePropVal, getPropVal;
+            string giveStr = FormatTradeSideSummary(mono, s_tradeOfferMask, s_tradeOfferCash, out givePropVal);
+            string getStr = FormatTradeSideSummary(mono, s_tradeReqMask, s_tradeReqCash, out getPropVal);
+            s_tradeSummaryGiveText.text = string.Format("<color=#68FFA4><b>ВЫ ОТДАЁТЕ:</b></color> {0}  <color=#B8C0BA>(~{1:N0})</color>", giveStr, givePropVal + s_tradeOfferCash);
+            s_tradeSummaryGetText.text = string.Format("<color=#FFD858><b>ВЫ ПОЛУЧАЕТЕ:</b></color> {0}  <color=#B8C0BA>(~{1:N0})</color>", getStr, getPropVal + s_tradeReqCash);
+
+            bool hasAnyTile = (s_tradeOfferMask != 0L || s_tradeReqMask != 0L);
+            bool giveNonEmpty = (s_tradeOfferMask != 0L || s_tradeOfferCash > 0);
+            bool getNonEmpty = (s_tradeReqMask != 0L || s_tradeReqCash > 0);
+            s_tradeSendBtn.interactable = hasAnyTile && giveNonEmpty && getNonEmpty;
+        }
+
+        private static long RefreshTradeChecklistColumn(
+            CasinoMonopolyEngine mono, int ownerSlot, List<TradePropRowWidget> rows,
+            RectTransform contentRt, Text emptyTxt, long currentMask, bool isOfferSide)
+        {
+            long cleanedMask = currentMask;
+            int shown = 0;
+            const float rowH = 34f;
+            const float gap = 3f;
+
+            for (int t = 0; t < 40; t++)
+            {
+                if (mono.Board[t].Owner != ownerSlot) continue;
+                MonoTileDef d = CasinoMonopolyData.Tiles[t];
+                if (!d.IsBuyable) continue;
+                if (shown >= rows.Count) break;
+
+                bool housesLock = (d.Kind == MonoTileKind.Street && mono.AnyHousesInGroup(d.ColorGroup));
+                bool mortgaged = mono.Board[t].Mortgaged;
+                long bit = 1L << t;
+                if (housesLock) cleanedMask &= ~bit;
+                bool isChecked = (cleanedMask & bit) != 0L;
+
+                TradePropRowWidget r = rows[shown];
+                r.BoundTileIdx = t;
+                r.Root.SetActive(true);
+                r.Root.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -shown * (rowH + gap) - 2f);
+
+                if (d.Kind == MonoTileKind.Street && d.ColorGroup >= 0) r.Swatch.color = CasinoMonopolyData.GroupColors[d.ColorGroup];
+                else if (d.Kind == MonoTileKind.Railroad) r.Swatch.color = new Color(0.24f, 0.28f, 0.34f, 1f);
+                else r.Swatch.color = new Color(0.22f, 0.56f, 0.78f, 1f);
+
+                r.Btn.interactable = !housesLock;
+                if (housesLock)
+                {
+                    r.Bg.color = new Color(0.14f, 0.14f, 0.16f, 0.65f);
+                    r.CheckText.text = "<color=#7E848C>[×]</color>";
+                }
+                else if (isChecked)
+                {
+                    r.Bg.color = isOfferSide ? new Color(0.12f, 0.36f, 0.22f, 0.94f) : new Color(0.36f, 0.29f, 0.10f, 0.94f);
+                    r.CheckText.text = isOfferSide ? "<color=#68FFA4><b>[✓]</b></color>" : "<color=#FFD858><b>[✓]</b></color>";
+                }
+                else
+                {
+                    r.Bg.color = new Color(0.11f, 0.12f, 0.15f, 0.88f);
+                    r.CheckText.text = "<color=#9AA2AE>[ ]</color>";
+                }
+
+                r.NameText.text = housesLock ? ("<color=#8E949E>" + d.NameRu + "</color>") : d.NameRu;
+                int scaledPrice = mono.Scale(d.BasePrice);
+                r.PriceText.text = mortgaged ? ("<color=#CFC6B0>" + (scaledPrice / 2).ToString("N0") + "</color>") : scaledPrice.ToString("N0");
+                if (housesLock) r.TagText.text = "<color=#FF9078><b>[ДОМА]</b></color>";
+                else if (mortgaged) r.TagText.text = "<color=#F0A858><b>[ЗАЛОГ]</b></color>";
+                else r.TagText.text = "";
+
+                shown++;
+            }
+
+            for (int k = shown; k < rows.Count; k++)
+            {
+                rows[k].Root.SetActive(false);
+                rows[k].BoundTileIdx = -1;
+            }
+
+            if (contentRt != null)
+            {
+                contentRt.sizeDelta = new Vector2(contentRt.sizeDelta.x, Mathf.Max(228f, shown * (rowH + gap) + 8f));
+            }
+            if (emptyTxt != null)
+            {
+                emptyTxt.gameObject.SetActive(shown == 0);
+            }
+            return cleanedMask;
+        }
+
+        private static string FormatTradeSideSummary(CasinoMonopolyEngine mono, long mask, int cash, out int propValueSum)
+        {
+            propValueSum = 0;
+            List<string> names = new List<string>();
+            for (int t = 0; t < 40; t++)
+            {
+                if ((mask & (1L << t)) == 0L) continue;
+                MonoTileDef d = CasinoMonopolyData.Tiles[t];
+                names.Add(d.ShortRu);
+                int p = mono.Scale(d.BasePrice);
+                propValueSum += mono.Board[t].Mortgaged ? (p / 2) : p;
+            }
+            if (names.Count == 0 && cash <= 0) return "<color=#9AA2AE>ничего</color>";
+            if (names.Count == 0) return string.Format("<b>{0:N0}</b> фишек", cash);
+            string list = string.Join(", ", names.ToArray());
+            if (cash <= 0) return list;
+            return string.Format("{0} + <b>{1:N0}</b> фишек", list, cash);
         }
 
         private static void RefreshVictoryPlaque(CasinoMonopolyEngine mono)
@@ -1176,7 +1389,7 @@ namespace DvergrCasino
             CasinoMusicAndSfx.PlayChipClink();
 
             CasinoMonopolyEngine m = GetActiveMono();
-            if (m != null && m.Stage == MonoMatchStage.Playing)
+            if (m != null && m.Stage == MonoMatchStage.Playing && (s_tradeModal == null || !s_tradeModal.activeSelf))
             {
                 m.SendAction(CasinoMonopolyEngine.ActSetTradeModalOpen, 0);
             }
@@ -1314,12 +1527,25 @@ namespace DvergrCasino
             int mySlot = mono.FindHumanSlot(local.GetPlayerID());
             if (mySlot < 0 || mono.TurnActor != mySlot) return;
 
-            s_tradeOfferTileIdx = -1;
-            s_tradeReqTileIdx = -1;
+            s_tradeOfferMask = 0L;
+            s_tradeReqMask = 0L;
             s_tradeOfferCash = 0;
             s_tradeReqCash = 0;
             s_tradeTargetSlot = CasinoMonopolyEngine.DealerSlot;
             EnsureValidTradeSelections(mono, mySlot);
+
+            if (s_tradeOfferCashInput != null)
+            {
+                s_suppressTradeInputEvent = true;
+                s_tradeOfferCashInput.text = "0";
+                s_suppressTradeInputEvent = false;
+            }
+            if (s_tradeReqCashInput != null)
+            {
+                s_suppressTradeInputEvent = true;
+                s_tradeReqCashInput.text = "0";
+                s_suppressTradeInputEvent = false;
+            }
 
             CasinoMusicAndSfx.PlayChipClink();
             s_tradeModal.SetActive(true);
@@ -1328,63 +1554,150 @@ namespace DvergrCasino
 
         private static void EnsureValidTradeSelections(CasinoMonopolyEngine mono, int mySlot)
         {
-            if (s_tradeTargetSlot == mySlot || !mono.Actors[s_tradeTargetSlot].InMatch || mono.Actors[s_tradeTargetSlot].Bankrupt)
+            if (s_tradeTargetSlot < 0 || s_tradeTargetSlot >= CasinoMonopolyEngine.TotalActors ||
+                s_tradeTargetSlot == mySlot || !mono.Actors[s_tradeTargetSlot].InMatch || mono.Actors[s_tradeTargetSlot].Bankrupt)
             {
                 for (int i = 0; i < CasinoMonopolyEngine.TotalActors; i++)
                 {
                     if (i != mySlot && mono.Actors[i].InMatch && !mono.Actors[i].Bankrupt)
                     {
                         s_tradeTargetSlot = i;
+                        s_tradeReqMask = 0L;
+                        s_tradeReqCash = 0;
                         break;
                     }
                 }
             }
-            if (s_tradeOfferTileIdx >= 0 && mono.Board[s_tradeOfferTileIdx].Owner != mySlot) s_tradeOfferTileIdx = -1;
-            if (s_tradeReqTileIdx >= 0 && mono.Board[s_tradeReqTileIdx].Owner != s_tradeTargetSlot) s_tradeReqTileIdx = -1;
+
+            for (int t = 0; t < 40; t++)
+            {
+                long bit = 1L << t;
+                if ((s_tradeOfferMask & bit) != 0L && mono.Board[t].Owner != mySlot) s_tradeOfferMask &= ~bit;
+                if ((s_tradeReqMask & bit) != 0L && mono.Board[t].Owner != s_tradeTargetSlot) s_tradeReqMask &= ~bit;
+            }
             s_tradeOfferCash = Mathf.Clamp(s_tradeOfferCash, 0, mono.Actors[mySlot].Cash);
             s_tradeReqCash = Mathf.Clamp(s_tradeReqCash, 0, mono.Actors[s_tradeTargetSlot].Cash);
         }
 
-        private static void CycleTradePartner(int dir)
+        private static void SelectTradePartnerButton(int btnIdx)
         {
             CasinoMonopolyEngine mono = GetActiveMono();
             Player local = Player.m_localPlayer;
             if (mono == null || local == null) return;
             int mySlot = mono.FindHumanSlot(local.GetPlayerID());
+            int cand = s_tradePartnerBoundSlots[btnIdx];
+            if (cand < 0 || cand >= CasinoMonopolyEngine.TotalActors || cand == mySlot) return;
+            if (!mono.Actors[cand].InMatch || mono.Actors[cand].Bankrupt) return;
 
-            for (int step = 1; step <= CasinoMonopolyEngine.TotalActors; step++)
+            if (s_tradeTargetSlot != cand)
             {
-                int cand = (s_tradeTargetSlot + dir * step + CasinoMonopolyEngine.TotalActors * 2) % CasinoMonopolyEngine.TotalActors;
-                if (cand != mySlot && mono.Actors[cand].InMatch && !mono.Actors[cand].Bankrupt)
+                s_tradeTargetSlot = cand;
+                s_tradeReqMask = 0L;
+                s_tradeReqCash = 0;
+                if (s_tradeReqCashInput != null)
                 {
-                    s_tradeTargetSlot = cand;
-                    s_tradeReqTileIdx = -1;
-                    s_tradeReqCash = 0;
-                    CasinoMusicAndSfx.PlayChipClink();
-                    break;
+                    s_suppressTradeInputEvent = true;
+                    s_tradeReqCashInput.text = "0";
+                    s_suppressTradeInputEvent = false;
                 }
+                CasinoMusicAndSfx.PlayChipClink();
             }
         }
 
-        private static int CycleOwnedTradableTile(CasinoMonopolyEngine mono, int ownerSlot, int currentTile, int dir)
+        private static void AdjustTradeCash(bool isOfferSide, int mode, int deltaBase)
         {
-            List<int> list = new List<int> { -1 };
-            for (int t = 0; t < 40; t++)
+            CasinoMonopolyEngine mono = GetActiveMono();
+            Player local = Player.m_localPlayer;
+            if (mono == null || local == null) return;
+            int mySlot = mono.FindHumanSlot(local.GetPlayerID());
+            if (mySlot < 0) return;
+
+            int maxCash = isOfferSide ? mono.Actors[mySlot].Cash : mono.Actors[s_tradeTargetSlot].Cash;
+            int cur = isOfferSide ? s_tradeOfferCash : s_tradeReqCash;
+            if (mode == 0) cur = 0;
+            else if (mode == 1) cur = Mathf.Clamp(cur + mono.Scale(deltaBase), 0, maxCash);
+            else cur = maxCash;
+
+            if (isOfferSide)
             {
-                if (mono.Board[t].Owner == ownerSlot)
+                s_tradeOfferCash = cur;
+                if (s_tradeOfferCashInput != null)
                 {
-                    MonoTileDef d = CasinoMonopolyData.Tiles[t];
-                    if (d.Kind != MonoTileKind.Street || !mono.AnyHousesInGroup(d.ColorGroup))
-                    {
-                        list.Add(t);
-                    }
+                    s_suppressTradeInputEvent = true;
+                    s_tradeOfferCashInput.text = cur.ToString(CultureInfo.InvariantCulture);
+                    s_suppressTradeInputEvent = false;
                 }
             }
-            int idx = list.IndexOf(currentTile);
-            if (idx < 0) idx = 0;
-            idx = (idx + dir + list.Count * 4) % list.Count;
+            else
+            {
+                s_tradeReqCash = cur;
+                if (s_tradeReqCashInput != null)
+                {
+                    s_suppressTradeInputEvent = true;
+                    s_tradeReqCashInput.text = cur.ToString(CultureInfo.InvariantCulture);
+                    s_suppressTradeInputEvent = false;
+                }
+            }
             CasinoMusicAndSfx.PlayChipClink();
-            return list[idx];
+        }
+
+        private static void OnTradeCashInputChanged(bool isOfferSide, string raw)
+        {
+            if (s_suppressTradeInputEvent) return;
+            CasinoMonopolyEngine mono = GetActiveMono();
+            Player local = Player.m_localPlayer;
+            if (mono == null || local == null) return;
+            int mySlot = mono.FindHumanSlot(local.GetPlayerID());
+            if (mySlot < 0) return;
+
+            int val = 0;
+            int.TryParse(raw != null ? raw.Trim() : "", NumberStyles.Integer, CultureInfo.InvariantCulture, out val);
+            int maxCash = isOfferSide ? mono.Actors[mySlot].Cash : mono.Actors[s_tradeTargetSlot].Cash;
+            val = Mathf.Clamp(val, 0, maxCash);
+            if (isOfferSide) s_tradeOfferCash = val;
+            else s_tradeReqCash = val;
+        }
+
+        private static void OnSendTradeClicked()
+        {
+            CasinoMonopolyEngine m = GetActiveMono();
+            Player p = Player.m_localPlayer;
+            if (m == null || p == null) return;
+            int mySlot = m.FindHumanSlot(p.GetPlayerID());
+            if (mySlot < 0 || m.TurnActor != mySlot) return;
+
+            EnsureValidTradeSelections(m, mySlot);
+            bool hasAnyTile = (s_tradeOfferMask != 0L || s_tradeReqMask != 0L);
+            bool giveNonEmpty = (s_tradeOfferMask != 0L || s_tradeOfferCash > 0);
+            bool getNonEmpty = (s_tradeReqMask != 0L || s_tradeReqCash > 0);
+            if (!hasAnyTile || !giveNonEmpty || !getNonEmpty) return;
+
+            int tgtSlot = s_tradeTargetSlot;
+            long offMask = s_tradeOfferMask;
+            long reqMask = s_tradeReqMask;
+            int offCash = s_tradeOfferCash;
+            int reqCash = s_tradeReqCash;
+            int giveVal, getVal;
+            string giveSummary = FormatTradeSideSummary(m, offMask, offCash, out giveVal);
+            string getSummary = FormatTradeSideSummary(m, reqMask, reqCash, out getVal);
+            string partnerName = m.Actors[tgtSlot].Name;
+
+            OpenActionConfirmModal(
+                "ПОДТВЕРЖДЕНИЕ СДЕЛКИ",
+                string.Format(
+                    "Отправить предложение партнёру <color=#FFD858><b>{0}</b></color>?\n\n" +
+                    "<color=#68FFA4><b>ВЫ ОТДАЁТЕ:</b></color> {1}\n" +
+                    "<color=#FFD858><b>ВЫ ПОЛУЧАЕТЕ:</b></color> {2}",
+                    partnerName, giveSummary, getSummary),
+                () =>
+                {
+                    CasinoMonopolyEngine mono = GetActiveMono();
+                    if (mono != null)
+                    {
+                        mono.SendTradeOffer(tgtSlot, offMask, offCash, reqMask, reqCash);
+                    }
+                    if (s_tradeModal != null) s_tradeModal.SetActive(false);
+                });
         }
 
         // ====================================================================
@@ -1443,7 +1756,7 @@ namespace DvergrCasino
             RectTransform brt = boardImgGo.GetComponent<RectTransform>();
             brt.sizeDelta = new Vector2(BSize, BSize);
             Image bImg = boardImgGo.GetComponent<Image>();
-            bImg.sprite = CasinoMonopolyData.GetHasbroBoardSprite();
+            bImg.sprite = CasinoMonopolyData.GetCleanMaskedBoardSprite();
 
             for (int t = 0; t < 40; t++)
             {
@@ -1503,6 +1816,36 @@ namespace DvergrCasino
 
                 s_tileWidgets[t] = bw;
             }
+
+            // Crisp scaled price labels overlaid directly on the masked outer price rim of the 2D board
+            for (int pt = 0; pt < 40; pt++)
+            {
+                Vector2 uvCenter, uvSize;
+                float rotZ;
+                if (!CasinoMonopolyData.TryGetTilePriceOverlayUV(pt, out uvCenter, out rotZ, out uvSize)) continue;
+
+                GameObject plGo = new GameObject("Price2D_" + pt, typeof(RectTransform), typeof(Text));
+                plGo.transform.SetParent(boardImgGo.transform, false);
+                RectTransform prt = plGo.GetComponent<RectTransform>();
+                prt.anchoredPosition = new Vector2((uvCenter.x - 0.5f) * BSize, (uvCenter.y - 0.5f) * BSize);
+                prt.sizeDelta = new Vector2(uvSize.x * BSize * 2f, uvSize.y * BSize * 2f);
+                prt.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+                prt.localScale = new Vector3(0.5f, 0.5f, 1f);
+
+                Text pTxt = plGo.GetComponent<Text>();
+                pTxt.font = CasinoUiBuilder.GetValheimFont();
+                pTxt.fontSize = (pt == 0) ? 10 : 12;
+                pTxt.fontStyle = FontStyle.Bold;
+                pTxt.alignment = TextAnchor.MiddleCenter;
+                pTxt.color = new Color(0.08f, 0.11f, 0.09f, 1f);
+                pTxt.supportRichText = false;
+                pTxt.raycastTarget = false;
+                pTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                pTxt.verticalOverflow = VerticalWrapMode.Overflow;
+                pTxt.text = "";
+                s_tileWidgets[pt].PriceLabel = pTxt;
+            }
+            s_last2DBoardScaledBuyIn = -1;
 
             // Center Board Live Dice & Scale HUD Plaque
             GameObject centerHud = CasinoUiBuilder.CreatePanel(boardImgGo.transform, "CenterBoardReadout",
@@ -1788,77 +2131,72 @@ namespace DvergrCasino
 
         private static void BuildTradeModals(Transform root)
         {
-            // Incoming co-op trade banner
+            // Incoming co-op multi-street trade banner
             s_incomingTradePanel = CasinoUiBuilder.CreateOrnatePanel(root, "MonoIncomingTrade",
-                new Vector2(40f, 150f), new Vector2(560f, 168f), true);
+                new Vector2(40f, 150f), new Vector2(640f, 236f), true);
             s_incomingTradeText = CasinoUiBuilder.CreateLabel(s_incomingTradePanel.transform, "Txt", "", 15, TextAnchor.MiddleCenter,
-                Color.white, new Vector2(0f, 26f), new Vector2(528f, 88f));
-            CasinoUiBuilder.CreateStyledButton(s_incomingTradePanel.transform, "BtnAcc", "Принять сделку", 15,
-                new Vector2(-106f, -50f), new Vector2(190f, 44f), CasinoBtnStyle.Emerald,
+                Color.white, new Vector2(0f, 34f), new Vector2(604f, 134f));
+            CasinoUiBuilder.CreateStyledButton(s_incomingTradePanel.transform, "BtnAcc", "✓ Принять сделку", 15,
+                new Vector2(-118f, -76f), new Vector2(210f, 46f), CasinoBtnStyle.Emerald,
                 () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) { CasinoMusicAndSfx.PlayChipClink(); m.SendAction(CasinoMonopolyEngine.ActRespondTrade, 1); } });
-            CasinoUiBuilder.CreateStyledButton(s_incomingTradePanel.transform, "BtnDec", "Отклонить", 15,
-                new Vector2(106f, -50f), new Vector2(190f, 44f), CasinoBtnStyle.Crimson,
+            CasinoUiBuilder.CreateStyledButton(s_incomingTradePanel.transform, "BtnDec", "✕ Отклонить", 15,
+                new Vector2(118f, -76f), new Vector2(210f, 46f), CasinoBtnStyle.Crimson,
                 () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) { CasinoMusicAndSfx.PlayChipClink(); m.SendAction(CasinoMonopolyEngine.ActRespondTrade, 0); } });
             s_incomingTradePanel.SetActive(false);
 
-            // Outgoing trade builder modal
+            // Two-Column Multi-Street Trade Builder Modal («ВЫ ОТДАЁТЕ» | «ВЫ ПОЛУЧАЕТЕ»)
             s_tradeModal = CasinoUiBuilder.CreateOrnatePanel(root, "MonoTradeModal",
-                new Vector2(40f, 10f), new Vector2(610f, 396f), false);
-            CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "Title", "⇄  ОБМЕН УЛИЦАМИ И ФИШКАМИ", 19, TextAnchor.MiddleCenter,
-                new Color(1f, 0.88f, 0.42f), new Vector2(0f, 162f), new Vector2(540f, 30f)).fontStyle = FontStyle.Bold;
+                new Vector2(0f, 10f), new Vector2(900f, 616f), false);
+            CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "Title", "⇄  ОБМЕН УЛИЦАМИ И ФИШКАМИ", 20, TextAnchor.MiddleCenter,
+                new Color(1f, 0.88f, 0.42f), new Vector2(0f, 276f), new Vector2(780f, 30f)).fontStyle = FontStyle.Bold;
 
-            // Partner selector
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "PrevP", "◀", 16, new Vector2(-246f, 114f), new Vector2(48f, 38f),
-                CasinoBtnStyle.Slate, () => CycleTradePartner(-1));
-            s_tradeTargetText = CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "TargetTxt", "", 16, TextAnchor.MiddleCenter,
-                Color.white, new Vector2(0f, 114f), new Vector2(420f, 34f));
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "NextP", "▶", 16, new Vector2(246f, 114f), new Vector2(48f, 38f),
-                CasinoBtnStyle.Slate, () => CycleTradePartner(1));
+            // Partner selection pill bar (up to 5 active rivals)
+            for (int p = 0; p < 5; p++)
+            {
+                int slotIdxBtn = p;
+                Button pb = CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "PartnerBtn_" + p, "", 12,
+                    new Vector2(-340f + p * 170f, 224f), new Vector2(162f, 48f), CasinoBtnStyle.Slate,
+                    () => SelectTradePartnerButton(slotIdxBtn));
+                s_tradePartnerBtns[p] = pb;
+                Text pTxt = pb.GetComponentInChildren<Text>();
+                pTxt.alignment = TextAnchor.MiddleCenter;
+                pTxt.rectTransform.anchoredPosition = new Vector2(8f, 0f);
+                pTxt.rectTransform.sizeDelta = new Vector2(138f, 42f);
+                s_tradePartnerTexts[p] = pTxt;
 
-            // Offer tile & cash
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "PrevOff", "◀", 15, new Vector2(-246f, 54f), new Vector2(48f, 36f),
-                CasinoBtnStyle.Slate, () => { CasinoMonopolyEngine m = GetActiveMono(); Player p = Player.m_localPlayer; if (m != null && p != null) s_tradeOfferTileIdx = CycleOwnedTradableTile(m, m.FindHumanSlot(p.GetPlayerID()), s_tradeOfferTileIdx, -1); });
-            s_tradeOfferTileText = CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "OffTileTxt", "", 15, TextAnchor.MiddleCenter,
-                Color.white, new Vector2(0f, 54f), new Vector2(420f, 34f));
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "NextOff", "▶", 15, new Vector2(246f, 54f), new Vector2(48f, 36f),
-                CasinoBtnStyle.Slate, () => { CasinoMonopolyEngine m = GetActiveMono(); Player p = Player.m_localPlayer; if (m != null && p != null) s_tradeOfferTileIdx = CycleOwnedTradableTile(m, m.FindHumanSlot(p.GetPlayerID()), s_tradeOfferTileIdx, 1); });
+                GameObject dot = CasinoUiBuilder.CreatePanel(pb.transform, "Dot", new Vector2(12f, 12f), Color.white);
+                dot.GetComponent<RectTransform>().anchoredPosition = new Vector2(-66f, 0f);
+                dot.GetComponent<Image>().raycastTarget = false;
+                CasinoUiBuilder.AddGoldOutline(dot, Color.black, 1f);
+                s_tradePartnerDots[p] = dot.GetComponent<Image>();
+                pb.gameObject.SetActive(false);
+            }
 
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "OffMinus", "−50×", 13, new Vector2(-216f, 8f), new Vector2(82f, 34f),
-                CasinoBtnStyle.Crimson, () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) s_tradeOfferCash = Mathf.Max(0, s_tradeOfferCash - m.Scale(50)); });
-            s_tradeOfferCashText = CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "OffCashTxt", "", 15, TextAnchor.MiddleCenter,
-                Color.white, new Vector2(0f, 8f), new Vector2(310f, 32f));
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "OffPlus", "+50×", 13, new Vector2(216f, 8f), new Vector2(82f, 34f),
-                CasinoBtnStyle.Emerald, () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) s_tradeOfferCash += m.Scale(50); });
+            // Left column: ВЫ ОТДАЁТЕ
+            BuildTradeSideColumn(s_tradeModal.transform, true, -218f, out s_tradeLeftHeaderText,
+                out s_tradeLeftContentRt, out s_tradeLeftEmptyText, s_tradeLeftRows, out s_tradeOfferCashInput);
 
-            // Request tile & cash
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "PrevReq", "◀", 15, new Vector2(-246f, -48f), new Vector2(48f, 36f),
-                CasinoBtnStyle.Slate, () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) s_tradeReqTileIdx = CycleOwnedTradableTile(m, s_tradeTargetSlot, s_tradeReqTileIdx, -1); });
-            s_tradeReqTileText = CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "ReqTileTxt", "", 15, TextAnchor.MiddleCenter,
-                Color.white, new Vector2(0f, -48f), new Vector2(420f, 34f));
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "NextReq", "▶", 15, new Vector2(246f, -48f), new Vector2(48f, 36f),
-                CasinoBtnStyle.Slate, () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) s_tradeReqTileIdx = CycleOwnedTradableTile(m, s_tradeTargetSlot, s_tradeReqTileIdx, 1); });
+            // Center exchange arrow divider
+            CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "SwapArrow", "⇄", 28, TextAnchor.MiddleCenter,
+                new Color(1f, 0.86f, 0.36f, 0.9f), new Vector2(0f, 44f), new Vector2(36f, 48f)).fontStyle = FontStyle.Bold;
 
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "ReqMinus", "−50×", 13, new Vector2(-216f, -94f), new Vector2(82f, 34f),
-                CasinoBtnStyle.Crimson, () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) s_tradeReqCash = Mathf.Max(0, s_tradeReqCash - m.Scale(50)); });
-            s_tradeReqCashText = CasinoUiBuilder.CreateLabel(s_tradeModal.transform, "ReqCashTxt", "", 15, TextAnchor.MiddleCenter,
-                Color.white, new Vector2(0f, -94f), new Vector2(310f, 32f));
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "ReqPlus", "+50×", 13, new Vector2(216f, -94f), new Vector2(82f, 34f),
-                CasinoBtnStyle.Emerald, () => { CasinoMonopolyEngine m = GetActiveMono(); if (m != null) s_tradeReqCash += m.Scale(50); });
+            // Right column: ВЫ ПОЛУЧАЕТЕ ОТ [ПАРТНЁР]
+            BuildTradeSideColumn(s_tradeModal.transform, false, 218f, out s_tradeRightHeaderText,
+                out s_tradeRightContentRt, out s_tradeRightEmptyText, s_tradeRightRows, out s_tradeReqCashInput);
 
-            CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "BtnSendTrade", "★ Предложить сделку ★", 16,
-                new Vector2(-92f, -154f), new Vector2(290f, 48f), CasinoBtnStyle.Gold,
-                () =>
-                {
-                    CasinoMonopolyEngine m = GetActiveMono();
-                    if (m != null && (s_tradeOfferTileIdx >= 0 || s_tradeReqTileIdx >= 0))
-                    {
-                        CasinoMusicAndSfx.PlayChipClink();
-                        m.SendAction(CasinoMonopolyEngine.ActProposeTrade, s_tradeTargetSlot, s_tradeOfferTileIdx, s_tradeOfferCash, s_tradeReqTileIdx, s_tradeReqCash);
-                        s_tradeModal.SetActive(false);
-                    }
-                });
+            // Bottom «ИТОГ СДЕЛКИ» live summary box
+            GameObject sumBox = CasinoUiBuilder.CreateOrnatePanel(s_tradeModal.transform, "TradeSummaryBox",
+                new Vector2(0f, -196f), new Vector2(848f, 68f), true);
+            s_tradeSummaryGiveText = CasinoUiBuilder.CreateLabel(sumBox.transform, "GiveSum", "", 13, TextAnchor.MiddleLeft,
+                Color.white, new Vector2(0f, 14f), new Vector2(812f, 24f));
+            s_tradeSummaryGetText = CasinoUiBuilder.CreateLabel(sumBox.transform, "GetSum", "", 13, TextAnchor.MiddleLeft,
+                Color.white, new Vector2(0f, -14f), new Vector2(812f, 24f));
+
+            // Action buttons
+            s_tradeSendBtn = CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "BtnSendTrade", "★  Предложить сделку  ★", 16,
+                new Vector2(-118f, -264f), new Vector2(320f, 50f), CasinoBtnStyle.Gold, OnSendTradeClicked);
             CasinoUiBuilder.CreateStyledButton(s_tradeModal.transform, "BtnCancelTrade", "Закрыть", 15,
-                new Vector2(166f, -154f), new Vector2(180f, 48f), CasinoBtnStyle.Crimson,
+                new Vector2(180f, -264f), new Vector2(210f, 50f), CasinoBtnStyle.Crimson,
                 () =>
                 {
                     CasinoMusicAndSfx.PlayChipClink();
@@ -1868,6 +2206,129 @@ namespace DvergrCasino
                 });
 
             s_tradeModal.SetActive(false);
+        }
+
+        private static void BuildTradeSideColumn(
+            Transform parent, bool isOfferSide, float centerX,
+            out Text headerText, out RectTransform contentRt, out Text emptyTxt,
+            List<TradePropRowWidget> rowPool, out InputField cashInput)
+        {
+            GameObject col = CasinoUiBuilder.CreatePanel(parent, isOfferSide ? "TradeColOffer" : "TradeColRequest",
+                new Vector2(408f, 340f), new Color(0.06f, 0.07f, 0.09f, 0.90f));
+            col.GetComponent<RectTransform>().anchoredPosition = new Vector2(centerX, 22f);
+            CasinoUiBuilder.AddGoldOutline(col,
+                isOfferSide ? new Color(0.28f, 0.78f, 0.46f, 0.75f) : new Color(0.92f, 0.76f, 0.28f, 0.75f), 1.5f);
+
+            headerText = CasinoUiBuilder.CreateLabel(col.transform, "Hdr", "", 14, TextAnchor.MiddleCenter,
+                Color.white, new Vector2(0f, 150f), new Vector2(390f, 26f));
+
+            // ScrollRect + RectMask2D property checklist viewport
+            GameObject vp = new GameObject("ScrollViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
+            vp.transform.SetParent(col.transform, false);
+            RectTransform vpRt = vp.GetComponent<RectTransform>();
+            vpRt.anchoredPosition = new Vector2(0f, 14f);
+            vpRt.sizeDelta = new Vector2(388f, 232f);
+            Image vpImg = vp.GetComponent<Image>();
+            vpImg.color = new Color(0.04f, 0.05f, 0.06f, 0.70f);
+
+            GameObject content = new GameObject("Content", typeof(RectTransform));
+            content.transform.SetParent(vp.transform, false);
+            contentRt = content.GetComponent<RectTransform>();
+            contentRt.anchorMin = new Vector2(0.5f, 1f);
+            contentRt.anchorMax = new Vector2(0.5f, 1f);
+            contentRt.pivot = new Vector2(0.5f, 1f);
+            contentRt.anchoredPosition = Vector2.zero;
+            contentRt.sizeDelta = new Vector2(382f, 232f);
+
+            ScrollRect sr = vp.GetComponent<ScrollRect>();
+            sr.viewport = vpRt;
+            sr.content = contentRt;
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.scrollSensitivity = 28f;
+
+            emptyTxt = CasinoUiBuilder.CreateLabel(vp.transform, "EmptyTxt", "Нет улиц в собственности", 13, TextAnchor.MiddleCenter,
+                new Color(0.62f, 0.66f, 0.70f, 0.9f), Vector2.zero, new Vector2(340f, 36f));
+            emptyTxt.raycastTarget = false;
+
+            for (int r = 0; r < 28; r++)
+            {
+                GameObject rowGo = new GameObject("PropRow_" + r, typeof(RectTransform), typeof(Image), typeof(Button));
+                rowGo.transform.SetParent(content.transform, false);
+                RectTransform rrt = rowGo.GetComponent<RectTransform>();
+                rrt.anchorMin = new Vector2(0.5f, 1f);
+                rrt.anchorMax = new Vector2(0.5f, 1f);
+                rrt.pivot = new Vector2(0.5f, 1f);
+                rrt.sizeDelta = new Vector2(376f, 34f);
+
+                Image rbg = rowGo.GetComponent<Image>();
+                rbg.color = new Color(0.11f, 0.12f, 0.15f, 0.88f);
+
+                GameObject sw = CasinoUiBuilder.CreatePanel(rowGo.transform, "Swatch", new Vector2(10f, 26f), Color.white);
+                sw.GetComponent<RectTransform>().anchoredPosition = new Vector2(-177f, 0f);
+                sw.GetComponent<Image>().raycastTarget = false;
+
+                Text chk = CasinoUiBuilder.CreateLabel(rowGo.transform, "Chk", "[ ]", 13, TextAnchor.MiddleCenter,
+                    Color.white, new Vector2(-150f, 0f), new Vector2(34f, 28f));
+                chk.raycastTarget = false;
+
+                Text nm = CasinoUiBuilder.CreateLabel(rowGo.transform, "Name", "", 13, TextAnchor.MiddleLeft,
+                    Color.white, new Vector2(-39f, 0f), new Vector2(178f, 28f));
+                nm.raycastTarget = false;
+
+                Text pr = CasinoUiBuilder.CreateLabel(rowGo.transform, "Price", "", 12, TextAnchor.MiddleRight,
+                    new Color(1f, 0.86f, 0.42f), new Vector2(86f, 0f), new Vector2(66f, 28f));
+                pr.raycastTarget = false;
+
+                Text tg = CasinoUiBuilder.CreateLabel(rowGo.transform, "Tag", "", 10, TextAnchor.MiddleRight,
+                    Color.white, new Vector2(154f, 0f), new Vector2(60f, 24f));
+                tg.raycastTarget = false;
+
+                TradePropRowWidget widget = new TradePropRowWidget
+                {
+                    Root = rowGo,
+                    Btn = rowGo.GetComponent<Button>(),
+                    Bg = rbg,
+                    Swatch = sw.GetComponent<Image>(),
+                    CheckText = chk,
+                    NameText = nm,
+                    PriceText = pr,
+                    TagText = tg
+                };
+
+                widget.Btn.targetGraphic = rbg;
+                widget.Btn.onClick.AddListener(() =>
+                {
+                    int tIdx = widget.BoundTileIdx;
+                    if (tIdx < 0 || tIdx >= 40) return;
+                    long bit = 1L << tIdx;
+                    if (isOfferSide) s_tradeOfferMask ^= bit;
+                    else s_tradeReqMask ^= bit;
+                    CasinoMusicAndSfx.PlayChipClink();
+                });
+
+                rowGo.SetActive(false);
+                rowPool.Add(widget);
+            }
+
+            // Cash InputField + quick scaled adjustment buttons
+            CasinoUiBuilder.CreateLabel(col.transform, "CashLbl", "Фишки:", 11, TextAnchor.MiddleLeft,
+                new Color(0.88f, 0.84f, 0.72f), new Vector2(-174f, -124f), new Vector2(48f, 26f));
+
+            cashInput = CasinoUiBuilder.CreateNumericInputField(col.transform, isOfferSide ? "OfferCashInput" : "ReqCashInput", "0", 15,
+                new Vector2(-82f, -124f), new Vector2(124f, 34f), 9,
+                (raw) => OnTradeCashInputChanged(isOfferSide, raw));
+            cashInput.text = "0";
+
+            CasinoUiBuilder.CreateStyledButton(col.transform, "BtnZero", "0", 11, new Vector2(4f, -124f), new Vector2(36f, 32f),
+                CasinoBtnStyle.Slate, () => AdjustTradeCash(isOfferSide, 0, 0));
+            CasinoUiBuilder.CreateStyledButton(col.transform, "BtnP50", "+50×", 11, new Vector2(50f, -124f), new Vector2(48f, 32f),
+                CasinoBtnStyle.Emerald, () => AdjustTradeCash(isOfferSide, 1, 50));
+            CasinoUiBuilder.CreateStyledButton(col.transform, "BtnP200", "+200×", 11, new Vector2(105f, -124f), new Vector2(54f, 32f),
+                CasinoBtnStyle.Emerald, () => AdjustTradeCash(isOfferSide, 1, 200));
+            CasinoUiBuilder.CreateStyledButton(col.transform, "BtnMax", "МАКС", 11, new Vector2(164f, -124f), new Vector2(56f, 32f),
+                CasinoBtnStyle.Gold, () => AdjustTradeCash(isOfferSide, 2, 0));
         }
 
         private static void BuildLeaveConfirmModal(Transform root)

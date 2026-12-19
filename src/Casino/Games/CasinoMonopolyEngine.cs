@@ -60,6 +60,21 @@ namespace DvergrCasino
         public int OfferCash;
         public int RequestTile = -1;
         public int RequestCash;
+        public long OfferMask;
+        public long RequestMask;
+
+        public void Clear()
+        {
+            Active = false;
+            FromActor = -1;
+            ToActor = -1;
+            OfferTile = -1;
+            OfferCash = 0;
+            RequestTile = -1;
+            RequestCash = 0;
+            OfferMask = 0L;
+            RequestMask = 0L;
+        }
     }
 
     /// <summary>
@@ -67,7 +82,7 @@ namespace DvergrCasino
     /// Supports 1–4 Seated Human Players + mandatory AI «Дилер» (Slot 4) + mandatory AI «Бот» (Slot 5),
     /// custom host Buy-In (>= 1,500 Chips) with proportional price scaling, isolated Monopoly wallets,
     /// Pause & Step-Away chair detaching, Live Auctions, Trading, Houses/Hotels/Mortgages,
-    /// and x5 Earned-Profit Payout to all surviving players when both AI bots go bankrupt!
+    /// and x1.5 Earned-Profit Payout to all surviving players when both AI bots go bankrupt!
     /// </summary>
     public class CasinoMonopolyEngine : MonoBehaviour
     {
@@ -263,10 +278,10 @@ namespace DvergrCasino
             return GetEnabledLobbyBotCount() == 0 ? 2 : 1;
         }
 
-        public int GetVictoryProfitMultiplier()
+        public float GetVictoryProfitMultiplier()
         {
             int botCnt = (Stage == MonoMatchStage.Lobby) ? GetEnabledLobbyBotCount() : ActiveBotsAtMatchStart;
-            return botCnt >= 2 ? 5 : (botCnt == 1 ? 3 : 1);
+            return botCnt >= 2 ? 1.5f : (botCnt == 1 ? 1.25f : 1.0f);
         }
 
         public bool OwnsFullColorGroup(int actorSlot, int colorGroup)
@@ -439,6 +454,58 @@ namespace DvergrCasino
             return val;
         }
 
+        public static int FirstTileInMask(long mask)
+        {
+            for (int t = 0; t < 40; t++)
+            {
+                if ((mask & (1L << t)) != 0L) return t;
+            }
+            return -1;
+        }
+
+        public static int CountTilesInMask(long mask)
+        {
+            int c = 0;
+            for (int t = 0; t < 40; t++)
+            {
+                if ((mask & (1L << t)) != 0L) c++;
+            }
+            return c;
+        }
+
+        public static string FormatTileMaskShort(long mask)
+        {
+            StringBuilder sb = new StringBuilder();
+            for (int t = 0; t < 40; t++)
+            {
+                if ((mask & (1L << t)) == 0L) continue;
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append(CasinoMonopolyData.Tiles[t].NameRu);
+            }
+            return sb.ToString();
+        }
+
+        public void SendTradeOffer(int targetActor, long offerMask, int offerCash, long reqMask, int reqCash)
+        {
+            Player local = Player.m_localPlayer;
+            if (local == null) return;
+            EnsureRpcsRegistered();
+
+            ZPackage pkg = new ZPackage();
+            pkg.Write(local.GetPlayerID());
+            pkg.Write(local.GetPlayerName());
+            pkg.Write(ActProposeTrade);
+            pkg.Write(targetActor);
+            pkg.Write(FirstTileInMask(offerMask));
+            pkg.Write(offerCash);
+            pkg.Write(FirstTileInMask(reqMask));
+            pkg.Write(reqCash);
+            pkg.Write(offerMask);
+            pkg.Write(reqMask);
+
+            DispatchActionPackage(pkg);
+        }
+
         public void SendAction(int actionCode, int argA = 0, int argB = 0, int argC = 0, int argD = 0, int argE = 0)
         {
             Player local = Player.m_localPlayer;
@@ -455,6 +522,11 @@ namespace DvergrCasino
             pkg.Write(argD);
             pkg.Write(argE);
 
+            DispatchActionPackage(pkg);
+        }
+
+        private void DispatchActionPackage(ZPackage pkg)
+        {
             if (m_nview != null && m_nview.IsValid())
             {
                 long owner = m_nview.GetZDO().GetOwner();
@@ -841,7 +913,7 @@ namespace DvergrCasino
                     if (argA == 1) ExecutePendingTrade();
                     else
                     {
-                        PendingTrade.Active = false;
+                        PendingTrade.Clear();
                         StatusBanner = CasinoLocalization.LocFmt("$cas_mono_trade_declined", Actors[mySlot].Name);
                     }
                     BroadcastState();
@@ -938,9 +1010,22 @@ namespace DvergrCasino
             if (act == ActProposeTrade)
             {
                 // argA = targetActor (0..5), argB = offerTile (-1..39), argC = offerCash, argD = reqTile (-1..39), argE = reqCash
+                // Optional trailing longs: offerMask, reqMask (for multi-street swaps!)
+                long offerMask = 0L;
+                long reqMask = 0L;
+                if (pkg.GetPos() + 16 <= pkg.Size())
+                {
+                    offerMask = pkg.ReadLong();
+                    reqMask = pkg.ReadLong();
+                }
+                else
+                {
+                    if (argB >= 0 && argB < 40) offerMask = 1L << argB;
+                    if (argD >= 0 && argD < 40) reqMask = 1L << argD;
+                }
                 m_turnOwnerInTradeModal = false;
                 RefreshHumanEndTurnTimer();
-                HandleOwnerProposeTrade(mySlot, argA, argB, argC, argD, argE);
+                HandleOwnerProposeTradeMask(mySlot, argA, offerMask, argC, reqMask, argE);
                 return;
             }
 
@@ -1035,7 +1120,7 @@ namespace DvergrCasino
             Stage = MonoMatchStage.Playing;
             IsPaused = false;
             PausedByName = "";
-            PendingTrade.Active = false;
+            PendingTrade.Clear();
             m_auctionQueue.Clear();
             CardPopupTitle = "";
             CardPopupBody = "";
@@ -1166,7 +1251,7 @@ namespace DvergrCasino
 
             if (PendingTrade.Active && (PendingTrade.FromActor == slot || PendingTrade.ToActor == slot))
             {
-                PendingTrade.Active = false;
+                PendingTrade.Clear();
             }
 
             StatusBanner = CasinoLocalization.LocFmt("$cas_mono_player_left_auc", a.Name, freedTiles.Count);
@@ -1318,7 +1403,8 @@ namespace DvergrCasino
             m_victoryResetTimer = 7.5f;
             if (m_table != null) m_table.Phase = TablePhase.ShowdownResult;
 
-            int mult = (ActiveBotsAtMatchStart >= 2) ? 5 : 3;
+            float mult = (ActiveBotsAtMatchStart >= 2) ? 1.5f : 1.25f;
+            string multLabel = (ActiveBotsAtMatchStart >= 2) ? "1.5" : "1.25";
             StringBuilder winnersSummary = new StringBuilder();
             for (int i = 0; i < MaxHumanSeats; i++)
             {
@@ -1328,24 +1414,24 @@ namespace DvergrCasino
                 int assetWorth = ComputeActorFullAssetValue(i);
                 int totalWorth = h.Cash + assetWorth;
                 int earnedProfit = Mathf.Max(0, totalWorth - BuyInChips);
-                int bonusProfit = earnedProfit * mult;
+                int bonusProfit = Mathf.RoundToInt(earnedProfit * mult);
                 int finalPayout = (earnedProfit > 0) ? (BuyInChips + bonusProfit) : Mathf.Max(BuyInChips, totalWorth);
                 int netLedger = finalPayout - BuyInChips;
 
                 h.LastNetPayout = finalPayout;
-                string winBanner = (mult == 5)
+                string winBanner = (ActiveBotsAtMatchStart >= 2)
                     ? CasinoLocalization.LocFmt("$cas_mono_x5_win_announce", h.Name, finalPayout)
-                    : string.Format("ПОБЕДА В МОНОПОЛИИ (x{0})! {1} получает {2:N0} фишек!", mult, h.Name, finalPayout);
+                    : string.Format("ПОБЕДА В МОНОПОЛИИ (x{0})! {1} получает {2:N0} фишек!", multLabel, h.Name, finalPayout);
                 DispatchChips(h.PlayerId, h.Name, finalPayout, netLedger, winBanner);
 
                 if (winnersSummary.Length > 0) winnersSummary.Append("  •  ");
                 winnersSummary.AppendFormat("{0}: +{1:N0} (кошелёк {2:N0} + улицы/дома {3:N0}, x{4}!)",
-                    h.Name, finalPayout, h.Cash, assetWorth, mult);
+                    h.Name, finalPayout, h.Cash, assetWorth, multLabel);
             }
 
-            StatusBanner = (mult == 5)
+            StatusBanner = (ActiveBotsAtMatchStart >= 2)
                 ? CasinoLocalization.LocFmt("$cas_mono_players_won_x5", winnersSummary.ToString())
-                : string.Format("ПОБЕДА ИГРОКОВ (бонус x{0})!  {1}", mult, winnersSummary.ToString());
+                : string.Format("ПОБЕДА ИГРОКОВ (бонус x{0})!  {1}", multLabel, winnersSummary.ToString());
         }
 
         private void FinishMatchPvPLastHumanStanding()
@@ -1379,7 +1465,7 @@ namespace DvergrCasino
             Step = MonoTurnStep.WaitingForRoll;
             IsPaused = false;
             PausedByName = "";
-            PendingTrade.Active = false;
+            PendingTrade.Clear();
             m_auctionQueue.Clear();
             PendingTile = -1;
             RevisitedOwnedTile = -1;
@@ -2134,9 +2220,9 @@ namespace DvergrCasino
         }
 
         // ====================================================================
-        // TRADING («⇄ СДЕЛКА») WITH PLAYERS, ДИЛЕР & «БОТ»
+        // TRADING («⇄ СДЕЛКА») WITH PLAYERS, ДИЛЕР & «БОТ» (MULTI-STREET MASKS)
         // ====================================================================
-        private void HandleOwnerProposeTrade(int fromSlot, int toSlot, int offerTile, int offerCash, int reqTile, int reqCash)
+        private void HandleOwnerProposeTradeMask(int fromSlot, int toSlot, long offerMask, int offerCash, long reqMask, int reqCash)
         {
             if (toSlot < 0 || toSlot >= TotalActors || toSlot == fromSlot) return;
             if (!Actors[toSlot].InMatch || Actors[toSlot].Bankrupt) return;
@@ -2144,26 +2230,39 @@ namespace DvergrCasino
             offerCash = Mathf.Clamp(offerCash, 0, Actors[fromSlot].Cash);
             reqCash = Mathf.Clamp(reqCash, 0, Actors[toSlot].Cash);
 
-            if (offerTile >= 0)
+            // Validate every offered and requested tile bit (must be owned by sender/target with no houses in its color group)
+            long validOffer = 0L;
+            long validReq = 0L;
+            for (int t = 0; t < 40; t++)
             {
-                if (offerTile >= 40 || Board[offerTile].Owner != fromSlot) return;
-                MonoTileDef d = CasinoMonopolyData.Tiles[offerTile];
-                if (d.Kind == MonoTileKind.Street && AnyHousesInGroup(d.ColorGroup)) return;
+                long bit = 1L << t;
+                MonoTileDef d = CasinoMonopolyData.Tiles[t];
+                bool groupHasHouses = (d.Kind == MonoTileKind.Street && AnyHousesInGroup(d.ColorGroup));
+                if ((offerMask & bit) != 0L)
+                {
+                    if (!d.IsBuyable || Board[t].Owner != fromSlot || groupHasHouses) return;
+                    validOffer |= bit;
+                }
+                if ((reqMask & bit) != 0L)
+                {
+                    if (!d.IsBuyable || Board[t].Owner != toSlot || groupHasHouses) return;
+                    validReq |= bit;
+                }
             }
-            if (reqTile >= 0)
-            {
-                if (reqTile >= 40 || Board[reqTile].Owner != toSlot) return;
-                MonoTileDef d = CasinoMonopolyData.Tiles[reqTile];
-                if (d.Kind == MonoTileKind.Street && AnyHousesInGroup(d.ColorGroup)) return;
-            }
-            if (offerTile < 0 && reqTile < 0) return;
+
+            // Require at least one property involved AND neither side completely empty (supports buying/selling for chips OR swaps)
+            if (validOffer == 0L && validReq == 0L) return;
+            if (validOffer == 0L && offerCash <= 0) return;
+            if (validReq == 0L && reqCash <= 0) return;
 
             PendingTrade.Active = true;
             PendingTrade.FromActor = fromSlot;
             PendingTrade.ToActor = toSlot;
-            PendingTrade.OfferTile = offerTile;
+            PendingTrade.OfferMask = validOffer;
+            PendingTrade.RequestMask = validReq;
+            PendingTrade.OfferTile = FirstTileInMask(validOffer);
             PendingTrade.OfferCash = offerCash;
-            PendingTrade.RequestTile = reqTile;
+            PendingTrade.RequestTile = FirstTileInMask(validReq);
             PendingTrade.RequestCash = reqCash;
 
             if (Actors[toSlot].IsBot)
@@ -2175,7 +2274,7 @@ namespace DvergrCasino
                 }
                 else
                 {
-                    PendingTrade.Active = false;
+                    PendingTrade.Clear();
                     StatusBanner = CasinoLocalization.LocFmt("$cas_mono_trade_declined", Actors[toSlot].Name);
                 }
             }
@@ -2191,54 +2290,83 @@ namespace DvergrCasino
             if (!PendingTrade.Active) return;
             int a = PendingTrade.FromActor;
             int b = PendingTrade.ToActor;
-            if (a < 0 || b < 0 || Actors[a].Cash < PendingTrade.OfferCash || Actors[b].Cash < PendingTrade.RequestCash)
+            if (a < 0 || b < 0 || a >= TotalActors || b >= TotalActors ||
+                Actors[a].Cash < PendingTrade.OfferCash || Actors[b].Cash < PendingTrade.RequestCash)
             {
-                PendingTrade.Active = false;
+                PendingTrade.Clear();
                 return;
             }
 
-            if (PendingTrade.OfferTile >= 0 && Board[PendingTrade.OfferTile].Owner == a)
+            long offMask = PendingTrade.OfferMask;
+            if (offMask == 0L && PendingTrade.OfferTile >= 0 && PendingTrade.OfferTile < 40) offMask = 1L << PendingTrade.OfferTile;
+            long reqMask = PendingTrade.RequestMask;
+            if (reqMask == 0L && PendingTrade.RequestTile >= 0 && PendingTrade.RequestTile < 40) reqMask = 1L << PendingTrade.RequestTile;
+
+            for (int t = 0; t < 40; t++)
             {
-                Board[PendingTrade.OfferTile].Owner = b;
+                long bit = 1L << t;
+                MonoTileDef d = CasinoMonopolyData.Tiles[t];
+                bool groupHasHouses = (d.Kind == MonoTileKind.Street && AnyHousesInGroup(d.ColorGroup));
+                if ((offMask & bit) != 0L && (Board[t].Owner != a || groupHasHouses))
+                {
+                    PendingTrade.Clear();
+                    return;
+                }
+                if ((reqMask & bit) != 0L && (Board[t].Owner != b || groupHasHouses))
+                {
+                    PendingTrade.Clear();
+                    return;
+                }
             }
-            if (PendingTrade.RequestTile >= 0 && Board[PendingTrade.RequestTile].Owner == b)
+
+            for (int t = 0; t < 40; t++)
             {
-                Board[PendingTrade.RequestTile].Owner = a;
+                long bit = 1L << t;
+                if ((offMask & bit) != 0L) Board[t].Owner = b;
+                if ((reqMask & bit) != 0L) Board[t].Owner = a;
             }
 
             Actors[a].Cash = Actors[a].Cash - PendingTrade.OfferCash + PendingTrade.RequestCash;
             Actors[b].Cash = Actors[b].Cash - PendingTrade.RequestCash + PendingTrade.OfferCash;
-            PendingTrade.Active = false;
+            PendingTrade.Clear();
             StatusBanner = CasinoLocalization.LocFmt("$cas_mono_trade_accepted", Actors[b].Name, Actors[a].Name);
         }
 
         private bool EvaluateBotTradeAcceptance(int botSlot, MonoPendingTrade tr)
         {
-            // Never let a bot spend itself below a safe 15% BuyIn rent cushion via trade!
+            // Never let a bot spend itself below a safe ~15% BuyIn rent cushion via trade!
             if (tr.RequestCash > 0 && (Actors[botSlot].Cash - tr.RequestCash) < Scale(220)) return false;
 
-            float botGains = tr.OfferCash;
-            if (tr.OfferTile >= 0)
-            {
-                botGains += EvaluateStrategicTileValueForActor(botSlot, tr.OfferTile, true);
-            }
+            long offMask = tr.OfferMask;
+            if (offMask == 0L && tr.OfferTile >= 0 && tr.OfferTile < 40) offMask = 1L << tr.OfferTile;
+            long reqMask = tr.RequestMask;
+            if (reqMask == 0L && tr.RequestTile >= 0 && tr.RequestTile < 40) reqMask = 1L << tr.RequestTile;
 
+            float botGains = tr.OfferCash;
             float botLoses = tr.RequestCash;
-            if (tr.RequestTile >= 0)
+            for (int t = 0; t < 40; t++)
             {
-                MonoTileDef reqDef = CasinoMonopolyData.Tiles[tr.RequestTile];
-                float baseVal = EvaluateStrategicTileValueForActor(botSlot, tr.RequestTile, false);
-                // If bot already owns the full color monopoly, demand a massive 2.2x premium!
-                if (reqDef.Kind == MonoTileKind.Street && OwnsFullColorGroup(botSlot, reqDef.ColorGroup))
+                long bit = 1L << t;
+                if ((offMask & bit) != 0L)
                 {
-                    baseVal *= 2.20f;
+                    botGains += EvaluateStrategicTileValueForActor(botSlot, t, true);
                 }
-                // If giving this street completes the human proposer's color monopoly, demand 1.45x!
-                if (reqDef.Kind == MonoTileKind.Street && WouldCompleteColorGroup(tr.FromActor, tr.RequestTile))
+                if ((reqMask & bit) != 0L)
                 {
-                    baseVal *= 1.45f;
+                    MonoTileDef reqDef = CasinoMonopolyData.Tiles[t];
+                    float baseVal = EvaluateStrategicTileValueForActor(botSlot, t, false);
+                    // If bot already owns the full color monopoly, demand a massive 2.2x premium!
+                    if (reqDef.Kind == MonoTileKind.Street && OwnsFullColorGroup(botSlot, reqDef.ColorGroup))
+                    {
+                        baseVal *= 2.20f;
+                    }
+                    // If giving this street completes the human proposer's color monopoly, demand 1.45x!
+                    if (reqDef.Kind == MonoTileKind.Street && WouldCompleteColorGroup(tr.FromActor, t))
+                    {
+                        baseVal *= 1.45f;
+                    }
+                    botLoses += baseVal;
                 }
-                botLoses += baseVal;
             }
 
             float requiredEdge = (botSlot == DealerSlot) ? 1.12f : 1.05f;
@@ -2595,7 +2723,9 @@ namespace DvergrCasino
               .Append(ActiveBotsAtMatchStart).Append('|')
               .Append(CardPopupIsChance ? 1 : 0).Append('|')
               .Append(RevisitedOwnedTile).Append('|')
-              .Append(BuiltOnCurrentVisit ? 1 : 0);
+              .Append(BuiltOnCurrentVisit ? 1 : 0).Append('|')
+              .Append(PendingTrade.OfferMask.ToString(CultureInfo.InvariantCulture)).Append('|')
+              .Append(PendingTrade.RequestMask.ToString(CultureInfo.InvariantCulture));
 
             for (int i = 0; i < TotalActors; i++)
             {
@@ -2675,6 +2805,19 @@ namespace DvergrCasino
             CardPopupIsChance = (h.Length >= 35) ? (PInt(h[34]) != 0) : true;
             RevisitedOwnedTile = (h.Length >= 36) ? PInt(h[35]) : -1;
             BuiltOnCurrentVisit = (h.Length >= 37) ? (PInt(h[36]) != 0) : false;
+            if (h.Length >= 39)
+            {
+                long om, rm;
+                long.TryParse(h[37], NumberStyles.Integer, CultureInfo.InvariantCulture, out om);
+                long.TryParse(h[38], NumberStyles.Integer, CultureInfo.InvariantCulture, out rm);
+                PendingTrade.OfferMask = om;
+                PendingTrade.RequestMask = rm;
+            }
+            else
+            {
+                PendingTrade.OfferMask = (PendingTrade.OfferTile >= 0 && PendingTrade.OfferTile < 40) ? (1L << PendingTrade.OfferTile) : 0L;
+                PendingTrade.RequestMask = (PendingTrade.RequestTile >= 0 && PendingTrade.RequestTile < 40) ? (1L << PendingTrade.RequestTile) : 0L;
+            }
 
             for (int i = 0; i < TotalActors; i++)
             {

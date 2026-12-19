@@ -112,6 +112,8 @@ namespace DvergrCasino
 
         private static Texture2D s_boardTexture1024;
         private static Sprite s_boardSprite;
+        private static Texture2D s_cleanMaskedBoardTexture;
+        private static Sprite s_cleanMaskedBoardSprite;
 
         public static int ScaleAmount(int baseVal, int matchBuyIn)
         {
@@ -458,6 +460,220 @@ namespace DvergrCasino
             Texture2D tex = GetHasbroBoardTexture();
             s_boardSprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
             return s_boardSprite;
+        }
+
+        public static bool IsBoardPriceTile(int tileIdx)
+        {
+            if (tileIdx < 0 || tileIdx >= 40) return false;
+            MonoTileDef def = Tiles[tileIdx];
+            return tileIdx == 0 || def.IsBuyable || def.Kind == MonoTileKind.Tax;
+        }
+
+        public static string FormatBoardMoneyCompact(int amount)
+        {
+            if (amount < 0) amount = 0;
+            if (amount >= 1000000)
+            {
+                return (amount / 1000000f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " млн";
+            }
+            if (amount >= 100000)
+            {
+                return (amount / 1000f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "К М";
+            }
+            return amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ') + " М";
+        }
+
+        /// <summary>
+        /// Shared UV-space placement for dynamic board price overlays (identical math for 2D UI &amp; 3D WorldSpace Canvas).
+        /// </summary>
+        public static bool TryGetTilePriceOverlayUV(int tileIdx, out Vector2 uvCenter, out float rotZ, out Vector2 uvSize)
+        {
+            uvCenter = Vector2.zero;
+            rotZ = 0f;
+            uvSize = Vector2.zero;
+            if (!IsBoardPriceTile(tileIdx)) return false;
+
+            if (tileIdx == 0)
+            {
+                const float invSqrt2 = 0.70710678f;
+                const float nCenter = 0.0315f;
+                uvCenter = new Vector2(0.935f - nCenter * invSqrt2, 0.065f + nCenter * invSqrt2);
+                rotZ = 45f;
+                uvSize = new Vector2(0.088f, 0.0135f);
+                return true;
+            }
+
+            Rect uv = GetTileNormalizedUVRect(tileIdx);
+            const float rimDist = 0.012f;
+            const float bandThick = 0.0155f;
+            const float sideInset = 0.004f;
+
+            if (tileIdx > 0 && tileIdx < 10)
+            {
+                uvCenter = new Vector2(uv.center.x, rimDist);
+                rotZ = 0f;
+                uvSize = new Vector2(uv.width - sideInset, bandThick);
+                return true;
+            }
+            if (tileIdx > 10 && tileIdx < 20)
+            {
+                uvCenter = new Vector2(rimDist, uv.center.y);
+                rotZ = -90f;
+                uvSize = new Vector2(uv.height - sideInset, bandThick);
+                return true;
+            }
+            if (tileIdx > 20 && tileIdx < 30)
+            {
+                uvCenter = new Vector2(uv.center.x, 1f - rimDist);
+                rotZ = 180f;
+                uvSize = new Vector2(uv.width - sideInset, bandThick);
+                return true;
+            }
+            uvCenter = new Vector2(1f - rimDist, uv.center.y);
+            rotZ = 90f;
+            uvSize = new Vector2(uv.height - sideInset, bandThick);
+            return true;
+        }
+
+        private static Color32 SampleCleanTileBackground(Color32[] src, int w, int h, float u, float v)
+        {
+            Color32 fallback = new Color32(224, 240, 225, 255);
+            int cx = Mathf.Clamp(Mathf.RoundToInt(u * (w - 1)), 0, w - 1);
+            int cy = Mathf.Clamp(Mathf.RoundToInt(v * (h - 1)), 0, h - 1);
+            long sr = 0, sg = 0, sb = 0;
+            int cnt = 0;
+            for (int dy = -2; dy <= 2; dy++)
+            {
+                int py = Mathf.Clamp(cy + dy, 0, h - 1);
+                int row = py * w;
+                for (int dx = -2; dx <= 2; dx++)
+                {
+                    int pxIdx = Mathf.Clamp(cx + dx, 0, w - 1);
+                    Color32 c = src[row + pxIdx];
+                    // Skip dark ink or saturated accents; keep bright pastel tile paper pixels
+                    int lum = (c.r * 3 + c.g * 6 + c.b) / 10;
+                    if (lum >= 180)
+                    {
+                        sr += c.r; sg += c.g; sb += c.b;
+                        cnt++;
+                    }
+                }
+            }
+            if (cnt == 0) return fallback;
+            return new Color32((byte)(sr / cnt), (byte)(sg / cnt), (byte)(sb / cnt), 255);
+        }
+
+        /// <summary>
+        /// Returns a cloned copy of the 2048x2048 Hasbro Monopoly board with baked static price strips cleanly erased
+        /// on all 28 buyable properties, both Tax tiles, and Corner 0 («ПОЛУЧИТЕ 200 М») so live scaled prices render crisply.
+        /// </summary>
+        public static Texture2D GetCleanMaskedBoardTexture()
+        {
+            if (s_cleanMaskedBoardTexture != null) return s_cleanMaskedBoardTexture;
+            Texture2D src = GetHasbroBoardTexture();
+            if (src == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                return src;
+            }
+            if (!src.isReadable)
+            {
+                s_cleanMaskedBoardTexture = src;
+                return s_cleanMaskedBoardTexture;
+            }
+
+            int W = src.width;
+            int H = src.height;
+            Color32[] px = src.GetPixels32();
+            int sideInsetPx = Mathf.Max(2, Mathf.RoundToInt(6f * W / 2048f));
+
+            // 1) Mask baked price band [0.004 .. 0.0195] from outer board rim on all 28 buyable tiles + Tax 4 & 38
+            for (int t = 1; t < 40; t++)
+            {
+                MonoTileDef def = Tiles[t];
+                if (!def.IsBuyable && def.Kind != MonoTileKind.Tax) continue;
+                Rect uv = GetTileNormalizedUVRect(t);
+
+                if (t < 10)
+                {
+                    Color32 bg = SampleCleanTileBackground(px, W, H, uv.center.x, 0.030f);
+                    int x0 = Mathf.Clamp(Mathf.RoundToInt(uv.xMin * (W - 1)) + sideInsetPx, 0, W - 1);
+                    int x1 = Mathf.Clamp(Mathf.RoundToInt(uv.xMax * (W - 1)) - sideInsetPx, 0, W - 1);
+                    int y0 = Mathf.Clamp(Mathf.RoundToInt(0.004f * (H - 1)), 0, H - 1);
+                    int y1 = Mathf.Clamp(Mathf.RoundToInt(0.0195f * (H - 1)), 0, H - 1);
+                    FillRect(px, W, x0, y0, x1, y1, bg);
+                }
+                else if (t > 10 && t < 20)
+                {
+                    Color32 bg = SampleCleanTileBackground(px, W, H, 0.030f, uv.center.y);
+                    int x0 = Mathf.Clamp(Mathf.RoundToInt(0.004f * (W - 1)), 0, W - 1);
+                    int x1 = Mathf.Clamp(Mathf.RoundToInt(0.0195f * (W - 1)), 0, W - 1);
+                    int y0 = Mathf.Clamp(Mathf.RoundToInt(uv.yMin * (H - 1)) + sideInsetPx, 0, H - 1);
+                    int y1 = Mathf.Clamp(Mathf.RoundToInt(uv.yMax * (H - 1)) - sideInsetPx, 0, H - 1);
+                    FillRect(px, W, x0, y0, x1, y1, bg);
+                }
+                else if (t > 20 && t < 30)
+                {
+                    Color32 bg = SampleCleanTileBackground(px, W, H, uv.center.x, 1f - 0.030f);
+                    int x0 = Mathf.Clamp(Mathf.RoundToInt(uv.xMin * (W - 1)) + sideInsetPx, 0, W - 1);
+                    int x1 = Mathf.Clamp(Mathf.RoundToInt(uv.xMax * (W - 1)) - sideInsetPx, 0, W - 1);
+                    int y0 = Mathf.Clamp(Mathf.RoundToInt((1f - 0.0195f) * (H - 1)), 0, H - 1);
+                    int y1 = Mathf.Clamp(Mathf.RoundToInt((1f - 0.004f) * (H - 1)), 0, H - 1);
+                    FillRect(px, W, x0, y0, x1, y1, bg);
+                }
+                else if (t > 30 && t < 40)
+                {
+                    Color32 bg = SampleCleanTileBackground(px, W, H, 1f - 0.030f, uv.center.y);
+                    int x0 = Mathf.Clamp(Mathf.RoundToInt((1f - 0.0195f) * (W - 1)), 0, W - 1);
+                    int x1 = Mathf.Clamp(Mathf.RoundToInt((1f - 0.004f) * (W - 1)), 0, W - 1);
+                    int y0 = Mathf.Clamp(Mathf.RoundToInt(uv.yMin * (H - 1)) + sideInsetPx, 0, H - 1);
+                    int y1 = Mathf.Clamp(Mathf.RoundToInt(uv.yMax * (H - 1)) - sideInsetPx, 0, H - 1);
+                    FillRect(px, W, x0, y0, x1, y1, bg);
+                }
+            }
+
+            // 2) Mask Corner 0 («ПОЛУЧИТЕ 200 М») diagonal band: n in [0.0265 .. 0.0365], t in [-0.044 .. 0.044]
+            const float invSqrt2 = 0.70710678f;
+            const float cu = 0.935f;
+            const float cv = 0.065f;
+            Color32 c0Bg = SampleCleanTileBackground(px, W, H, cu - 0.041f * invSqrt2, cv + 0.041f * invSqrt2);
+            int c0x0 = Mathf.Clamp(Mathf.FloorToInt(0.873f * (W - 1)), 0, W - 1);
+            int c0x1 = Mathf.Clamp(Mathf.CeilToInt(0.996f * (W - 1)), 0, W - 1);
+            int c0y0 = Mathf.Clamp(Mathf.FloorToInt(0.004f * (H - 1)), 0, H - 1);
+            int c0y1 = Mathf.Clamp(Mathf.CeilToInt(0.127f * (H - 1)), 0, H - 1);
+            for (int y = c0y0; y <= c0y1; y++)
+            {
+                float v = y / (float)(H - 1);
+                float dv = v - cv;
+                int row = y * W;
+                for (int x = c0x0; x <= c0x1; x++)
+                {
+                    float u = x / (float)(W - 1);
+                    float du = u - cu;
+                    float tang = du * invSqrt2 + dv * invSqrt2;
+                    float norm = -du * invSqrt2 + dv * invSqrt2;
+                    if (norm >= 0.0265f && norm <= 0.0365f && tang >= -0.044f && tang <= 0.044f)
+                    {
+                        px[row + x] = c0Bg;
+                    }
+                }
+            }
+
+            s_cleanMaskedBoardTexture = new Texture2D(W, H, TextureFormat.RGBA32, true);
+            s_cleanMaskedBoardTexture.name = "CasTex_MonopolyBoard_CleanMasked";
+            s_cleanMaskedBoardTexture.wrapMode = TextureWrapMode.Clamp;
+            s_cleanMaskedBoardTexture.filterMode = FilterMode.Trilinear;
+            s_cleanMaskedBoardTexture.anisoLevel = 8;
+            s_cleanMaskedBoardTexture.SetPixels32(px);
+            s_cleanMaskedBoardTexture.Apply(true, false);
+            return s_cleanMaskedBoardTexture;
+        }
+
+        public static Sprite GetCleanMaskedBoardSprite()
+        {
+            if (s_cleanMaskedBoardSprite != null) return s_cleanMaskedBoardSprite;
+            Texture2D tex = GetCleanMaskedBoardTexture();
+            s_cleanMaskedBoardSprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            return s_cleanMaskedBoardSprite;
         }
 
         private static void FillRect(Color32[] px, int w, int x0, int y0, int x1, int y1, Color32 col)

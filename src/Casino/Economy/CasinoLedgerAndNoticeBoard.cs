@@ -399,7 +399,7 @@ namespace DvergrCasino
             return s_depthTestedUiTextMat;
         }
 
-        private static TMP_Text ResolveDonorSdfTmpText()
+        internal static TMP_Text ResolveDonorSdfTmpText()
         {
             GameObject signPrefab = null;
             if (ZNetScene.instance != null) signPrefab = ZNetScene.instance.GetPrefab("sign");
@@ -416,7 +416,7 @@ namespace DvergrCasino
             return null;
         }
 
-        private static Material GetOrCreateDepthTestedSdfMaterial(TMP_Text donorTmp)
+        internal static Material GetOrCreateDepthTestedSdfMaterial(TMP_Text donorTmp)
         {
             if (s_depthTestedSdfTextMat != null) return s_depthTestedSdfTextMat;
             if (donorTmp == null || donorTmp.fontSharedMaterial == null) return null;

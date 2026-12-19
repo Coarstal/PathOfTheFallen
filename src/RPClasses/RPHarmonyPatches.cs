@@ -569,6 +569,10 @@ namespace CoarstalsRPClasses
 
                         bool wasBackOrLeap = Patch_Character_RPC_Damage.IsPositionalBackstabOrLeap(__instance, local, hit);
                         RPThiefEvolutionCombat.OnThiefMeleeDamageDealt(local, __instance, hit, dealt, dealtPhys, wasBackOrLeap);
+                        if (RPClassEvolutionManager.HasThiefNode(local, RPClassEvolutionManager.NodeB1))
+                        {
+                            RPThiefEvolutionCombat.ApplyEnvenomedWeakenOnHit(local, __instance);
+                        }
                     }
                     else if (RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Hunter && !__instance.IsPlayer())
                     {
@@ -578,6 +582,12 @@ namespace CoarstalsRPClasses
                             RPHunterEvolutionCombat.ApplyWildHuntFuryBuff(local);
                         }
                     }
+                }
+                else if (realAttacker == local && hit.m_ranged && !__instance.IsPlayer() &&
+                         RPPlayerClassManager.GetPlayerClass(local) == RPClassType.Thief &&
+                         RPClassEvolutionManager.HasThiefNode(local, RPClassEvolutionManager.NodeB1))
+                {
+                    RPThiefEvolutionCombat.ApplyEnvenomedWeakenOnHit(local, __instance);
                 }
             }
         }
@@ -593,18 +603,7 @@ namespace CoarstalsRPClasses
             {
                 if (__instance == null || s_charField == null || s_animField == null) return;
                 Player p = s_charField.GetValue(__instance) as Player;
-                if (p == null || p != Player.m_localPlayer) return;
-
-                if (RPPlayerClassManager.GetPlayerClass(p) != RPClassType.Warrior) return;
-                if (!RPClassEvolutionManager.IsRootPassiveUnlocked(p, RPClassType.Warrior)) return;
-
-                int stacks = SE_RPBraveHeart.GetActiveStacks();
-                bool immortalRage = RPWarriorEvolutionCombat.HasImmortalRageActive(p);
-                bool berserkerRage = RPWarriorEvolutionCombat.HasBerserkerRageActive(p);
-                if (stacks <= 0 && !immortalRage && !berserkerRage) return;
-
-                // Only accelerate melee attack animations (when InAttack and not paused by hitstop freeze-frame!)
-                if (!p.InAttack() || SE_RPClass.IsProjectileAttack(p)) return;
+                if (p == null || p != Player.m_localPlayer || !p.InAttack()) return;
 
                 if (s_pauseTimerField != null)
                 {
@@ -612,18 +611,45 @@ namespace CoarstalsRPClasses
                     if (pauseTimer > 0f) return;
                 }
 
+                float speedBonus = 0f;
+
+                // +16 Forge Mastery: +10% attack/cast speed for any class (bows & crossbows handled separately via draw/load hooks)
+                if (!p.IsDrawingBow())
+                {
+                    ItemDrop.ItemData curWep = p.GetCurrentWeapon();
+                    if (curWep == null) curWep = RPClassEvolutionManager.GetEquippedRightWeapon(p);
+                    if (WeaponAttributesMod.SacredIdolsSystem.HasPlus16WeaponSpeedBonus(curWep))
+                    {
+                        speedBonus += 0.10f;
+                    }
+                }
+
+                // Warrior melee attack speed bonuses (stack additively with +16 mastery)
+                if (!SE_RPClass.IsProjectileAttack(p) &&
+                    RPPlayerClassManager.GetPlayerClass(p) == RPClassType.Warrior &&
+                    RPClassEvolutionManager.IsRootPassiveUnlocked(p, RPClassType.Warrior))
+                {
+                    int stacks = SE_RPBraveHeart.GetActiveStacks();
+                    if (stacks > 0)
+                    {
+                        speedBonus += stacks * RPClassConfig.WarriorBloodlustAttackSpeedPerStack.Value;
+                    }
+                    if (RPWarriorEvolutionCombat.HasBerserkerRageActive(p))
+                    {
+                        speedBonus += 0.25f; // +25% melee attack speed during Berserker Rage!
+                    }
+                    if (RPWarriorEvolutionCombat.HasImmortalRageActive(p))
+                    {
+                        speedBonus += 0.35f; // +35% attack speed during Immortal Rage!
+                    }
+                }
+
+                if (speedBonus <= 0.001f) return;
+
                 Animator anim = s_animField.GetValue(__instance) as Animator;
                 if (anim != null && anim.speed > 0.05f)
                 {
-                    float targetSpeed = 1f + stacks * RPClassConfig.WarriorBloodlustAttackSpeedPerStack.Value;
-                    if (berserkerRage)
-                    {
-                        targetSpeed += 0.25f; // +25% melee attack speed during Berserker Rage!
-                    }
-                    if (immortalRage)
-                    {
-                        targetSpeed += 0.35f; // +35% attack speed during Immortal Rage!
-                    }
+                    float targetSpeed = 1f + speedBonus;
                     if (Mathf.Abs(anim.speed - targetSpeed) > 0.005f)
                     {
                         anim.speed = targetSpeed;
