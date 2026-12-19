@@ -4,6 +4,34 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.2.2] — 2026-12-19
+
+### English
+- **Belt & Wisplight Relog Persistence Fix:**
+  - Fixed a `Player.Load` → `EquipInventoryItems` lifecycle bug where pre-populated multi-utility state caused `IsItemEquiped` to return `true` prematurely, making Valheim unequip the Belt and Wisplight/Wishbone on every relog.
+  - Added `Inventory → Player` owner tracking, proper `UnequipAllItems` handling without ejecting dedicated-slot gear, and automatic self-healing that re-equips unequipped gear sitting in dedicated slots `0..6` on load.
+- **Dedicated Trinket / Ward Slot («Оберег») & Wolf's-Eye Brooch Icon:**
+  - Renamed Slot 5 to **Trinket (`Оберег`)** with full native Valheim 1.0 `ItemType.Trinket` (`Humanoid.m_trinketItem`) support (brooches, Wolf Sight, etc.) isolated from `m_utilityItem`.
+  - Redesigned the empty slot emblem as a 3D sculpted Norse **Wolf's-Eye Cloak Brooch** relief.
+- **Forged Norse Frames & Plaques in Class Evolution Tree UI:**
+  - Replaced flat rectangular borders in the Class Skill Tree window with 9-sliced 3D beveled Norse frames, corner & side rivets, recessed dark wells with runestone inner shadow, a cylindrical header XP gauge with tick marks, a tapered divider, and chamfered talent nameplates that auto-expand vertically for 2-line titles.
+- **Clean Armor Value Rounding:**
+  - Rounded the backpack right-edge Armor wood-tab value to `0.#` (e.g. `90.1` instead of `90.10001`), matching the Character Statistics panel.
+
+### Русский
+- **Исправление снятия Пояса и Светлячка после перезахода:**
+  - Устранена ошибка жизненного цикла `Player.Load` → `EquipInventoryItems`: преждевременное заполнение кэша утилит заставляло `IsItemEquiped` возвращать `true`, из-за чего Valheim сам снимал Пояс и Светлячок/Дужку при каждом релоге.
+  - Добавлено отслеживание владельца инвентаря (`Inventory → Player`), безопасная обработка `UnequipAllItems` и автоматическое восстановление экипировки в слотах `0..6` при входе в мир.
+- **Слот «Оберег» (`Trinket`) и иконка «Брошка — Волчье око»:**
+  - Слот 5 переименован в **«Оберег»** с поддержкой нативного типа Valheim 1.0 `ItemType.Trinket` (`Humanoid.m_trinketItem` — брошки, «Волчье око» и другие обереги) без конфликта с `m_utilityItem`.
+  - Перерисована 3D-эмблема пустой ячейки в виде скандинавской **броши-фибулы «Волчье око»**.
+- **Кованые скандинавские рамки и таблички в Древе Класса:**
+  - Плоские прямоугольные рамки окна Древа заменены на 9-слайсовые 3D-рамки со скошенными углами, заклёпками, внутренней тенью у рунического камня, объёмной полосой опыта класса с делениями, сужающимся разделителем и скошенными табличками талантов с авторасширением под 2 строки.
+- **Округление брони на вкладке справа от рюкзака:**
+  - Значение брони на правой деревянной вкладке округлено до формата `0.#` (`90.1` вместо `90.10001`), как и в статистике персонажа.
+
+---
+
 ## [1.2.1] — 2026-12-19
 
 ### English

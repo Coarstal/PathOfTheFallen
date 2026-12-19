@@ -55,6 +55,7 @@ namespace FinalMod.InventorySystem
         public const string CustomDataJewelryType = "PotF_JewelryType";
 
         private static readonly HashSet<Inventory> s_playerInventories = new HashSet<Inventory>();
+        private static readonly Dictionary<Inventory, Player> s_inventoryOwners = new Dictionary<Inventory, Player>();
         private static readonly HashSet<int> s_lockedSlotCodes = new HashSet<int>();
         private static Player s_lockedCacheOwner;
 
@@ -72,6 +73,7 @@ namespace FinalMod.InventorySystem
         private static bool s_inTombstoneTransfer;
         private static bool s_suppressAutoRoute;
         private static bool s_inEquipCall;
+        private static bool s_inEquipInventoryItems;
 
         private static readonly MethodInfo s_invChangedMethod =
             AccessTools.Method(typeof(Inventory), "Changed");
@@ -84,7 +86,8 @@ namespace FinalMod.InventorySystem
         private static readonly FieldInfo s_chestItemField = AccessTools.Field(typeof(Humanoid), "m_chestItem");
         private static readonly FieldInfo s_legItemField = AccessTools.Field(typeof(Humanoid), "m_legItem");
         private static readonly FieldInfo s_shoulderItemField = AccessTools.Field(typeof(Humanoid), "m_shoulderItem");
-        private static readonly FieldInfo s_utilityItemField = AccessTools.Field(typeof(Humanoid), "m_utilityItem");
+        internal static readonly FieldInfo s_utilityItemField = AccessTools.Field(typeof(Humanoid), "m_utilityItem");
+        private static readonly FieldInfo s_trinketItemField = AccessTools.Field(typeof(Humanoid), "m_trinketItem");
         private static readonly FieldInfo s_equipStatusEffectsField = AccessTools.Field(typeof(Humanoid), "m_equipmentStatusEffects");
         private static readonly FieldInfo s_semanField = AccessTools.Field(typeof(Character), "m_seman");
         private static readonly MethodInfo s_setupEquipmentMethod = AccessTools.Method(typeof(Humanoid), "SetupEquipment", new Type[0]);
@@ -98,6 +101,7 @@ namespace FinalMod.InventorySystem
         public static void Shutdown()
         {
             s_playerInventories.Clear();
+            s_inventoryOwners.Clear();
             s_lockedSlotCodes.Clear();
             s_lockedCacheOwner = null;
             s_equippedUtilities.Clear();
@@ -107,6 +111,7 @@ namespace FinalMod.InventorySystem
             s_inTombstoneTransfer = false;
             s_suppressAutoRoute = false;
             s_inEquipCall = false;
+            s_inEquipInventoryItems = false;
         }
 
         public static int GetBagRowCount()
@@ -192,29 +197,42 @@ namespace FinalMod.InventorySystem
             return false;
         }
 
+        public static bool IsNativeTrinketItem(ItemDrop.ItemData item)
+        {
+            return item != null && item.m_shared != null && item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trinket;
+        }
+
         public static bool IsAmuletItem(ItemDrop.ItemData item)
         {
             if (item == null) return false;
+            if (IsNativeTrinketItem(item)) return true;
             if (item.m_customData != null)
             {
                 string kind;
                 if (item.m_customData.TryGetValue(CustomDataJewelryType, out kind) &&
-                    string.Equals(kind, "Amulet", StringComparison.OrdinalIgnoreCase))
+                    (string.Equals(kind, "Amulet", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(kind, "Ward", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(kind, "Trinket", StringComparison.OrdinalIgnoreCase)))
                 {
                     return true;
                 }
             }
-            if (item.m_dropPrefab != null &&
-                item.m_dropPrefab.name.StartsWith("PotF_Amulet_", StringComparison.OrdinalIgnoreCase))
+            if (item.m_dropPrefab != null)
             {
-                return true;
+                string pName = item.m_dropPrefab.name;
+                if (pName.StartsWith("PotF_Amulet_", StringComparison.OrdinalIgnoreCase) ||
+                    pName.StartsWith("PotF_Trinket_", StringComparison.OrdinalIgnoreCase) ||
+                    pName.StartsWith("PotF_Ward_", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
             return false;
         }
 
         /// <summary>
-        /// Maps any wearable Armor or Utility Artifact to its exact dedicated slot 0..6:
-        /// 0=Helmet, 1=Chest, 2=Legs, 3=Shoulder, 4=Belt, 5=Amulet, 6=Wisplight/Wishbone (or -1 if not wearable gear).
+        /// Maps any wearable Armor, Trinket/Ward, or Utility Artifact to its exact dedicated slot 0..6:
+        /// 0=Helmet, 1=Chest, 2=Legs, 3=Shoulder, 4=Belt, 5=Ward/Trinket (Оберег), 6=Wisplight/Wishbone (or -1 if not wearable gear).
         /// </summary>
         public static int GetEquipmentColumnForItem(ItemDrop.ItemData item)
         {
@@ -225,6 +243,7 @@ namespace FinalMod.InventorySystem
                 case ItemDrop.ItemData.ItemType.Chest:    return SlotChest;
                 case ItemDrop.ItemData.ItemType.Legs:     return SlotLegs;
                 case ItemDrop.ItemData.ItemType.Shoulder: return SlotCape;
+                case ItemDrop.ItemData.ItemType.Trinket:  return SlotAmulet;
                 case ItemDrop.ItemData.ItemType.Utility:
                     if (IsAmuletItem(item)) return SlotAmulet;
                     if (GetJewelryKindForItem(item) != null) return -1;
@@ -252,6 +271,21 @@ namespace FinalMod.InventorySystem
             return arr;
         }
 
+        public static ItemDrop.ItemData GetTrackedMultiUtilityItem(Player p, int gearSlot)
+        {
+            if (p == null || !IsUtilityArtifactSlot(gearSlot)) return null;
+            Inventory inv = p.GetInventory();
+            ItemDrop.ItemData[] arr = GetPlayerUtilityArray(p);
+            int idx = gearSlot - SlotBelt;
+            ItemDrop.ItemData tracked = arr[idx];
+            if (tracked != null && !IsNativeTrinketItem(tracked) && tracked.m_equipped && (inv == null || inv.ContainsItem(tracked)))
+            {
+                return tracked;
+            }
+            arr[idx] = null;
+            return null;
+        }
+
         public static ItemDrop.ItemData GetEquippedItemInGearSlot(Player p, int gearSlot0To6)
         {
             if (p == null || gearSlot0To6 < 0 || gearSlot0To6 >= ArmorAndArtifactSlotCount) return null;
@@ -267,28 +301,16 @@ namespace FinalMod.InventorySystem
                 case SlotAmulet:
                 case SlotWisplight:
                     {
-                        ItemDrop.ItemData[] arr = GetPlayerUtilityArray(p);
-                        ItemDrop.ItemData tracked = arr[gearSlot0To6 - SlotBelt];
-                        if (tracked != null && tracked.m_equipped && (inv == null || inv.ContainsItem(tracked)))
+                        if (gearSlot0To6 == SlotAmulet && s_trinketItemField != null)
                         {
-                            return tracked;
-                        }
-                        // Fallback check in inventory for equipped item of this exact utility sub-type
-                        if (inv != null)
-                        {
-                            List<ItemDrop.ItemData> all = inv.GetAllItems();
-                            for (int i = 0; i < all.Count; i++)
+                            ItemDrop.ItemData trinket = s_trinketItemField.GetValue(p) as ItemDrop.ItemData;
+                            if (trinket != null && trinket.m_equipped && (inv == null || inv.ContainsItem(trinket)))
                             {
-                                ItemDrop.ItemData it = all[i];
-                                if (it != null && it.m_equipped && GetEquipmentColumnForItem(it) == gearSlot0To6)
-                                {
-                                    arr[gearSlot0To6 - SlotBelt] = it;
-                                    return it;
-                                }
+                                return trinket;
                             }
                         }
-                        arr[gearSlot0To6 - SlotBelt] = null;
-                        return null;
+
+                        return GetTrackedMultiUtilityItem(p, gearSlot0To6);
                     }
                 default:
                     return null;
@@ -301,7 +323,14 @@ namespace FinalMod.InventorySystem
             // Prefer Belt (Slot 4) in m_utilityItem so Megingjord renders its 3D belt mesh on VisEquipment,
             // falling back to Amulet (Slot 5) or Wisplight/Wishbone (Slot 6)
             ItemDrop.ItemData primary = GetEquippedItemInGearSlot(p, SlotBelt);
-            if (primary == null) primary = GetEquippedItemInGearSlot(p, SlotAmulet);
+            if (primary == null)
+            {
+                ItemDrop.ItemData slot5 = GetEquippedItemInGearSlot(p, SlotAmulet);
+                if (slot5 != null && !IsNativeTrinketItem(slot5))
+                {
+                    primary = slot5;
+                }
+            }
             if (primary == null) primary = GetEquippedItemInGearSlot(p, SlotWisplight);
             s_utilityItemField.SetValue(p, primary);
         }
@@ -315,6 +344,13 @@ namespace FinalMod.InventorySystem
         internal static bool SuppressAutoRoute
         {
             get { return s_suppressAutoRoute; }
+            set { s_suppressAutoRoute = value; }
+        }
+
+        internal static bool InEquipInventoryItems
+        {
+            get { return s_inEquipInventoryItems; }
+            set { s_inEquipInventoryItems = value; }
         }
 
         internal static void SyncStackedUtilityStatusEffects(Player p)
@@ -339,7 +375,7 @@ namespace FinalMod.InventorySystem
             for (int uSlot = SlotBelt; uSlot <= SlotWisplight; uSlot++)
             {
                 ItemDrop.ItemData ut = GetEquippedItemInGearSlot(p, uSlot);
-                if (ut == null || !ut.m_equipped || ut.m_shared == null) continue;
+                if (ut == null || !ut.m_equipped || ut.m_shared == null || IsNativeTrinketItem(ut)) continue;
                 StatusEffect se = ut.m_shared.m_equipStatusEffect;
                 if (se == null || se == primarySe) continue;
                 desiredExtra.Add(se);
@@ -566,6 +602,22 @@ namespace FinalMod.InventorySystem
             return false;
         }
 
+        public static Player GetOwnerForInventory(Inventory inv)
+        {
+            if (inv == null) return null;
+            Player owner;
+            if (s_inventoryOwners.TryGetValue(inv, out owner) && owner != null)
+            {
+                return owner;
+            }
+            if (Player.m_localPlayer != null && Player.m_localPlayer.GetInventory() == inv)
+            {
+                s_inventoryOwners[inv] = Player.m_localPlayer;
+                return Player.m_localPlayer;
+            }
+            return null;
+        }
+
         public static void RegisterPlayerInventory(Player player)
         {
             if (player == null) return;
@@ -573,6 +625,7 @@ namespace FinalMod.InventorySystem
             if (inv == null) return;
 
             s_playerInventories.Add(inv);
+            s_inventoryOwners[inv] = player;
             if (IsActive)
             {
                 inv.SetHeight(GetTotalInventoryHeight());
@@ -679,11 +732,6 @@ namespace FinalMod.InventorySystem
                         continue;
                     }
                     occupiedGear[eqIdx] = true;
-
-                    if (owner != null && IsUtilityArtifactSlot(eqIdx))
-                    {
-                        GetPlayerUtilityArray(owner)[eqIdx - SlotBelt] = it;
-                    }
 
                     Vector2i desired = GetSpecialSlotGridPos(eqIdx);
                     if (it.m_gridPos == desired) continue;
@@ -1234,7 +1282,7 @@ namespace FinalMod.InventorySystem
         public static void Postfix(Inventory __instance)
         {
             if (!PlayerInventorySystem.IsActive || !PlayerInventorySystem.IsPlayerInventory(__instance)) return;
-            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(Player.m_localPlayer, __instance);
+            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(PlayerInventorySystem.GetOwnerForInventory(__instance), __instance);
         }
     }
 
@@ -1252,7 +1300,7 @@ namespace FinalMod.InventorySystem
         public static void Postfix(Inventory __instance)
         {
             if (!PlayerInventorySystem.IsActive || !PlayerInventorySystem.IsPlayerInventory(__instance)) return;
-            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(Player.m_localPlayer, __instance);
+            PlayerInventorySystem.NormalizeAndRescueItemsAfterResize(PlayerInventorySystem.GetOwnerForInventory(__instance), __instance);
         }
     }
 
@@ -1367,14 +1415,14 @@ namespace FinalMod.InventorySystem
     {
         public static void Postfix(Humanoid __instance, ItemDrop.ItemData item, ref bool __result)
         {
-            if (__result || !PlayerInventorySystem.IsActive || item == null || !item.m_equipped) return;
+            if (__result || !PlayerInventorySystem.IsActive || PlayerInventorySystem.InEquipInventoryItems || item == null || !item.m_equipped) return;
             Player p = __instance as Player;
             if (p == null) return;
 
             int gearSlot = PlayerInventorySystem.GetEquipmentColumnForItem(item);
-            if (PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot))
+            if (PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot) && !PlayerInventorySystem.IsNativeTrinketItem(item))
             {
-                if (PlayerInventorySystem.GetEquippedItemInGearSlot(p, gearSlot) == item)
+                if (PlayerInventorySystem.GetTrackedMultiUtilityItem(p, gearSlot) == item)
                 {
                     __result = true;
                 }
@@ -1397,10 +1445,10 @@ namespace FinalMod.InventorySystem
             if (s_utilityField == null) return;
 
             int gearSlot = PlayerInventorySystem.GetEquipmentColumnForItem(item);
-            if (!PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot)) return;
+            if (!PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot) || PlayerInventorySystem.IsNativeTrinketItem(item)) return;
 
             // Only unequip an existing item in THIS SAME sub-slot (e.g. Belt replaces Belt, NOT Wisplight or Wishbone!)
-            ItemDrop.ItemData prevInSameSubSlot = PlayerInventorySystem.GetEquippedItemInGearSlot(p, gearSlot);
+            ItemDrop.ItemData prevInSameSubSlot = PlayerInventorySystem.GetTrackedMultiUtilityItem(p, gearSlot);
             if (prevInSameSubSlot != null && prevInSameSubSlot != item)
             {
                 p.UnequipItem(prevInSameSubSlot, triggerEquipEffects);
@@ -1419,14 +1467,15 @@ namespace FinalMod.InventorySystem
             PlayerInventorySystem.InEquipCall = false;
 
             int gearSlot = item != null ? PlayerInventorySystem.GetEquipmentColumnForItem(item) : -1;
-            if (__result && item != null && PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot))
+            bool isMultiUtil = item != null && PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot) && !PlayerInventorySystem.IsNativeTrinketItem(item);
+            if (__result && isMultiUtil)
             {
                 ItemDrop.ItemData[] arr = PlayerInventorySystem.GetPlayerUtilityArray(p);
                 arr[gearSlot - PlayerInventorySystem.SlotBelt] = item;
                 item.m_equipped = true;
             }
 
-            if (PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot))
+            if (isMultiUtil)
             {
                 PlayerInventorySystem.RefreshPrimaryHumanoidUtilityField(p);
                 PlayerInventorySystem.SyncStackedUtilityStatusEffects(p);
@@ -1451,7 +1500,7 @@ namespace FinalMod.InventorySystem
             if (p == null) return;
 
             int gearSlot = PlayerInventorySystem.GetEquipmentColumnForItem(item);
-            if (!PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot)) return;
+            if (!PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot) || PlayerInventorySystem.IsNativeTrinketItem(item)) return;
 
             ItemDrop.ItemData[] arr = PlayerInventorySystem.GetPlayerUtilityArray(p);
             int idx = gearSlot - PlayerInventorySystem.SlotBelt;
@@ -1472,7 +1521,7 @@ namespace FinalMod.InventorySystem
             if (p == null) return;
 
             int gearSlot = PlayerInventorySystem.GetEquipmentColumnForItem(item);
-            if (PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot))
+            if (PlayerInventorySystem.IsUtilityArtifactSlot(gearSlot) && !PlayerInventorySystem.IsNativeTrinketItem(item))
             {
                 ItemDrop.ItemData[] arr = PlayerInventorySystem.GetPlayerUtilityArray(p);
                 int idx = gearSlot - PlayerInventorySystem.SlotBelt;
@@ -1505,6 +1554,93 @@ namespace FinalMod.InventorySystem
                         PlayerInventorySystem.NotifyInventoryChanged(inv);
                     }
                 }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Player), "EquipInventoryItems", new Type[0])]
+    public static class Patch_Player_EquipInventoryItems_MultiUtility
+    {
+        public static void Prefix(Player __instance)
+        {
+            if (!PlayerInventorySystem.IsActive || __instance == null) return;
+            PlayerInventorySystem.InEquipInventoryItems = true;
+            ItemDrop.ItemData[] arr = PlayerInventorySystem.GetPlayerUtilityArray(__instance);
+            arr[0] = null;
+            arr[1] = null;
+            arr[2] = null;
+            if (PlayerInventorySystem.s_utilityItemField != null)
+            {
+                PlayerInventorySystem.s_utilityItemField.SetValue(__instance, null);
+            }
+        }
+
+        public static void Postfix(Player __instance)
+        {
+            PlayerInventorySystem.InEquipInventoryItems = false;
+            if (!PlayerInventorySystem.IsActive || __instance == null) return;
+
+            // Self-heal any valid gear item left unequipped inside dedicated equipment slots 0..6 (e.g. saves affected by prior relog bug)
+            Inventory inv = __instance.GetInventory();
+            if (inv != null)
+            {
+                for (int eqIdx = 0; eqIdx < PlayerInventorySystem.ArmorAndArtifactSlotCount; eqIdx++)
+                {
+                    Vector2i pos = PlayerInventorySystem.GetSpecialSlotGridPos(eqIdx);
+                    ItemDrop.ItemData gear = inv.GetItemAt(pos.x, pos.y);
+                    if (gear != null &&
+                        !gear.m_equipped &&
+                        PlayerInventorySystem.GetEquipmentColumnForItem(gear) == eqIdx &&
+                        PlayerInventorySystem.GetEquippedItemInGearSlot(__instance, eqIdx) == null)
+                    {
+                        __instance.EquipItem(gear, false);
+                    }
+                }
+            }
+
+            PlayerInventorySystem.RefreshPrimaryHumanoidUtilityField(__instance);
+            PlayerInventorySystem.SyncStackedUtilityStatusEffects(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(Humanoid), "UnequipAllItems", new Type[0])]
+    public static class Patch_Humanoid_UnequipAllItems_MultiUtility
+    {
+        public static void Prefix(Humanoid __instance, out bool __state)
+        {
+            __state = PlayerInventorySystem.SuppressAutoRoute;
+            if (PlayerInventorySystem.IsActive && (__instance is Player))
+            {
+                PlayerInventorySystem.SuppressAutoRoute = true;
+            }
+        }
+
+        public static void Postfix(Humanoid __instance, bool __state)
+        {
+            try
+            {
+                if (PlayerInventorySystem.IsActive)
+                {
+                    Player p = __instance as Player;
+                    if (p != null)
+                    {
+                        ItemDrop.ItemData[] arr = PlayerInventorySystem.GetPlayerUtilityArray(p);
+                        for (int i = 0; i < arr.Length; i++)
+                        {
+                            ItemDrop.ItemData rem = arr[i];
+                            arr[i] = null;
+                            if (rem != null)
+                            {
+                                p.UnequipItem(rem, false);
+                            }
+                        }
+                        PlayerInventorySystem.SyncStackedUtilityStatusEffects(p);
+                    }
+                }
+            }
+            finally
+            {
+                PlayerInventorySystem.SuppressAutoRoute = __state;
             }
         }
     }
@@ -1606,7 +1742,7 @@ namespace FinalMod.InventorySystem
                     {
                         Player.m_localPlayer.Message(
                             MessageHud.MessageType.TopLeft,
-                            InventoryLocalization.Loc("$potf_inv_msg_amulet_only", "Slot reserved for an Amulet"),
+                            InventoryLocalization.Loc("$potf_inv_msg_amulet_only", "Ячейка предназначена для оберега"),
                             0,
                             null);
                     }

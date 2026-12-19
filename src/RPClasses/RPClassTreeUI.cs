@@ -115,6 +115,14 @@ namespace CoarstalsRPClasses
         private static Sprite s_hotbarFrameSprite;
         private static Sprite s_hotbarFillSprite;
         private static Sprite s_hotbarTicksSprite;
+        private static Sprite s_norsePanelFrameSprite;
+        private static Sprite s_norsePanelWellSprite;
+        private static Sprite s_norsePanelInnerShadowSprite;
+        private static Sprite s_headerXpFillSprite;
+        private static Sprite s_headerXpTicksSprite;
+        private static Sprite s_nodePlaqueFrameSprite;
+        private static Sprite s_nodePlaqueBgSprite;
+        private static Sprite s_taperedDividerSprite;
         private static int s_lastHotbarLv = -1;
         private static int s_lastHotbarXp = -1;
         private static int s_lastHotbarReq = -1;
@@ -442,9 +450,9 @@ namespace CoarstalsRPClasses
             GameObject progInner = CreateFramedBox(
                 mainPanel.transform,
                 new Vector2(142f, 428f),
-                new Vector2(456f, 40f),
-                new Color(0.08f, 0.07f, 0.06f, 0.96f),
-                new Color(0.70f, 0.54f, 0.26f, 0.92f));
+                new Vector2(456f, 44f),
+                new Color(0.10f, 0.08f, 0.06f, 0.97f),
+                new Color(0.84f, 0.66f, 0.34f, 0.96f));
             s_progOuterObj = progInner.transform.parent.gameObject;
             s_progBorderImg = s_progOuterObj.GetComponent<Image>();
 
@@ -453,11 +461,23 @@ namespace CoarstalsRPClasses
             s_progFillRt = progFillObj.GetComponent<RectTransform>();
             s_progFillRt.anchorMin = new Vector2(0f, 0f);
             s_progFillRt.anchorMax = new Vector2(0f, 1f);
-            s_progFillRt.offsetMin = new Vector2(1f, 1f);
-            s_progFillRt.offsetMax = new Vector2(-1f, -1f);
+            s_progFillRt.offsetMin = new Vector2(2f, 2f);
+            s_progFillRt.offsetMax = new Vector2(-2f, -2f);
             s_progFillImg = progFillObj.GetComponent<Image>();
-            s_progFillImg.color = new Color(0.68f, 0.46f, 0.14f, 0.72f);
+            s_progFillImg.sprite = s_headerXpFillSprite;
+            s_progFillImg.color = new Color(0.76f, 0.52f, 0.16f, 0.86f);
             s_progFillImg.raycastTarget = false;
+
+            GameObject progTicksObj = new GameObject("ClassXpTicks", typeof(RectTransform), typeof(Image));
+            progTicksObj.transform.SetParent(progInner.transform, false);
+            RectTransform ptRt = progTicksObj.GetComponent<RectTransform>();
+            ptRt.anchorMin = Vector2.zero;
+            ptRt.anchorMax = Vector2.one;
+            ptRt.offsetMin = new Vector2(2f, 2f);
+            ptRt.offsetMax = new Vector2(-2f, -2f);
+            Image ptImg = progTicksObj.GetComponent<Image>();
+            ptImg.sprite = s_headerXpTicksSprite;
+            ptImg.raycastTarget = false;
 
             GameObject trophyIconObj = new GameObject("BreakthroughTrophyIcon", typeof(RectTransform), typeof(Image));
             trophyIconObj.transform.SetParent(progInner.transform, false);
@@ -466,7 +486,7 @@ namespace CoarstalsRPClasses
             tirt.anchorMax = new Vector2(0f, 0.5f);
             tirt.pivot = new Vector2(0f, 0.5f);
             tirt.anchoredPosition = new Vector2(6f, 0f);
-            tirt.sizeDelta = new Vector2(30f, 30f);
+            tirt.sizeDelta = new Vector2(28f, 28f);
             s_progTrophyIconImg = trophyIconObj.GetComponent<Image>();
             s_progTrophyIconImg.preserveAspect = true;
             s_progTrophyIconImg.raycastTarget = false;
@@ -474,7 +494,7 @@ namespace CoarstalsRPClasses
             s_progStatusText = CreateSimpleLabel(
                 progInner.transform,
                 new Vector2(16f, 0f),
-                new Vector2(404f, 36f),
+                new Vector2(400f, 36f),
                 averiaBold,
                 13,
                 new Color(0.98f, 0.93f, 0.82f, 1f),
@@ -489,10 +509,10 @@ namespace CoarstalsRPClasses
             GameObject ptsPlaque = CreateFramedBox(
                 mainPanel.transform,
                 new Vector2(522f, 428f),
-                new Vector2(272f, 40f),
-                new Color(0.11f, 0.09f, 0.07f, 0.94f),
-                new Color(0.76f, 0.58f, 0.28f, 0.92f));
-            s_pointsText = CreateSimpleLabel(ptsPlaque.transform, Vector2.zero, new Vector2(258f, 36f), averiaBold, 16, new Color(1.0f, 0.88f, 0.50f, 1f), TextAnchor.MiddleCenter);
+                new Vector2(272f, 44f),
+                new Color(0.13f, 0.10f, 0.07f, 0.96f),
+                new Color(0.88f, 0.70f, 0.36f, 0.96f));
+            s_pointsText = CreateSimpleLabel(ptsPlaque.transform, Vector2.zero, new Vector2(252f, 36f), averiaBold, 16, new Color(1.0f, 0.88f, 0.52f, 1f), TextAnchor.MiddleCenter);
 
             // Left Carved Viking Runestone Board (896 x 776)
             GameObject leftBoard = CreateFramedBox(
@@ -500,7 +520,7 @@ namespace CoarstalsRPClasses
                 new Vector2(-216f, -34f),
                 new Vector2(896f, 776f),
                 new Color(0.06f, 0.06f, 0.06f, 0.98f),
-                new Color(0.64f, 0.48f, 0.24f, 0.94f));
+                new Color(0.78f, 0.60f, 0.30f, 0.96f));
 
             Sprite stoneBg = RPIcons.GetTreeBoardBgSprite();
             if (stoneBg != null)
@@ -510,13 +530,27 @@ namespace CoarstalsRPClasses
                 RectTransform bgRt = bgTexObj.GetComponent<RectTransform>();
                 bgRt.anchorMin = Vector2.zero;
                 bgRt.anchorMax = Vector2.one;
-                bgRt.offsetMin = Vector2.zero;
-                bgRt.offsetMax = Vector2.zero;
+                bgRt.offsetMin = new Vector2(1f, 1f);
+                bgRt.offsetMax = new Vector2(-1f, -1f);
                 Image bgImg = bgTexObj.GetComponent<Image>();
                 bgImg.sprite = stoneBg;
                 bgImg.color = new Color(0.88f, 0.86f, 0.84f, 0.96f);
                 bgImg.raycastTarget = false;
             }
+
+            // Recessed bezel inner shadow overlay over the carved stone slab
+            GameObject slabShadowObj = new GameObject("RunestoneInnerShadow", typeof(RectTransform), typeof(Image));
+            slabShadowObj.transform.SetParent(leftBoard.transform, false);
+            RectTransform shRt = slabShadowObj.GetComponent<RectTransform>();
+            shRt.anchorMin = Vector2.zero;
+            shRt.anchorMax = Vector2.one;
+            shRt.offsetMin = Vector2.zero;
+            shRt.offsetMax = Vector2.zero;
+            Image shImg = slabShadowObj.GetComponent<Image>();
+            shImg.sprite = s_norsePanelInnerShadowSprite;
+            shImg.type = Image.Type.Sliced;
+            shImg.color = Color.white;
+            shImg.raycastTarget = false;
 
             // A) Full Warrior 11-Node Constellation Container (cleanly centered — NO top text headers!)
             s_warriorConstellationRoot = new GameObject("WarriorConstellationRoot", typeof(RectTransform));
@@ -596,13 +630,13 @@ namespace CoarstalsRPClasses
                 mainPanel.transform,
                 new Vector2(452f, -34f),
                 new Vector2(416f, 776f),
-                new Color(0.08f, 0.07f, 0.06f, 0.97f),
-                new Color(0.68f, 0.52f, 0.26f, 0.94f));
+                new Color(0.11f, 0.09f, 0.07f, 0.97f),
+                new Color(0.82f, 0.64f, 0.34f, 0.96f));
 
-            CreateCornerPip(rightPanel.transform, new Vector2(-196f, 376f));
-            CreateCornerPip(rightPanel.transform, new Vector2(196f, 376f));
-            CreateCornerPip(rightPanel.transform, new Vector2(-196f, -376f));
-            CreateCornerPip(rightPanel.transform, new Vector2(196f, -376f));
+            CreateCornerPip(rightPanel.transform, new Vector2(-190f, 370f));
+            CreateCornerPip(rightPanel.transform, new Vector2(190f, 370f));
+            CreateCornerPip(rightPanel.transform, new Vector2(-190f, -370f));
+            CreateCornerPip(rightPanel.transform, new Vector2(190f, -370f));
 
             GameObject inspGlowGo = new GameObject("InspectorGlow", typeof(RectTransform), typeof(Image));
             inspGlowGo.transform.SetParent(rightPanel.transform, false);
@@ -641,8 +675,11 @@ namespace CoarstalsRPClasses
             div.transform.SetParent(rightPanel.transform, false);
             RectTransform divRt = div.GetComponent<RectTransform>();
             divRt.anchoredPosition = new Vector2(0f, 146f);
-            divRt.sizeDelta = new Vector2(356f, 2f);
-            div.GetComponent<Image>().color = new Color(0.68f, 0.52f, 0.26f, 0.65f);
+            divRt.sizeDelta = new Vector2(364f, 4f);
+            Image divImg = div.GetComponent<Image>();
+            divImg.sprite = s_taperedDividerSprite;
+            divImg.color = new Color(0.90f, 0.72f, 0.36f, 0.88f);
+            divImg.raycastTarget = false;
             CreateCornerPip(rightPanel.transform, new Vector2(0f, 146f));
 
             s_inspDescText = CreateSimpleLabel(rightPanel.transform, new Vector2(0f, -18f), new Vector2(364f, 292f), averia, 16, new Color(0.94f, 0.91f, 0.85f, 1f), TextAnchor.UpperLeft);
@@ -759,30 +796,40 @@ namespace CoarstalsRPClasses
             artImg.preserveAspect = true;
             artImg.raycastTarget = false;
 
-            float ribbonW = (def.Kind == RPEvolutionNodeKind.Ultimate) ? 196f : 178f;
-            float ribbonH = 26f;
-            float ribbonY = 6f - (medSize * 0.5f) - 9f;
+            EnsureNorseTreeFrameSprites();
 
-            GameObject ribBorderGo = new GameObject("RibbonBorder", typeof(RectTransform), typeof(Image));
-            ribBorderGo.transform.SetParent(rootGo.transform, false);
-            RectTransform ribBorderRt = ribBorderGo.GetComponent<RectTransform>();
-            ribBorderRt.anchoredPosition = new Vector2(0f, ribbonY);
-            ribBorderRt.sizeDelta = new Vector2(ribbonW, ribbonH);
-            Image ribBorderImg = ribBorderGo.GetComponent<Image>();
-            ribBorderImg.raycastTarget = false;
+            float ribbonW = (def.Kind == RPEvolutionNodeKind.Ultimate) ? 202f : 186f;
+            float ribbonH = 30f;
+            float ribbonY = 6f - (medSize * 0.5f) - 10f;
 
+            // Back layer: chamfered dark obsidian-wood plaque interior with drop shadow
             GameObject ribBgGo = new GameObject("RibbonBg", typeof(RectTransform), typeof(Image));
-            ribBgGo.transform.SetParent(ribBorderGo.transform, false);
+            ribBgGo.transform.SetParent(rootGo.transform, false);
             RectTransform ribBgRt = ribBgGo.GetComponent<RectTransform>();
-            ribBgRt.anchorMin = Vector2.zero;
-            ribBgRt.anchorMax = Vector2.one;
-            ribBgRt.offsetMin = new Vector2(1.5f, 1.5f);
-            ribBgRt.offsetMax = new Vector2(-1.5f, -1.5f);
+            ribBgRt.anchoredPosition = new Vector2(0f, ribbonY);
+            ribBgRt.sizeDelta = new Vector2(ribbonW, ribbonH);
             Image ribBgImg = ribBgGo.GetComponent<Image>();
+            ribBgImg.sprite = s_nodePlaqueBgSprite;
+            ribBgImg.type = Image.Type.Sliced;
             ribBgImg.raycastTarget = false;
 
-            Text titleTxt = CreateSimpleLabel(ribBgGo.transform, Vector2.zero, new Vector2(ribbonW - 8f, ribbonH + 6f), boldFont, 12, Color.white, TextAnchor.MiddleCenter);
+            // Overlay layer: forged chamfered metallic bevel rim with sculpted left/right Norse rivets
+            GameObject ribBorderGo = new GameObject("RibbonBorder", typeof(RectTransform), typeof(Image));
+            ribBorderGo.transform.SetParent(ribBgGo.transform, false);
+            RectTransform ribBorderRt = ribBorderGo.GetComponent<RectTransform>();
+            ribBorderRt.anchorMin = Vector2.zero;
+            ribBorderRt.anchorMax = Vector2.one;
+            ribBorderRt.offsetMin = Vector2.zero;
+            ribBorderRt.offsetMax = Vector2.zero;
+            Image ribBorderImg = ribBorderGo.GetComponent<Image>();
+            ribBorderImg.sprite = s_nodePlaqueFrameSprite;
+            ribBorderImg.type = Image.Type.Sliced;
+            ribBorderImg.raycastTarget = false;
+
+            // Foreground label rendered crisply above both plaque background and bevel rim
+            Text titleTxt = CreateSimpleLabel(ribBgGo.transform, Vector2.zero, new Vector2(ribbonW - 28f, ribbonH - 4f), boldFont, 12, Color.white, TextAnchor.MiddleCenter);
             titleTxt.supportRichText = true;
+            titleTxt.lineSpacing = 0.96f;
 
             string capturedId = def.Id;
             Button btn = rootGo.GetComponent<Button>();
@@ -860,8 +907,372 @@ namespace CoarstalsRPClasses
             };
         }
 
+        private static void EnsureNorseTreeFrameSprites()
+        {
+            if (s_norsePanelFrameSprite == null)
+            {
+                const int S = 96;
+                Texture2D fTex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                fTex.filterMode = FilterMode.Bilinear;
+                fTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] fPx = new Color[S * S];
+
+                Texture2D wTex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                wTex.filterMode = FilterMode.Bilinear;
+                wTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] wPx = new Color[S * S];
+
+                Texture2D sTex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                sTex.filterMode = FilterMode.Bilinear;
+                sTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] sPx = new Color[S * S];
+
+                const float inset = 3.0f;
+                const float chamfer = 7.0f;
+                const float half = (S - 1) * 0.5f;
+
+                for (int y = 0; y < S; y++)
+                {
+                    float ny = (float)y / (S - 1);
+                    float py = Mathf.Abs(y - half);
+                    for (int x = 0; x < S; x++)
+                    {
+                        float px = Mathf.Abs(x - half);
+                        float boxHalf = half - inset;
+                        // Signed distance to chamfered Norse frame (negative = inside)
+                        float dx = px - boxHalf;
+                        float dy = py - boxHalf;
+                        float dRect = Mathf.Max(dx, dy);
+                        float dChamf = ((px - (boxHalf - chamfer)) + (py - (boxHalf - chamfer)) - chamfer) * 0.70710678f;
+                        float d = Mathf.Max(dRect, dChamf);
+
+                        // 1) Forged double-bevel metallic panel frame with drop shadow & transparent interior well
+                        float shA = Mathf.Clamp01((3.2f - d) / 3.2f) * 0.62f;
+                        if (d > 3.2f)
+                        {
+                            fPx[y * S + x] = Color.clear;
+                        }
+                        else if (d >= 0.0f)
+                        {
+                            fPx[y * S + x] = new Color(0.03f, 0.02f, 0.015f, shA);
+                        }
+                        else
+                        {
+                            float innerD = -d; // depth inside outer contour
+                            if (innerD > 6.5f)
+                            {
+                                fPx[y * S + x] = Color.clear;
+                            }
+                            else
+                            {
+                                float topBias = Mathf.Lerp(0.76f, 1.18f, ny);
+                                Color col;
+                                if (innerD < 1.1f)
+                                {
+                                    // Crisp dark iron outer contour
+                                    col = new Color(0.10f, 0.08f, 0.06f, 0.98f);
+                                }
+                                else if (innerD < 3.0f)
+                                {
+                                    // Raised sculpted bevel ridge
+                                    float ridge = 1.0f - Mathf.Abs(innerD - 2.1f) / 1.1f;
+                                    float lum = Mathf.Clamp01((0.76f + 0.30f * Mathf.Clamp01(ridge)) * topBias);
+                                    col = new Color(lum, lum * 0.95f, lum * 0.86f, 0.98f);
+                                }
+                                else if (innerD < 4.1f)
+                                {
+                                    // Sunken forged inner groove
+                                    col = new Color(0.20f, 0.16f, 0.12f, 0.96f);
+                                }
+                                else if (innerD < 5.3f)
+                                {
+                                    // Inner bright metallic lip framing the recessed well
+                                    float lum = Mathf.Clamp01(0.84f * Mathf.Lerp(0.84f, 1.08f, ny));
+                                    col = new Color(lum, lum * 0.94f, lum * 0.84f, 0.96f);
+                                }
+                                else
+                                {
+                                    // Soft transition into recessed dark interior
+                                    float fade = Mathf.Clamp01((6.5f - innerD) / 1.2f);
+                                    col = new Color(0.08f, 0.06f, 0.045f, fade * 0.80f);
+                                }
+                                fPx[y * S + x] = col;
+                            }
+                        }
+
+                        // 2) Recessed panel interior well with chamfered silhouette & inner edge shading
+                        if (d > -0.5f)
+                        {
+                            wPx[y * S + x] = Color.clear;
+                        }
+                        else
+                        {
+                            float wAlpha = Mathf.Clamp01((-d - 0.5f) / 1.0f);
+                            float wallDist = Mathf.Clamp01((-d - 1.0f) / 11.0f);
+                            float wallShade = Mathf.Lerp(0.60f, 1.06f, wallDist * wallDist * (3f - 2f * wallDist));
+                            float vSheen = Mathf.Lerp(0.88f, 1.12f, ny);
+                            float lum = Mathf.Clamp01(wallShade * vSheen);
+                            wPx[y * S + x] = new Color(lum, lum * 0.98f, lum * 0.95f, wAlpha);
+                        }
+
+                        // 3) Inner shadow vignette overlay for Runestone slab bezel depth
+                        if (d > 0.0f)
+                        {
+                            sPx[y * S + x] = Color.clear;
+                        }
+                        else
+                        {
+                            float depth = -d;
+                            float edgeDark = Mathf.Clamp01(1.0f - depth / 16.0f);
+                            sPx[y * S + x] = new Color(0.02f, 0.015f, 0.01f, edgeDark * edgeDark * 0.72f);
+                        }
+                    }
+                }
+
+                // 4 subtle forged corner rivets on the outer frame (kept cleanly outside the inner recessed well)
+                float[] rxs = new float[] { 6.8f, S - 7.8f };
+                float[] rys = new float[] { 6.8f, S - 7.8f };
+                for (int i = 0; i < rxs.Length; i++)
+                {
+                    for (int j = 0; j < rys.Length; j++)
+                    {
+                        float rcx = rxs[i];
+                        float rcy = rys[j];
+                        for (int y = Mathf.Max(0, (int)rcy - 3); y <= Mathf.Min(S - 1, (int)rcy + 3); y++)
+                        {
+                            for (int x = Mathf.Max(0, (int)rcx - 3); x <= Mathf.Min(S - 1, (int)rcx + 3); x++)
+                            {
+                                float rd = Mathf.Sqrt((x - rcx) * (x - rcx) + (y - rcy) * (y - rcy));
+                                if (rd <= 2.3f)
+                                {
+                                    float rl = Mathf.Clamp01(1.0f - rd / 2.4f);
+                                    float hl = (y >= rcy) ? 1.0f : 0.65f;
+                                    float v = Mathf.Clamp01(Mathf.Lerp(0.18f, 1.0f * hl, rl));
+                                    fPx[y * S + x] = new Color(v, v * 0.94f, v * 0.80f, 0.98f);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                fTex.SetPixels(fPx);
+                fTex.Apply();
+                s_norsePanelFrameSprite = Sprite.Create(fTex, new Rect(0f, 0f, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(16f, 16f, 16f, 16f));
+
+                wTex.SetPixels(wPx);
+                wTex.Apply();
+                s_norsePanelWellSprite = Sprite.Create(wTex, new Rect(0f, 0f, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(16f, 16f, 16f, 16f));
+
+                sTex.SetPixels(sPx);
+                sTex.Apply();
+                s_norsePanelInnerShadowSprite = Sprite.Create(sTex, new Rect(0f, 0f, S, S), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(18f, 18f, 18f, 18f));
+            }
+
+            if (s_nodePlaqueFrameSprite == null)
+            {
+                const int W = 128;
+                const int H = 48;
+                Texture2D pfTex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+                pfTex.filterMode = FilterMode.Bilinear;
+                pfTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] pfPx = new Color[W * H];
+
+                Texture2D pbTex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+                pbTex.filterMode = FilterMode.Bilinear;
+                pbTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] pbPx = new Color[W * H];
+
+                const float insetX = 3.0f;
+                const float insetY = 3.0f;
+                const float chamfer = 7.5f;
+                float hx = (W - 1) * 0.5f;
+                float hy = (H - 1) * 0.5f;
+
+                for (int y = 0; y < H; y++)
+                {
+                    float ny = (float)y / (H - 1);
+                    float py = Mathf.Abs(y - hy);
+                    for (int x = 0; x < W; x++)
+                    {
+                        float px = Mathf.Abs(x - hx);
+                        float bx = hx - insetX;
+                        float by = hy - insetY;
+                        float dRect = Mathf.Max(px - bx, py - by);
+                        float dChamf = ((px - (bx - chamfer)) + (py - (by - chamfer)) - chamfer) * 0.70710678f;
+                        float d = Mathf.Max(dRect, dChamf);
+
+                        // Plaque interior well
+                        if (d > -0.5f)
+                        {
+                            pbPx[y * W + x] = Color.clear;
+                        }
+                        else
+                        {
+                            float wA = Mathf.Clamp01((-d - 0.5f) / 1.0f);
+                            float topGrad = Mathf.Lerp(0.72f, 1.18f, ny);
+                            float innerShadow = Mathf.Clamp01((-d - 0.8f) / 5.5f);
+                            float lum = Mathf.Clamp01(Mathf.Lerp(0.55f, 1.0f, innerShadow) * topGrad);
+                            pbPx[y * W + x] = new Color(lum, lum * 0.96f, lum * 0.90f, wA);
+                        }
+
+                        // Plaque beveled outer frame with soft shadow & transparent center
+                        if (d > 3.0f)
+                        {
+                            pfPx[y * W + x] = Color.clear;
+                        }
+                        else if (d >= 0.0f)
+                        {
+                            float shA = Mathf.Clamp01((3.0f - d) / 3.0f) * 0.65f;
+                            pfPx[y * W + x] = new Color(0.02f, 0.015f, 0.01f, shA);
+                        }
+                        else
+                        {
+                            float innerD = -d;
+                            if (innerD > 4.2f)
+                            {
+                                pfPx[y * W + x] = Color.clear;
+                            }
+                            else
+                            {
+                                float topBias = Mathf.Lerp(0.70f, 1.18f, ny);
+                                if (innerD < 1.0f)
+                                {
+                                    pfPx[y * W + x] = new Color(0.08f, 0.06f, 0.045f, 0.98f);
+                                }
+                                else if (innerD < 2.8f)
+                                {
+                                    float ridge = 1.0f - Mathf.Abs(innerD - 1.9f) / 1.0f;
+                                    float lum = Mathf.Clamp01((0.76f + 0.30f * Mathf.Clamp01(ridge)) * topBias);
+                                    pfPx[y * W + x] = new Color(lum, lum * 0.96f, lum * 0.88f, 0.98f);
+                                }
+                                else
+                                {
+                                    float fade = Mathf.Clamp01((4.2f - innerD) / 1.4f);
+                                    pfPx[y * W + x] = new Color(0.10f, 0.08f, 0.06f, fade * 0.88f);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 2 sculpted Norse rivets at left & right nameplate ends (preserved unstretched inside 18px 9-slice border)
+                float[] prxs = new float[] { 9.5f, W - 10.5f };
+                float pry = hy;
+                for (int i = 0; i < prxs.Length; i++)
+                {
+                    float rcx = prxs[i];
+                    for (int y = Mathf.Max(0, (int)pry - 4); y <= Mathf.Min(H - 1, (int)pry + 4); y++)
+                    {
+                        for (int x = Mathf.Max(0, (int)rcx - 4); x <= Mathf.Min(W - 1, (int)rcx + 4); x++)
+                        {
+                            float rd = Mathf.Sqrt((x - rcx) * (x - rcx) + (y - pry) * (y - pry));
+                            if (rd <= 3.0f)
+                            {
+                                float ringA = Mathf.Clamp01((3.0f - rd) / 0.8f);
+                                float body = Mathf.Clamp01(1.0f - rd / 2.2f);
+                                float hl = (y >= pry - 0.5f) ? 1.05f : 0.62f;
+                                float v = Mathf.Clamp01(Mathf.Lerp(0.12f, 0.98f * hl, body));
+                                pfPx[y * W + x] = new Color(v, v * 0.94f, v * 0.82f, ringA * 0.98f);
+                            }
+                        }
+                    }
+                }
+
+                pfTex.SetPixels(pfPx);
+                pfTex.Apply();
+                s_nodePlaqueFrameSprite = Sprite.Create(pfTex, new Rect(0f, 0f, W, H), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(18f, 14f, 18f, 14f));
+
+                pbTex.SetPixels(pbPx);
+                pbTex.Apply();
+                s_nodePlaqueBgSprite = Sprite.Create(pbTex, new Rect(0f, 0f, W, H), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(18f, 14f, 18f, 14f));
+            }
+
+            if (s_headerXpFillSprite == null)
+            {
+                const int FW = 64;
+                const int FH = 32;
+                Texture2D bTex = new Texture2D(FW, FH, TextureFormat.RGBA32, false);
+                bTex.filterMode = FilterMode.Bilinear;
+                bTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] bPx = new Color[FW * FH];
+                for (int y = 0; y < FH; y++)
+                {
+                    float ny = (float)y / (FH - 1);
+                    float ridge = Mathf.Clamp01(1f - Mathf.Abs(ny - 0.64f) * 2.0f);
+                    float lum = Mathf.Lerp(0.48f, 1.12f, ridge * ridge * (3f - 2f * ridge));
+                    if (y <= 1 || y >= FH - 2) lum *= 0.60f;
+                    for (int x = 0; x < FW; x++)
+                    {
+                        float endGlow = (x >= FW - 4) ? 1.12f : 1.0f;
+                        float v = Mathf.Clamp01(lum * endGlow);
+                        bPx[y * FW + x] = new Color(v, v * 0.96f, v * 0.88f, 1f);
+                    }
+                }
+                bTex.SetPixels(bPx);
+                bTex.Apply();
+                s_headerXpFillSprite = Sprite.Create(bTex, new Rect(0f, 0f, FW, FH), new Vector2(0.5f, 0.5f), 100f);
+            }
+
+            if (s_headerXpTicksSprite == null)
+            {
+                const int TW = 200;
+                const int TH = 20;
+                Texture2D tTex = new Texture2D(TW, TH, TextureFormat.RGBA32, false);
+                tTex.filterMode = FilterMode.Bilinear;
+                tTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] tPx = new Color[TW * TH];
+                for (int y = 0; y < TH; y++)
+                {
+                    for (int x = 0; x < TW; x++)
+                    {
+                        bool isTick = (x > 10 && x < TW - 10) && (x % 20 == 0);
+                        if (isTick)
+                        {
+                            float fadeY = (y <= 2 || y >= TH - 3) ? 0.34f : 0.16f;
+                            tPx[y * TW + x] = new Color(0.03f, 0.02f, 0.015f, fadeY);
+                        }
+                        else
+                        {
+                            tPx[y * TW + x] = Color.clear;
+                        }
+                    }
+                }
+                tTex.SetPixels(tPx);
+                tTex.Apply();
+                s_headerXpTicksSprite = Sprite.Create(tTex, new Rect(0f, 0f, TW, TH), new Vector2(0.5f, 0.5f), 100f);
+            }
+
+            if (s_taperedDividerSprite == null)
+            {
+                const int DW = 128;
+                const int DH = 8;
+                Texture2D dTex = new Texture2D(DW, DH, TextureFormat.RGBA32, false);
+                dTex.filterMode = FilterMode.Bilinear;
+                dTex.wrapMode = TextureWrapMode.Clamp;
+                Color[] dPx = new Color[DW * DH];
+                for (int y = 0; y < DH; y++)
+                {
+                    float vy = Mathf.Abs(y - 3.5f) / 3.5f;
+                    float yAlpha = Mathf.Clamp01(1.0f - vy * vy);
+                    for (int x = 0; x < DW; x++)
+                    {
+                        float nx = (x + 0.5f) / DW;
+                        float taper = Mathf.Sin(nx * Mathf.PI);
+                        taper = taper * taper * (0.4f + 0.6f * taper);
+                        float core = (vy < 0.45f) ? 1.0f : 0.58f;
+                        dPx[y * DW + x] = new Color(core, core * 0.96f, core * 0.88f, taper * yAlpha);
+                    }
+                }
+                dTex.SetPixels(dPx);
+                dTex.Apply();
+                s_taperedDividerSprite = Sprite.Create(dTex, new Rect(0f, 0f, DW, DH), new Vector2(0.5f, 0.5f), 100f);
+            }
+        }
+
         private static GameObject CreateFramedBox(Transform parent, Vector2 anchoredPos, Vector2 size, Color bgCol, Color borderCol)
         {
+            EnsureNorseTreeFrameSprites();
+
             GameObject borderObj = new GameObject("FramedBoxBorder", typeof(RectTransform), typeof(Image));
             borderObj.transform.SetParent(parent, false);
             RectTransform brt = borderObj.GetComponent<RectTransform>();
@@ -869,16 +1280,22 @@ namespace CoarstalsRPClasses
             brt.anchorMax = new Vector2(0.5f, 0.5f);
             brt.anchoredPosition = anchoredPos;
             brt.sizeDelta = size;
-            borderObj.GetComponent<Image>().color = borderCol;
+            Image borderImg = borderObj.GetComponent<Image>();
+            borderImg.sprite = s_norsePanelFrameSprite;
+            borderImg.type = Image.Type.Sliced;
+            borderImg.color = borderCol;
 
             GameObject innerObj = new GameObject("FramedBoxInner", typeof(RectTransform), typeof(Image));
             innerObj.transform.SetParent(borderObj.transform, false);
             RectTransform irt = innerObj.GetComponent<RectTransform>();
             irt.anchorMin = Vector2.zero;
             irt.anchorMax = Vector2.one;
-            irt.offsetMin = new Vector2(2f, 2f);
-            irt.offsetMax = new Vector2(-2f, -2f);
-            innerObj.GetComponent<Image>().color = bgCol;
+            irt.offsetMin = new Vector2(5.5f, 5.5f);
+            irt.offsetMax = new Vector2(-5.5f, -5.5f);
+            Image innerImg = innerObj.GetComponent<Image>();
+            innerImg.sprite = s_norsePanelWellSprite;
+            innerImg.type = Image.Type.Sliced;
+            innerImg.color = bgCol;
             return innerObj;
         }
 
@@ -1051,27 +1468,27 @@ namespace CoarstalsRPClasses
                 nw.ArtworkImg.color = Color.white;
                 if (isRelic)
                 {
-                    nw.RibbonBorderImg.color = new Color(0.88f, 0.68f, 0.28f, 0.96f);
+                    nw.RibbonBorderImg.color = new Color(0.94f, 0.74f, 0.34f, 0.98f);
                 }
                 else if (isThief)
                 {
                     nw.RibbonBorderImg.color = isBranchB
-                        ? new Color(0.36f, 0.78f, 0.42f, 0.94f)
-                        : new Color(0.66f, 0.44f, 0.92f, 0.96f);
+                        ? new Color(0.46f, 0.80f, 0.50f, 0.96f)
+                        : new Color(0.72f, 0.54f, 0.94f, 0.96f);
                 }
                 else if (isBeggar)
                 {
                     nw.RibbonBorderImg.color = isBranchB
-                        ? new Color(0.92f, 0.72f, 0.24f, 0.96f)
-                        : new Color(0.34f, 0.80f, 0.48f, 0.94f);
+                        ? new Color(0.94f, 0.76f, 0.30f, 0.96f)
+                        : new Color(0.44f, 0.82f, 0.54f, 0.96f);
                 }
                 else
                 {
                     nw.RibbonBorderImg.color = isBranchB
-                        ? new Color(0.68f, 0.76f, 0.88f, 0.94f)
-                        : new Color(0.82f, 0.44f, 0.24f, 0.96f);
+                        ? new Color(0.72f, 0.80f, 0.90f, 0.96f)
+                        : new Color(0.86f, 0.50f, 0.28f, 0.96f);
                 }
-                nw.RibbonBgImg.color = new Color(0.14f, 0.10f, 0.08f, 0.96f);
+                nw.RibbonBgImg.color = new Color(0.16f, 0.12f, 0.09f, 0.97f);
 
                 string prefix = def.Kind == RPEvolutionNodeKind.Relic
                     ? "<color=#FFD878>[" + relicKeyStr + "] </color>"
@@ -1085,8 +1502,10 @@ namespace CoarstalsRPClasses
                 nw.GlowHaloImg.color = new Color(0.96f, 0.78f, 0.36f, 0.26f);
 
                 nw.ArtworkImg.color = previewMode ? Color.white : new Color(0.90f, 0.88f, 0.86f, 0.94f);
-                nw.RibbonBorderImg.color = new Color(0.58f, 0.46f, 0.26f, 0.88f);
-                nw.RibbonBgImg.color = new Color(0.10f, 0.09f, 0.08f, 0.94f);
+                nw.RibbonBorderImg.color = selected
+                    ? new Color(0.90f, 0.74f, 0.40f, 0.98f)
+                    : new Color(0.68f, 0.54f, 0.34f, 0.94f);
+                nw.RibbonBgImg.color = new Color(0.12f, 0.10f, 0.08f, 0.95f);
 
                 string prefix = (previewMode && def.Kind == RPEvolutionNodeKind.Relic)
                     ? "<color=#FFD878>[" + relicKeyStr + "] </color>"
@@ -1098,10 +1517,36 @@ namespace CoarstalsRPClasses
             {
                 nw.GlowHaloImg.gameObject.SetActive(false);
                 nw.ArtworkImg.color = new Color(0.42f, 0.40f, 0.40f, 0.72f);
-                nw.RibbonBorderImg.color = new Color(0.24f, 0.22f, 0.21f, 0.78f);
-                nw.RibbonBgImg.color = new Color(0.06f, 0.06f, 0.06f, 0.90f);
+                nw.RibbonBorderImg.color = selected
+                    ? new Color(0.68f, 0.58f, 0.42f, 0.94f)
+                    : new Color(0.36f, 0.33f, 0.30f, 0.90f);
+                nw.RibbonBgImg.color = new Color(0.08f, 0.07f, 0.065f, 0.94f);
                 nw.TitleTxt.text = Loc(def.TitleToken);
-                nw.TitleTxt.color = new Color(0.56f, 0.53f, 0.50f, 0.84f);
+                nw.TitleTxt.color = new Color(0.62f, 0.58f, 0.54f, 0.88f);
+            }
+
+            // Slightly boost plaque frame when node is selected
+            if (selected && unlocked)
+            {
+                Color sc = nw.RibbonBorderImg.color;
+                sc.r = Mathf.Clamp01(sc.r * 1.15f);
+                sc.g = Mathf.Clamp01(sc.g * 1.15f);
+                sc.b = Mathf.Clamp01(sc.b * 1.15f);
+                nw.RibbonBorderImg.color = sc;
+            }
+
+            // Auto-expand chamfered plaque height cleanly when title wraps to 2 lines
+            if (nw.RibbonBgImg != null && nw.TitleTxt != null)
+            {
+                float baseW = (def.Kind == RPEvolutionNodeKind.Ultimate) ? 202f : 186f;
+                nw.TitleTxt.rectTransform.sizeDelta = new Vector2(baseW - 28f, 36f);
+                bool twoLine = nw.TitleTxt.preferredHeight > 20f;
+                float ribbonW = twoLine ? (baseW + 14f) : baseW;
+                float ribbonH = twoLine ? 42f : 30f;
+                float baseRibbonY = 6f - (nw.BaseSize * 0.5f) - 10f;
+                nw.RibbonBgImg.rectTransform.sizeDelta = new Vector2(ribbonW, ribbonH);
+                nw.RibbonBgImg.rectTransform.anchoredPosition = new Vector2(0f, twoLine ? (baseRibbonY - 5f) : baseRibbonY);
+                nw.TitleTxt.rectTransform.sizeDelta = new Vector2(twoLine ? (ribbonW - 24f) : (baseW - 28f), twoLine ? 38f : 26f);
             }
         }
 

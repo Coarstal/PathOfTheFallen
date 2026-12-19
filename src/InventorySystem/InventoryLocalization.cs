@@ -29,7 +29,7 @@ namespace FinalMod.InventorySystem
                 { "potf_inv_slot_legs", "Legs" },
                 { "potf_inv_slot_cape", "Cape" },
                 { "potf_inv_slot_belt", "Belt" },
-                { "potf_inv_slot_amulet", "Amulet" },
+                { "potf_inv_slot_amulet", "Trinket" },
                 { "potf_inv_slot_wisp", "Wisplight" },
                 { "potf_inv_slot_wishbone", "Wishbone" },
                 { "potf_inv_slot_neck", "Necklace" },
@@ -44,7 +44,7 @@ namespace FinalMod.InventorySystem
                 { "potf_inv_msg_stacked", "Stored into nearby chests: {0}" },
                 { "potf_inv_msg_stacked_none", "No matching chests nearby" },
                 { "potf_inv_msg_jewelry_only", "Slot reserved for Jewelry" },
-                { "potf_inv_msg_amulet_only", "Slot reserved for an Amulet" },
+                { "potf_inv_msg_amulet_only", "Slot reserved for a Trinket / Ward" },
 
                 // Wardrobe Collection Catalog ("Облик")
                 { "potf_wardrobe_cat_head", "Appearance: Helmets ({0}/{1})" },
@@ -181,7 +181,7 @@ namespace FinalMod.InventorySystem
                 { "potf_inv_slot_legs", "Поножи" },
                 { "potf_inv_slot_cape", "Плащ" },
                 { "potf_inv_slot_belt", "Пояс" },
-                { "potf_inv_slot_amulet", "Амулет" },
+                { "potf_inv_slot_amulet", "Оберег" },
                 { "potf_inv_slot_wisp", "Светлячок" },
                 { "potf_inv_slot_wishbone", "Дужка" },
                 { "potf_inv_slot_neck", "Ожерелье" },
@@ -196,7 +196,7 @@ namespace FinalMod.InventorySystem
                 { "potf_inv_msg_stacked", "Сложено в сундуки рядом: {0} шт." },
                 { "potf_inv_msg_stacked_none", "Рядом нет сундуков с такими предметами" },
                 { "potf_inv_msg_jewelry_only", "Ячейка предназначена для бижутерии" },
-                { "potf_inv_msg_amulet_only", "Ячейка предназначена для амулета" },
+                { "potf_inv_msg_amulet_only", "Ячейка предназначена для оберега" },
 
                 // Wardrobe Collection Catalog ("Облик")
                 { "potf_wardrobe_cat_head", "Облик: Шлемы ({0}/{1})" },

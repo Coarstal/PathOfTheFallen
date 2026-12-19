@@ -901,7 +901,7 @@ namespace FinalMod.InventorySystem
             BuildTopHeadersAndVanityTabs(gui, s_wingRoot.transform, font);
 
             // 12 Dedicated Slots (2 columns x 6 rows):
-            // Left Column (0..5): Шлем, Броня, Поножи, Плащ, Пояс, Амулет
+            // Left Column (0..5): Шлем, Броня, Поножи, Плащ, Пояс, Оберег
             // Right Column (6..11): Светлячок/Дужка, Ожерелье, Серьга I, Серьга II, Кольцо I, Кольцо II
             string[] leftLabels = new string[6]
             {
@@ -910,7 +910,7 @@ namespace FinalMod.InventorySystem
                 InventoryLocalization.Loc("$potf_inv_slot_legs", "Поножи"),
                 InventoryLocalization.Loc("$potf_inv_slot_cape", "Плащ"),
                 InventoryLocalization.Loc("$potf_inv_slot_belt", "Пояс"),
-                InventoryLocalization.Loc("$potf_inv_slot_amulet", "Амулет")
+                InventoryLocalization.Loc("$potf_inv_slot_amulet", "Оберег")
             };
             string[] rightLabels = new string[6]
             {
@@ -3546,24 +3546,54 @@ namespace FinalMod.InventorySystem
                         return d;
                     }
 
-                case 5: // 5: Амулет — Norse Runic Sun-Wheel Talisman Amulet on V-Cord
+                case 5: // 5: Оберег — Norse Wolf's-Eye Cloak Brooch ("Брошка — Волчье око")
                     {
-                        float cord = SdSegment(ax, ny, 0.34f, 0.72f, 0.0f, 0.22f) - 0.042f;
-                        float bail = Mathf.Abs(SdCircle(nx, ny - 0.22f, 0.095f)) - 0.036f;
-                        float discR = Mathf.Sqrt(nx * nx + (ny + 0.22f) * (ny + 0.22f));
-                        float disc = discR - 0.40f;
+                        // Diagonal fibula cloak pin behind/across the brooch
+                        float pin = SdSegment(nx, ny, -0.58f, -0.52f, 0.56f, 0.54f) - 0.036f;
+                        float pinHead = SdCircle(nx - 0.56f, ny - 0.54f, 0.085f);
+                        float pinTip = SdCircle(nx + 0.58f, ny + 0.52f, 0.030f);
 
-                        // Subtle carved inner cross/sun-wheel relief on the medallion face
-                        float rim = Mathf.Abs(discR - 0.34f);
-                        float crossV = SdSegment(nx, ny, 0f, -0.48f, 0f, 0.04f);
-                        float crossH = SdSegment(nx, ny, -0.26f, -0.22f, 0.26f, -0.22f);
-                        if (rim < 0.05f || crossV < 0.045f || crossH < 0.045f)
+                        // Ornate oval Norse brooch bezel (wide Viking fibula frame)
+                        float ex = nx / 0.68f;
+                        float ey = ny / 0.46f;
+                        float ellR = Mathf.Sqrt(ex * ex + ey * ey);
+                        float broochOuter = (ellR - 1.0f) * 0.55f;
+
+                        // 4 cardinal forged rivet bosses around the brooch rim
+                        float rivL = SdCircle(nx + 0.66f, ny, 0.072f);
+                        float rivR = SdCircle(nx - 0.66f, ny, 0.072f);
+                        float rivT = SdCircle(nx, ny - 0.46f, 0.068f);
+                        float rivB = SdCircle(nx, ny + 0.46f, 0.068f);
+                        float rivets = Mathf.Min(Mathf.Min(rivL, rivR), Mathf.Min(rivT, rivB));
+
+                        // Pointed almond eye socket cutout inside the brooch
+                        float eyeHalfH = 0.27f * Mathf.Max(0f, 1f - (nx / 0.49f) * (nx / 0.49f));
+                        float eyeSocket = (ax < 0.49f) ? (Mathf.Abs(ny) - eyeHalfH) : (ax - 0.49f);
+                        float bezel = Mathf.Max(broochOuter, -(eyeSocket - 0.01f));
+
+                        // Raised Wolf's Eye iris with sharp vertical slit pupil cutout
+                        float iris = SdCircle(nx, ny, 0.215f);
+                        float slit = SdBox(nx, ny, 0.042f, 0.155f) - 0.010f;
+                        // Slightly taper top & bottom of pupil slit for fierce lupine look
+                        float slitTaper = SdBox(nx, ny, 0.042f * Mathf.Clamp01(1.12f - Mathf.Abs(ny) / 0.18f), 0.165f);
+                        float pupil = Mathf.Min(slit, slitTaper);
+                        float wolfEye = Mathf.Max(iris, -pupil);
+
+                        // Crisp raised rim highlights on brooch frame, rivets, and iris ring
+                        if ((broochOuter > -0.11f && broochOuter < 0.02f) || rivets < 0.02f || Mathf.Abs(iris) < 0.045f)
                         {
-                            ridgeBoost = 0.30f;
+                            ridgeBoost = 0.34f;
                         }
 
-                        float d = Smin(cord, bail, 0.03f);
-                        return Smin(d, disc, 0.03f);
+                        float dBrooch = Smin(bezel, rivets, 0.025f);
+                        float dPin = Mathf.Min(pin, Mathf.Min(pinHead, pinTip));
+                        float d = Mathf.Min(dBrooch, wolfEye);
+                        // Keep the diagonal fibula pin strictly behind/outside the eye socket hole
+                        if (eyeSocket < 0.02f)
+                        {
+                            return d;
+                        }
+                        return Mathf.Min(d, dPin);
                     }
 
                 case 6: // 6: Светлячок/Дужка — Bound Wisplight Spirit & Starlight
@@ -4270,6 +4300,16 @@ namespace FinalMod.InventorySystem
             {
                 InventorySidePanelAndHudUI.FitHotkeyBarStackAmounts(__instance);
             }
+        }
+    }
+
+    [HarmonyPatch(typeof(InventoryGui), "UpdateCharacterStats", new Type[] { typeof(Player) })]
+    public static class Patch_InventoryGui_UpdateCharacterStats_RoundArmor
+    {
+        public static void Postfix(InventoryGui __instance, Player player)
+        {
+            if (__instance == null || __instance.m_armor == null || player == null) return;
+            __instance.m_armor.text = string.Format("{0:0.#}", player.GetBodyArmor());
         }
     }
 }

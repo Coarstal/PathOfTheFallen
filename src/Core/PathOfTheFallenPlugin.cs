@@ -23,7 +23,7 @@ namespace FinalMod
     {
         public const string PluginGUID = "com.coarstal.pathofthefallen";
         public const string PluginName = "Valheim - Path of the Fallen";
-        public const string PluginVersion = "1.2.1";
+        public const string PluginVersion = "1.2.2";
 
         internal static ManualLogSource ModLogger;
         private Harmony m_harmony;

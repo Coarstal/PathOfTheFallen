@@ -113,7 +113,7 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 ---
 
 ### 🎒 8. Unified Equipment, Jewelry, Wardrobe, Detailed Stats & Workshop Chests (`InventorySystem` & `FastStartup`)
-- **12-Slot Equipment & Jewelry Wing:** Seamless `InventoryGui` left extension (`Helmet, Chest, Legs, Cape, Belt, Wisplight/Circlet, Amulet` + **5 Jewelry slots**), simultaneous utility passives, auto-equip armor on pickup, `Alt + LMB` slot locking, **unlockable Wardrobe catalog (`Облик`)**, and **6-section Detailed Character Stats (`Подробнее`)**.
+- **12-Slot Equipment & Jewelry Wing:** Seamless `InventoryGui` left extension (`Helmet, Chest, Legs, Cape, Belt, Wisplight/Wishbone, Trinket` + **5 Jewelry slots**), simultaneous utility passives, auto-equip armor on pickup, `Alt + LMB` slot locking, **unlockable Wardrobe catalog (`Облик`)**, and **6-section Detailed Character Stats (`Подробнее`)**.
 - **Right-Edge Wood-Tabs:** Native **Armor → Sort → Yggdrasil Skill Tree → Weight** tabs with hand-painted **Yggdrasil** emblem and unspent talent badge.
 - **Workshop Chest Crafting:** Pull materials directly from nearby chests when crafting, building, or enchanting, plus **`Shift + E`** bulk fueling for smelters, kilns, cooking, and turrets.
 - **Fast Startup:** Skips vanilla startup logos, removes the `8s` spawn wait, and pre-warms meshes asynchronously.
@@ -272,7 +272,7 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 ---
 
 ### 🎒 8. Панель снаряжения, Облик, Подробная статистика и Склад Мастерской (`InventorySystem` и `FastStartup`)
-- **Единое окно из 12 слотов:** Встроенное левое крыло инвентаря (`Шлем, Броня, Поножи, Плащ, Пояс, Светлячок/Дужка, Амулет` + **5 слотов бижутерии**), одновременные пассивки утилит, автонадевание брони, блокировка ячеек `Alt + ЛКМ`, **каталог Облика («Облик»)** и **6-секционная статистика («Подробнее»)**.
+- **Единое окно из 12 слотов:** Встроенное левое крыло инвентаря (`Шлем, Броня, Поножи, Плащ, Пояс, Светлячок/Дужка, Оберег` + **5 слотов бижутерии**), одновременные пассивки утилит, автонадевание брони, блокировка ячеек `Alt + ЛКМ`, **каталог Облика («Облик»)** и **6-секционная статистика («Подробнее»)**.
 - **Деревянные вкладки справа от рюкзака:** **Броня → Сортировка → Древо умения → Вес** с новой иконкой **Иггдрасиля** и индикатором свободных очков талантов.
 - **Склад Мастерской:** Крафт, стройка и зачарование напрямую из ближайших сундуков + полная загрузка печей, костров, кухни и баллист по **`Shift + E`**.
 - **Ускоренный запуск:** Пропуск ванильной вступительной заставки, снятие `8с` задержки спавна и многопоточная предзагрузка мешей.
