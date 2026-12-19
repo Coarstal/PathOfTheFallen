@@ -968,6 +968,11 @@ namespace WeaponAttributesMod
                 ItemDrop.ItemData it = all[i];
                 if (it != null && WeaponAttributesPlugin.IsWeapon(it) && WeaponAttributesPlugin.GetEnchantLevel(it) > 0)
                 {
+                    if (FinalMod.InventorySystem.PlayerInventorySystem.IsActive &&
+                        FinalMod.InventorySystem.PlayerInventorySystem.IsItemProtectedByRunicLock(player, it))
+                    {
+                        continue;
+                    }
                     enchantedWeapons.Add(it);
                 }
             }
@@ -1701,6 +1706,11 @@ namespace WeaponAttributesMod
             {
                 ItemDrop.ItemData it = all[i];
                 if (!SoulExtractionSystem.IsFilledSoulCrystal(it)) continue;
+                if (FinalMod.InventorySystem.PlayerInventorySystem.IsActive &&
+                    FinalMod.InventorySystem.PlayerInventorySystem.IsItemProtectedByRunicLock(player, it))
+                {
+                    continue;
+                }
 
                 string bossKey = SoulExtractionSystem.GetFilledCrystalBossKey(it);
                 int lv = SoulExtractionSystem.GetFilledCrystalLevel(it);
@@ -1944,6 +1954,13 @@ namespace WeaponAttributesMod
             int lv;
             ParseCauldronRecipe(recipe, out bossKey, out lv);
 
+            if (targetCrystal != null &&
+                FinalMod.InventorySystem.PlayerInventorySystem.IsActive &&
+                FinalMod.InventorySystem.PlayerInventorySystem.IsItemProtectedByRunicLock(player, targetCrystal))
+            {
+                targetCrystal = null;
+            }
+
             if (targetCrystal == null || !inv.ContainsItem(targetCrystal) || !SoulExtractionSystem.IsFilledSoulCrystal(targetCrystal))
             {
                 targetCrystal = null;
@@ -1951,6 +1968,11 @@ namespace WeaponAttributesMod
                 for (int i = 0; i < all.Count; i++)
                 {
                     ItemDrop.ItemData it = all[i];
+                    if (FinalMod.InventorySystem.PlayerInventorySystem.IsActive &&
+                        FinalMod.InventorySystem.PlayerInventorySystem.IsItemProtectedByRunicLock(player, it))
+                    {
+                        continue;
+                    }
                     if (SoulExtractionSystem.IsFilledSoulCrystal(it) &&
                         string.Equals(SoulExtractionSystem.GetFilledCrystalBossKey(it), bossKey, StringComparison.OrdinalIgnoreCase) &&
                         SoulExtractionSystem.GetFilledCrystalLevel(it) == lv)

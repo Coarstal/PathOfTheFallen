@@ -644,12 +644,12 @@ namespace DvergrCasino
             CreateBoxChild("RackFrame", rack, Vector3.zero, Quaternion.identity, new Vector3(0.54f, 0.024f, 0.16f), matBrass);
             CreateBoxChild("RackWell", rack, new Vector3(0f, 0.006f, 0f), Quaternion.identity, new Vector3(0.50f, 0.020f, 0.125f), matWood);
 
-            int[] denoms = new int[] { 1, 5, 10, 50, 100, 50, 10, 5 };
-            Mesh rollMesh = BuildCylinderDiscMesh(0.024f, 0.095f, 12);
+            int[] denoms = new int[] { 1, 5, 10, 50, 100, 500, 1000, 5000 };
+            Mesh rollMesh = BuildCasinoChipDiscMesh(0.024f, 0.095f, 24);
             for (int i = 0; i < denoms.Length; i++)
             {
                 Material chipMat = CasinoAssetAtlas.CreateValheimMaterial(
-                    CasinoAssetAtlas.GetChipTexture(denoms[i]), 0.30f, 0.55f, Color.white, Color.black);
+                    CasinoAssetAtlas.GetChipTexture(denoms[i], true), 0.34f, 0.60f, Color.white, Color.black);
                 float cx = -0.21f + i * 0.06f;
                 CreateMeshChild("ChipRoll_" + i, rack, new Vector3(cx, 0.022f, 0f), Quaternion.Euler(90f, 0f, 0f), rollMesh, chipMat);
             }
@@ -1093,6 +1093,73 @@ namespace DvergrCasino
             }
 
             return FinalizeValheimMesh("CylinderDisc", verts, uvs, tris);
+        }
+
+        /// <summary>
+        /// High-segment 3D Viking casino chip disc mesh whose circular caps map cleanly inside the
+        /// medallion rim (r = 0.472) and whose side wall samples radially around the 8-clasp outer rim.
+        /// </summary>
+        public static Mesh BuildCasinoChipDiscMesh(float radius, float height, int segments)
+        {
+            float hh = height * 0.5f;
+            const float faceUvR = 0.472f;
+            const float rimInnerUvR = 0.448f;
+            const float rimOuterUvR = 0.468f;
+
+            List<Vector3> verts = new List<Vector3>(segments * 4 + 6);
+            List<Vector2> uvs = new List<Vector2>(segments * 4 + 6);
+            List<int> tris = new List<int>(segments * 12);
+
+            // Top cap
+            int topC = verts.Count;
+            verts.Add(new Vector3(0f, hh, 0f));
+            uvs.Add(new Vector2(0.5f, 0.5f));
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = (float)i / segments * Mathf.PI * 2f;
+                float sx = Mathf.Sin(a);
+                float cz = Mathf.Cos(a);
+                verts.Add(new Vector3(sx * radius, hh, cz * radius));
+                uvs.Add(new Vector2(0.5f + sx * faceUvR, 0.5f + cz * faceUvR));
+            }
+            for (int i = 0; i < segments; i++) AddTriFacing(verts, tris, topC, topC + 1 + i, topC + 2 + i, Vector3.up);
+
+            // Bottom cap
+            int botC = verts.Count;
+            verts.Add(new Vector3(0f, -hh, 0f));
+            uvs.Add(new Vector2(0.5f, 0.5f));
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = (float)i / segments * Mathf.PI * 2f;
+                float sx = Mathf.Sin(a);
+                float cz = Mathf.Cos(a);
+                verts.Add(new Vector3(sx * radius, -hh, cz * radius));
+                uvs.Add(new Vector2(0.5f + sx * faceUvR, 0.5f - cz * faceUvR));
+            }
+            for (int i = 0; i < segments; i++) AddTriFacing(verts, tris, botC, botC + 1 + i, botC + 2 + i, Vector3.down);
+
+            // Radial notched rim side wall
+            int sideStart = verts.Count;
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = (float)i / segments * Mathf.PI * 2f;
+                float sx = Mathf.Sin(a);
+                float cz = Mathf.Cos(a);
+                float x = sx * radius;
+                float z = cz * radius;
+                verts.Add(new Vector3(x, -hh, z));
+                uvs.Add(new Vector2(0.5f + sx * rimInnerUvR, 0.5f + cz * rimInnerUvR));
+                verts.Add(new Vector3(x, hh, z));
+                uvs.Add(new Vector2(0.5f + sx * rimOuterUvR, 0.5f + cz * rimOuterUvR));
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int b0 = sideStart + i * 2;
+                Vector3 outN = new Vector3(verts[b0].x + verts[b0 + 2].x, 0f, verts[b0].z + verts[b0 + 2].z).normalized;
+                AddQuadFacing(verts, tris, b0, b0 + 2, b0 + 3, b0 + 1, outN);
+            }
+
+            return FinalizeValheimMesh("CasinoChipDisc", verts, uvs, tris);
         }
 
         public static Mesh BuildTorusRingMesh(float majorR, float minorR, int majorSegs, int minorSegs)

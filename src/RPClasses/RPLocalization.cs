@@ -126,6 +126,7 @@ namespace CoarstalsRPClasses
 
                 // Class Evolution & Skill Tree UI
                 { "rp_ui_skill_tree_btn", "Skill Tree" },
+                { "rp_tree_hover_tooltip", "Skill Tree" },
                 { "rp_tree_btn_label", "CLASS TREE" },
                 { "rp_tree_title", "CLASS EVOLUTION — {0}" },
                 { "rp_tree_points_fmt", "Evolution Points: {0} / {1}" },
@@ -516,7 +517,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_beg_b2_title", "Fortune's Favorite" },
                 { "rp_beg_b2_sub", "Champion Spoils & Soul Cauldron Yield" },
-                { "rp_beg_b2_desc", "<color=#D8C8A8><i>Fortune smiles upon every Champion hunt and Soul Cauldron extraction.</i></color>\n\n• Champion Coin Drops & Blessed Idol Chance: <color=#80E878>+35%</color>\n• Soul Cauldron Mob Trophy Return: <color=#80E878>75%</color> (up from 50%)\n• Soul Cauldron Boss Trophy Return Chance: <color=#80E878>50%</color> (up from 25%)\n• Hazardor's Shop Prices (Dvergr Casino 3F): <color=#80E878>-15%</color>" },
+                { "rp_beg_b2_desc", "<color=#D8C8A8><i>Fortune smiles upon every Champion hunt and Soul Cauldron extraction.</i></color>\n\n• Champion Coin Drops & Blessed Idol Chance: <color=#80E878>+35%</color>\n• Soul Cauldron Mob Trophy Return: <color=#80E878>75%</color> (up from 50%)\n• Soul Cauldron Boss Trophy Return Chance: <color=#80E878>50%</color> (up from 25%)\n• Hazardor's Shop Prices (Dvergr Casino): <color=#80E878>-15%</color>" },
 
                 { "rp_beg_b3_title", "Gold Rush" },
                 { "rp_beg_b3_sub", "Combat Might from Carried Gold" },
@@ -651,6 +652,7 @@ namespace CoarstalsRPClasses
 
                 // Эволюция Классов и UI Древа
                 { "rp_ui_skill_tree_btn", "Древо умений" },
+                { "rp_tree_hover_tooltip", "Древо умения" },
                 { "rp_tree_btn_label", "ДРЕВО КЛАССА" },
                 { "rp_tree_title", "ЭВОЛЮЦИЯ КЛАССА — {0}" },
                 { "rp_tree_points_fmt", "Очки эволюции: {0} / {1}" },
@@ -1041,7 +1043,7 @@ namespace CoarstalsRPClasses
 
                 { "rp_beg_b2_title", "Любимец Фортуны" },
                 { "rp_beg_b2_sub", "Трофеи Чемпионов и щедрость Котла Душ" },
-                { "rp_beg_b2_desc", "<color=#D8C8A8><i>Удача сопутствует искателю в охоте на Чемпионов и при извлечении душ.</i></color>\n\n• Монеты и шанс Благословенного Идола с Чемпионов: <color=#80E878>+35%</color>\n• Возврат трофеев существ в Котле Душ: <color=#80E878>75%</color> (вместо 50%)\n• Шанс возврата трофея Босса в Котле Душ: <color=#80E878>50%</color> (вместо 25%)\n• Цены в лавке Азартора (Казино двергов, 3-й этаж): <color=#80E878>-15%</color>" },
+                { "rp_beg_b2_desc", "<color=#D8C8A8><i>Удача сопутствует искателю в охоте на Чемпионов и при извлечении душ.</i></color>\n\n• Монеты и шанс Благословенного Идола с Чемпионов: <color=#80E878>+35%</color>\n• Возврат трофеев существ в Котле Душ: <color=#80E878>75%</color> (вместо 50%)\n• Шанс возврата трофея Босса в Котле Душ: <color=#80E878>50%</color> (вместо 25%)\n• Цены в лавке Азартора (Казино двергов): <color=#80E878>-15%</color>" },
 
                 { "rp_beg_b3_title", "Золотая Лихорадка" },
                 { "rp_beg_b3_sub", "Боевая мощь от носимого золота" },

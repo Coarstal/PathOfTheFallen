@@ -4,6 +4,46 @@ All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) f
 
 ---
 
+## [1.2.1] — 2026-12-19
+
+### English
+- **Unified 12-Slot Equipment, Jewelry, Wardrobe & Detailed Stats HUD (`[00. Modules] EnableExtendedInventory`):**
+  - Seamless `InventoryGui` left-wing extension housing **12 dedicated gear slots** (`Helmet, Chest, Legs, Cape, Belt, Wisplight/Circlet, Amulet` + **5 Lineage 2 Jewelry slots**: *Necklace, Earring I/II, Ring I/II*) with simultaneous active utility passives, auto-equip armor on pickup, and `Alt + LMB` slot locking.
+  - **Unlockable Wardrobe Collection Catalog (`Облик`):** Click any armor slot in the Wardrobe tab to browse a scrollable catalog of all vanilla and modded armors — locked items appear as dark silhouettes until held in inventory once.
+  - **Character Statistics & 6-Section Detailed Overlay (`Подробнее`):** Clean 2-column summary panel with a bright toggle button opening a scrollable 6-section character breakdown (*Class & Evolution, Vitals & Regen, Attack & Soul Enchants, Defense & Resistances, Equipment & Utility, Economy & World*).
+  - **4 Right-Edge Backpack Wood-Tabs:** Native Valheim wood-tabs ordered top-to-bottom as **Armor → Sort → Yggdrasil Skill Tree → Weight**, featuring a hand-painted stone-iron **Yggdrasil World Tree** emblem (`RPIcon_skill_tree_tab.png`) with unspent talent point / breakthrough badge.
+- **Workshop Chest Crafting & Bulk Fueling (`[00. Modules] EnableWorkshopChestCrafting`):**
+  - Pulls crafting, upgrade, building, and Boss Soul enchanting materials directly from nearby chests, plus one-press **`Shift + E`** bulk fueling/loading for Smelters, Kilns, Eitr Refineries, Fireplaces, Cooking Stations, and Ballistas.
+- **Homestead Agriculture, Free Building & Enhanced Wisplight (`EnableHomesteadFarming`, `EnableFreeBuilding`, `EnableEnhancedWisplight`):**
+  - Dedicated Cultivator **«Культуры»** and **«Декор»** tabs supporting berry bushes, mushroom mycelia, herbs, flowers, tree saplings, and decorative flora with unified `30 min` growth in any biome and permanent pickable rock/branch spawner clearing.
+  - Unrestricted building inside standard/cleared dungeons and protected zones (while preserving active Cursed Dungeons and Dvergr Casino architecture).
+  - Expanded mist-clearing radius for Wisplight, Mistwalker, and Wisp Torches.
+- **Fast Startup & Async Mesh Pre-Warm (`[00. Modules] EnableFastStartup`):**
+  - Skips vanilla startup intro logos, removes the artificial `8s` spawn wait, and pre-warms 3D meshes asynchronously for noticeably faster game boot and world entry.
+- **Dvergr Casino Visual & UX Polish:**
+  - Replaced chip visuals with **16 hand-painted Viking medallion chip textures** (`Chip_1`..`Chip_1000000` + blank medallions + `CasinoChip_Icon.png`).
+  - Updated Casino NPC orientations, stripped residual baked mage staves/particles/lights, updated single-floor hall dialogue/config/UI texts, raised seated table camera clearance (`nearClipPlane = 0.04`) to prevent rim clipping, and converted the Earnings Notice Board to flicker-free SDF TMP text offset cleanly from the slate face.
+
+### Русский
+- **Единая панель снаряжения (12 слотов), Облик и подробная статистика (`[00. Modules] EnableExtendedInventory`):**
+  - Встроенное левое крыло окна инвентаря с **12 выделенными слотами** (`Шлем, Броня, Поножи, Плащ, Пояс, Светлячок/Дужка, Амулет` + **5 слотов бижутерии**: *Ожерелье, Серьга I/II, Кольцо I/II*), одновременной работой утилит, автонадеванием брони при подборе и блокировкой ячеек по `Alt + ЛКМ`.
+  - **Коллекционный каталог Облика («Облик»):** Клик по слоту брони открывает прокручиваемый каталог всей ванильной и модовой брони — неполученные предметы показаны тёмными силуэтами и открываются навсегда после первого попадания в инвентарь.
+  - **Статистика персонажа и расширенная сводка («Подробнее»):** Компактная таблица и кнопка раскрытия 6-секционной подробной статистики (*Класс и развитие, Жизненные силы и регенерация, Атака и чары души, Защита и сопротивления, Снаряжение и утилиты, Экономика и мир*).
+  - **4 деревянные вкладки справа от рюкзака:** Порядок сверху вниз **Броня → Сортировка → Древо умения → Вес**, с новой отрисованной иконкой **Иггдрасиля** в стиле Valheim (`RPIcon_skill_tree_tab.png`) и бейджем свободных очков / прорыва.
+- **Склад Мастерской и загрузка из сундуков (`[00. Modules] EnableWorkshopChestCrafting`):**
+  - Автоматический расход ресурсов из ближайших сундуков при крафте, улучшении, строительстве и зачаровании душ, а также быстрая полная загрузка печей, углежогов, эйтр-очистителей, костров, кухни и баллист по **`Shift + E`**.
+- **Расширенное земледелие, свободная стройка и Светлячок (`EnableHomesteadFarming`, `EnableFreeBuilding`, `EnableEnhancedWisplight`):**
+  - Вкладки культиватора **«Культуры»** и **«Декор»** с посадкой ягодных кустов, грибниц, трав, цветов, саженцев деревьев и декора, ростом `30 мин.` в любом биоме и постоянным удалением спавнеров веток/камней.
+  - Свободное строительство в обычных/очищенных подземельях и защищённых зонах (с защитой активных Проклятых подземелий и здания Казино двергов).
+  - Увеличенный радиус рассеивания тумана у Светлячка, меча Туманника и Факелов светлячка.
+- **Ускоренный запуск игры (`[00. Modules] EnableFastStartup`):**
+  - Пропуск ванильной вступительной заставки и логотипов, снятие искусственной 8-секундной задержки спавна и многопоточная предзагрузка 3D-мешей.
+- **Полировка Казино двергов:**
+  - **16 новых отрисованных викингских фишек-медальонов** (`Chip_1`..`Chip_1000000`, чистые основы и иконка `CasinoChip_Icon.png`).
+  - Исправлен поворот НПС, полностью скрыты встроенные посохи/свечение у магов-двергов, обновлены тексты под одноэтажный зал, устранено проваливание камеры в край стола (`nearClipPlane = 0.04`) и убрано мерцание текста на доске доходов казино (SDF TMP).
+
+---
+
 ## [1.2.0] — 2026-12-18
 
 ### English

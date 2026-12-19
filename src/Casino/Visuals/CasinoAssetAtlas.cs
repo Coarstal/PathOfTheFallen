@@ -132,10 +132,10 @@ namespace DvergrCasino
             return sp;
         }
 
-        public static Texture2D GetChipTexture(int denom)
+        public static Texture2D GetChipTexture(int denom, bool generateMipmaps = false)
         {
             int d = NormalizeChipDenom(denom);
-            return GetTexture("Chip_" + d + ".png", false);
+            return GetTexture("Chip_" + d + ".png", false, generateMipmaps);
         }
 
         public static Sprite GetChipSprite(int denom)
@@ -202,6 +202,19 @@ namespace DvergrCasino
             if (s_blankChipBadgeSprites.TryGetValue(tier, out cached) && cached != null)
             {
                 return cached;
+            }
+
+            Texture2D embeddedBlank = GetTexture("ChipBlank_" + tier + ".png", false, false);
+            if (embeddedBlank != null && embeddedBlank != Texture2D.whiteTexture && embeddedBlank.width >= 64)
+            {
+                Sprite embeddedSp = Sprite.Create(
+                    embeddedBlank,
+                    new Rect(0f, 0f, embeddedBlank.width, embeddedBlank.height),
+                    new Vector2(0.5f, 0.5f),
+                    100f);
+                embeddedSp.name = "CasSpr_ChipBlank_" + tier;
+                s_blankChipBadgeSprites[tier] = embeddedSp;
+                return embeddedSp;
             }
 
             Color rimPrimary;

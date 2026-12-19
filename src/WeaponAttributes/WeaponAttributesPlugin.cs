@@ -266,6 +266,7 @@ namespace WeaponAttributesMod
             if (s_initialized) return;
             WeaponAttributesLocalization.RegisterAll();
             PrefabManager.OnPrefabsRegistered += CustomEnchantingTable.RegisterCustomTable;
+            CustomEnchantingTable.StartBackgroundMeshPrewarm();
             SoulExtractionSystem.Init();
             SacredIdolsSystem.Init();
             s_initialized = true;
@@ -485,6 +486,28 @@ namespace WeaponAttributesMod
                     total += it.m_stack;
                 }
             }
+
+            if (FinalMod.InventorySystem.WorkshopChestSystem.IsActive &&
+                Player.m_localPlayer != null &&
+                inv == Player.m_localPlayer.GetInventory())
+            {
+                List<Container> chests = FinalMod.InventorySystem.WorkshopChestSystem.GetNearbyContainers(Player.m_localPlayer);
+                for (int c = 0; c < chests.Count; c++)
+                {
+                    Inventory cInv = chests[c] != null ? chests[c].GetInventory() : null;
+                    if (cInv == null) continue;
+                    List<ItemDrop.ItemData> cItems = cInv.GetAllItems();
+                    for (int k = 0; k < cItems.Count; k++)
+                    {
+                        ItemDrop.ItemData cit = cItems[k];
+                        if (cit != null && IsItemMatch(cit, prefabName))
+                        {
+                            total += cit.m_stack;
+                        }
+                    }
+                }
+            }
+
             return total;
         }
 
@@ -500,6 +523,28 @@ namespace WeaponAttributesMod
                     return it;
                 }
             }
+
+            if (FinalMod.InventorySystem.WorkshopChestSystem.IsActive &&
+                Player.m_localPlayer != null &&
+                inv == Player.m_localPlayer.GetInventory())
+            {
+                List<Container> chests = FinalMod.InventorySystem.WorkshopChestSystem.GetNearbyContainers(Player.m_localPlayer);
+                for (int c = 0; c < chests.Count; c++)
+                {
+                    Inventory cInv = chests[c] != null ? chests[c].GetInventory() : null;
+                    if (cInv == null) continue;
+                    List<ItemDrop.ItemData> cItems = cInv.GetAllItems();
+                    for (int k = 0; k < cItems.Count; k++)
+                    {
+                        ItemDrop.ItemData cit = cItems[k];
+                        if (cit != null && IsItemMatch(cit, prefabName))
+                        {
+                            return cit;
+                        }
+                    }
+                }
+            }
+
             return null;
         }
 
@@ -507,18 +552,59 @@ namespace WeaponAttributesMod
         {
             if (inv == null || string.IsNullOrEmpty(prefabName) || amount <= 0) return 0;
             int left = amount;
+            bool isLocalBag = (Player.m_localPlayer != null && inv == Player.m_localPlayer.GetInventory());
+
             List<ItemDrop.ItemData> all = inv.GetAllItems();
-            for (int i = all.Count - 1; i >= 0 && left > 0; i--)
+            int passes = (isLocalBag && FinalMod.InventorySystem.PlayerInventorySystem.IsActive) ? 2 : 1;
+            for (int pass = 0; pass < passes && left > 0; pass++)
             {
-                if (i >= all.Count) continue;
-                ItemDrop.ItemData it = all[i];
-                if (it != null && IsItemMatch(it, prefabName))
+                for (int i = all.Count - 1; i >= 0 && left > 0; i--)
                 {
-                    int take = Mathf.Min(it.m_stack, left);
-                    inv.RemoveItem(it, take);
-                    left -= take;
+                    if (i >= all.Count) continue;
+                    ItemDrop.ItemData it = all[i];
+                    if (it != null && IsItemMatch(it, prefabName))
+                    {
+                        if (passes > 1 && pass == 0 && FinalMod.InventorySystem.PlayerInventorySystem.IsSlotLocked(Player.m_localPlayer, it.m_gridPos))
+                        {
+                            continue;
+                        }
+                        int take = Mathf.Min(it.m_stack, left);
+                        inv.RemoveItem(it, take);
+                        left -= take;
+                    }
                 }
             }
+
+            if (left > 0 && isLocalBag && FinalMod.InventorySystem.WorkshopChestSystem.IsActive)
+            {
+                List<Container> chests = FinalMod.InventorySystem.WorkshopChestSystem.GetNearbyContainers(Player.m_localPlayer);
+                for (int c = 0; c < chests.Count && left > 0; c++)
+                {
+                    Container cont = chests[c];
+                    Inventory cInv = cont != null ? cont.GetInventory() : null;
+                    if (cInv == null) continue;
+
+                    bool changed = false;
+                    List<ItemDrop.ItemData> cItems = cInv.GetAllItems();
+                    for (int i = cItems.Count - 1; i >= 0 && left > 0; i--)
+                    {
+                        if (i >= cItems.Count) continue;
+                        ItemDrop.ItemData cit = cItems[i];
+                        if (cit != null && IsItemMatch(cit, prefabName))
+                        {
+                            int take = Mathf.Min(cit.m_stack, left);
+                            cInv.RemoveItem(cit, take);
+                            left -= take;
+                            changed = true;
+                        }
+                    }
+                    if (changed)
+                    {
+                        FinalMod.InventorySystem.WorkshopChestSystem.CommitContainerNetworkSave(cont);
+                    }
+                }
+            }
+
             return amount - left;
         }
 
@@ -2176,254 +2262,378 @@ namespace WeaponAttributesMod
             LoadEmbeddedMeshIntoRoot(modelRoot, "BossSoulTableMesh.bin.gz", baseShader, pieceLayer);
         }
 
+        internal class PreparsedSubmeshData
+        {
+            public string MatName;
+            public Vector3 ActivePivot;
+            public bool IsVortexOrb;
+            public bool IsAcidAnim;
+            public bool IsModerCrystalAnim;
+            public bool IsYagluthFireAnim;
+            public bool IsSoulLadle;
+            public bool IsSoulBrew;
+            public Vector3[] Verts;
+            public Vector3[] Norms;
+            public Vector2[] Uvs;
+            public Vector2[] ZeroUV2;
+            public Color32[] ZeroCols;
+            public int[] Tris;
+            public Mesh CachedUnityMesh;
+        }
+
+        private static readonly Dictionary<string, PreparsedSubmeshData[]> s_preparsedMeshCache =
+            new Dictionary<string, PreparsedSubmeshData[]>(StringComparer.Ordinal);
+        private static readonly object s_meshCacheLock = new object();
+        private static int s_meshPrewarmStarted;
+
+        public static void StartBackgroundMeshPrewarm()
+        {
+            if (System.Threading.Interlocked.Exchange(ref s_meshPrewarmStarted, 1) != 0) return;
+
+            string[] resources = new string[]
+            {
+                "BossSoulTableMesh.bin.gz",
+                "Ext1_ElderMesh.bin.gz",
+                "Ext2_BonemassMesh.bin.gz",
+                "Ext3_ModerMesh.bin.gz",
+                "Ext4_YagluthMesh.bin.gz",
+                "SoulCauldronMesh.bin.gz"
+            };
+
+            for (int i = 0; i < resources.Length; i++)
+            {
+                string resName = resources[i];
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate (object state)
+                {
+                    try
+                    {
+                        GetOrParseEmbeddedMeshData((string)state);
+                    }
+                    catch
+                    {
+                        // Background prewarm failures fall back to synchronous load on demand
+                    }
+                }, resName);
+            }
+        }
+
+        internal static PreparsedSubmeshData[] GetOrParseEmbeddedMeshData(string resourceName)
+        {
+            if (string.IsNullOrEmpty(resourceName)) return null;
+
+            PreparsedSubmeshData[] existing;
+            lock (s_meshCacheLock)
+            {
+                if (s_preparsedMeshCache.TryGetValue(resourceName, out existing))
+                {
+                    return existing;
+                }
+            }
+
+            Assembly asm = Assembly.GetExecutingAssembly();
+            byte[] rawBytes;
+            using (Stream gzStream = asm.GetManifestResourceStream(resourceName))
+            {
+                if (gzStream == null) return null;
+                using (GZipStream decomp = new GZipStream(gzStream, CompressionMode.Decompress))
+                using (MemoryStream ms = new MemoryStream(65536))
+                {
+                    byte[] buf = new byte[32768];
+                    int read;
+                    while ((read = decomp.Read(buf, 0, buf.Length)) > 0)
+                    {
+                        ms.Write(buf, 0, read);
+                    }
+                    rawBytes = ms.ToArray();
+                }
+            }
+
+            int pos = 0;
+            uint subCount = BitConverter.ToUInt32(rawBytes, pos);
+            pos += 4;
+
+            PreparsedSubmeshData[] parsed = new PreparsedSubmeshData[subCount];
+            Vector3 ladlePivot = new Vector3(0f, 0.78f, 0f);
+            Vector3 brewPivot = new Vector3(0f, 0.81f, 0f);
+            Vector3 orbPivot = new Vector3(0f, 0.88f, 0f);
+            Vector3 acidPivot = new Vector3(0f, 0.885f, 0f);
+            Vector3 crystalPivot = new Vector3(0f, 0.50f, 0f);
+            Vector3 firePivot = new Vector3(0f, 0.46f, 0f);
+            Color32 blackCol = new Color32(0, 0, 0, 255);
+
+            for (int s = 0; s < subCount; s++)
+            {
+                byte nameLen = rawBytes[pos++];
+                string matName = Encoding.UTF8.GetString(rawBytes, pos, nameLen);
+                pos += nameLen;
+
+                uint vCount = BitConverter.ToUInt32(rawBytes, pos);
+                pos += 4;
+                uint tCount = BitConverter.ToUInt32(rawBytes, pos);
+                pos += 4;
+
+                bool isVortexOrb = (matName == "ElderOrbCoreInner" || matName == "ElderOrbVortexGreen" || matName == "ElderOrbVortexPurple");
+                bool isAcidAnim = (matName == "BonemassAcidSurface" || matName == "BonemassBubblesA" || matName == "BonemassBubblesB" || matName == "BonemassRisingDroplets");
+                bool isModerCrystalAnim = (matName == "ModerCrystalCyan" || matName == "ModerCrystalAzure" || matName == "ModerCrystalViolet");
+                bool isYagluthFireAnim = (matName == "YagluthFlameCore" || matName == "YagluthFlameMid" || matName == "YagluthFlameOuter" || matName == "YagluthFireSparks");
+                bool isSoulLadle = matName.StartsWith("SoulLadle_", StringComparison.Ordinal);
+                bool isSoulBrew = (matName == "SoulBrewSurface" || matName == "SoulBrewBubbles");
+
+                Vector3 activePivot = Vector3.zero;
+                if (isVortexOrb) activePivot = orbPivot;
+                else if (isAcidAnim) activePivot = acidPivot;
+                else if (isModerCrystalAnim) activePivot = crystalPivot;
+                else if (isYagluthFireAnim) activePivot = firePivot;
+                else if (isSoulLadle) activePivot = ladlePivot;
+                else if (isSoulBrew) activePivot = brewPivot;
+
+                Vector3[] verts = new Vector3[vCount];
+                Vector3[] norms = new Vector3[vCount];
+                Vector2[] uvs = new Vector2[vCount];
+                Vector2[] zeroUV2 = new Vector2[vCount];
+                Color32[] zeroCols = new Color32[vCount];
+                int[] tris = new int[tCount];
+
+                for (int v = 0; v < vCount; v++)
+                {
+                    float vx = BitConverter.ToSingle(rawBytes, pos);
+                    float vy = BitConverter.ToSingle(rawBytes, pos + 4);
+                    float vz = BitConverter.ToSingle(rawBytes, pos + 8);
+                    pos += 12;
+                    Vector3 rawV = new Vector3(vx, vy, vz);
+                    verts[v] = (activePivot != Vector3.zero) ? (rawV - activePivot) : rawV;
+                    zeroCols[v] = blackCol;
+                }
+                for (int v = 0; v < vCount; v++)
+                {
+                    float nx = BitConverter.ToSingle(rawBytes, pos);
+                    float ny = BitConverter.ToSingle(rawBytes, pos + 4);
+                    float nz = BitConverter.ToSingle(rawBytes, pos + 8);
+                    pos += 12;
+                    norms[v] = new Vector3(nx, ny, nz);
+                }
+                for (int v = 0; v < vCount; v++)
+                {
+                    float ux = BitConverter.ToSingle(rawBytes, pos);
+                    float uy = BitConverter.ToSingle(rawBytes, pos + 4);
+                    pos += 8;
+                    uvs[v] = new Vector2(ux, uy);
+                }
+                for (int t = 0; t < tCount; t++)
+                {
+                    tris[t] = (int)BitConverter.ToUInt16(rawBytes, pos);
+                    pos += 2;
+                }
+
+                PreparsedSubmeshData item = new PreparsedSubmeshData();
+                item.MatName = matName;
+                item.ActivePivot = activePivot;
+                item.IsVortexOrb = isVortexOrb;
+                item.IsAcidAnim = isAcidAnim;
+                item.IsModerCrystalAnim = isModerCrystalAnim;
+                item.IsYagluthFireAnim = isYagluthFireAnim;
+                item.IsSoulLadle = isSoulLadle;
+                item.IsSoulBrew = isSoulBrew;
+                item.Verts = verts;
+                item.Norms = norms;
+                item.Uvs = uvs;
+                item.ZeroUV2 = zeroUV2;
+                item.ZeroCols = zeroCols;
+                item.Tris = tris;
+                parsed[s] = item;
+            }
+
+            lock (s_meshCacheLock)
+            {
+                if (s_preparsedMeshCache.TryGetValue(resourceName, out existing))
+                {
+                    return existing;
+                }
+                s_preparsedMeshCache[resourceName] = parsed;
+                return parsed;
+            }
+        }
+
         internal static void LoadEmbeddedMeshIntoRoot(GameObject modelRoot, string resourceName, Shader baseShader, int pieceLayer)
         {
             try
             {
-                Assembly asm = Assembly.GetExecutingAssembly();
-                using (Stream gzStream = asm.GetManifestResourceStream(resourceName))
+                PreparsedSubmeshData[] submeshes = GetOrParseEmbeddedMeshData(resourceName);
+                if (submeshes == null)
                 {
-                    if (gzStream != null)
+                    Debug.LogWarning("[WeaponAttributes] Resource " + resourceName + " not found in assembly!");
+                    return;
+                }
+
+                Transform ladleSharedRoot = null;
+                Vector3 ladlePivot = new Vector3(0f, 0.78f, 0f);
+
+                for (int s = 0; s < submeshes.Length; s++)
+                {
+                    PreparsedSubmeshData sub = submeshes[s];
+                    if (sub == null) continue;
+
+                    string matName = sub.MatName;
+                    Vector3 activePivot = sub.ActivePivot;
+
+                    // Create a dedicated child MeshFilter + MeshRenderer per material
+                    GameObject partObj = new GameObject("Part_" + matName);
+                    partObj.layer = pieceLayer;
+                    if (sub.IsSoulLadle)
                     {
-                        using (GZipStream decomp = new GZipStream(gzStream, CompressionMode.Decompress))
-                        using (MemoryStream ms = new MemoryStream())
+                        if (ladleSharedRoot == null)
                         {
-                            byte[] buf = new byte[16384];
-                            int read;
-                            while ((read = decomp.Read(buf, 0, buf.Length)) > 0)
-                            {
-                                ms.Write(buf, 0, read);
-                            }
-                            ms.Position = 0;
-
-                            using (BinaryReader br = new BinaryReader(ms))
-                            {
-                                uint subCount = br.ReadUInt32();
-                                Transform ladleSharedRoot = null;
-                                Vector3 ladlePivot = new Vector3(0f, 0.78f, 0f);
-                                Vector3 brewPivot = new Vector3(0f, 0.81f, 0f);
-
-                                for (int s = 0; s < subCount; s++)
-                                {
-                                    byte nameLen = br.ReadByte();
-                                    string matName = Encoding.UTF8.GetString(br.ReadBytes(nameLen));
-                                    uint vCount = br.ReadUInt32();
-                                    uint tCount = br.ReadUInt32();
-
-                                    Vector3[] verts = new Vector3[vCount];
-                                    Vector3[] norms = new Vector3[vCount];
-                                    Vector2[] uvs = new Vector2[vCount];
-                                    int[] tris = new int[tCount];
-
-                                    bool isVortexOrb = (matName == "ElderOrbCoreInner" || matName == "ElderOrbVortexGreen" || matName == "ElderOrbVortexPurple");
-                                    bool isAcidAnim = (matName == "BonemassAcidSurface" || matName == "BonemassBubblesA" || matName == "BonemassBubblesB" || matName == "BonemassRisingDroplets");
-                                    bool isModerCrystalAnim = (matName == "ModerCrystalCyan" || matName == "ModerCrystalAzure" || matName == "ModerCrystalViolet");
-                                    bool isYagluthFireAnim = (matName == "YagluthFlameCore" || matName == "YagluthFlameMid" || matName == "YagluthFlameOuter" || matName == "YagluthFireSparks");
-                                    bool isSoulLadle = matName.StartsWith("SoulLadle_", StringComparison.Ordinal);
-                                    bool isSoulBrew = (matName == "SoulBrewSurface" || matName == "SoulBrewBubbles");
-
-                                    Vector3 orbPivot = new Vector3(0f, 0.88f, 0f);
-                                    Vector3 acidPivot = new Vector3(0f, 0.885f, 0f);
-                                    Vector3 crystalPivot = new Vector3(0f, 0.50f, 0f);
-                                    Vector3 firePivot = new Vector3(0f, 0.46f, 0f);
-                                    Vector3 activePivot = Vector3.zero;
-                                    if (isVortexOrb) activePivot = orbPivot;
-                                    else if (isAcidAnim) activePivot = acidPivot;
-                                    else if (isModerCrystalAnim) activePivot = crystalPivot;
-                                    else if (isYagluthFireAnim) activePivot = firePivot;
-                                    else if (isSoulLadle) activePivot = ladlePivot;
-                                    else if (isSoulBrew) activePivot = brewPivot;
-
-                                    for (int v = 0; v < vCount; v++)
-                                    {
-                                        Vector3 rawV = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                                        verts[v] = (activePivot != Vector3.zero) ? (rawV - activePivot) : rawV;
-                                    }
-                                    for (int v = 0; v < vCount; v++)
-                                    {
-                                        norms[v] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                                    }
-                                    for (int v = 0; v < vCount; v++)
-                                    {
-                                        uvs[v] = new Vector2(br.ReadSingle(), br.ReadSingle());
-                                    }
-                                    for (int t = 0; t < tCount; t++)
-                                    {
-                                        // Read local 0..vCount-1 index directly for this submesh!
-                                        tris[t] = (int)br.ReadUInt16();
-                                    }
-
-                                    // Create a dedicated child MeshFilter + MeshRenderer per material
-                                    GameObject partObj = new GameObject("Part_" + matName);
-                                    partObj.layer = pieceLayer;
-                                    if (isSoulLadle)
-                                    {
-                                        if (ladleSharedRoot == null)
-                                        {
-                                            GameObject lRootObj = new GameObject("LadleStirRoot");
-                                            lRootObj.layer = pieceLayer;
-                                            lRootObj.transform.SetParent(modelRoot.transform, false);
-                                            lRootObj.transform.localPosition = ladlePivot;
-                                            lRootObj.transform.localRotation = Quaternion.identity;
-                                            lRootObj.transform.localScale = Vector3.one;
-                                            SoulCauldronLadleAnimator lAnim = lRootObj.AddComponent<SoulCauldronLadleAnimator>();
-                                            lAnim.m_pivotPos = ladlePivot;
-                                            ladleSharedRoot = lRootObj.transform;
-                                        }
-                                        partObj.transform.SetParent(ladleSharedRoot, false);
-                                        partObj.transform.localPosition = Vector3.zero;
-                                    }
-                                    else
-                                    {
-                                        partObj.transform.SetParent(modelRoot.transform, false);
-                                        partObj.transform.localPosition = activePivot;
-                                    }
-                                    partObj.transform.localRotation = Quaternion.identity;
-                                    partObj.transform.localScale = Vector3.one;
-
-                                    if (isSoulBrew)
-                                    {
-                                        SoulCauldronBrewAnimator bAnim = partObj.AddComponent<SoulCauldronBrewAnimator>();
-                                        bAnim.m_basePos = activePivot;
-                                        bAnim.m_mode = (matName == "SoulBrewBubbles") ? 1 : 0;
-                                    }
-
-                                    if (isVortexOrb)
-                                    {
-                                        ElderOrbVortexAnimator anim = partObj.AddComponent<ElderOrbVortexAnimator>();
-                                        if (matName == "ElderOrbCoreInner")
-                                        {
-                                            anim.m_rotSpeed = new Vector3(18f, 38f, 12f);
-                                            anim.m_pulseScale = 0.06f;
-                                            anim.m_pulseSpeed = 2.6f;
-                                            anim.m_scrollUV = true;
-                                            anim.m_uvSpeed = new Vector2(0.18f, 0.12f);
-                                        }
-                                        else if (matName == "ElderOrbVortexGreen")
-                                        {
-                                            anim.m_rotSpeed = new Vector3(45f, -85f, 32f);
-                                            anim.m_pulseScale = 0.045f;
-                                            anim.m_pulseSpeed = 3.4f;
-                                        }
-                                        else if (matName == "ElderOrbVortexPurple")
-                                        {
-                                            anim.m_rotSpeed = new Vector3(-55f, 72f, -42f);
-                                            anim.m_pulseScale = 0.05f;
-                                            anim.m_pulseSpeed = 2.9f;
-                                        }
-                                    }
-                                    else if (isAcidAnim)
-                                    {
-                                        BonemassAcidBubbler bubbler = partObj.AddComponent<BonemassAcidBubbler>();
-                                        bubbler.m_baseLocalPos = activePivot;
-                                        if (matName == "BonemassAcidSurface")
-                                        {
-                                            bubbler.m_mode = 0; // Slowly churning surface + scrolling cellular slime UV
-                                        }
-                                        else if (matName == "BonemassBubblesA")
-                                        {
-                                            bubbler.m_mode = 1; // Boiling blister domes group A
-                                            bubbler.m_phaseOffset = 0.0f;
-                                        }
-                                        else if (matName == "BonemassBubblesB")
-                                        {
-                                            bubbler.m_mode = 1; // Boiling blister domes group B (counter-phase)
-                                            bubbler.m_phaseOffset = 3.14159f;
-                                        }
-                                        else if (matName == "BonemassRisingDroplets")
-                                        {
-                                            bubbler.m_mode = 2; // Effervescent rising & popping acid droplets
-                                        }
-                                    }
-                                    else if (isModerCrystalAnim)
-                                    {
-                                        ModerCrystalPulseAnimator cAnim = partObj.AddComponent<ModerCrystalPulseAnimator>();
-                                        cAnim.m_baseLocalPos = activePivot;
-                                        if (matName == "ModerCrystalCyan")
-                                        {
-                                            cAnim.m_phaseOffset = 0.0f;
-                                            cAnim.m_baseEmission = new Color(0.10f, 0.85f, 1.0f, 1f);
-                                        }
-                                        else if (matName == "ModerCrystalAzure")
-                                        {
-                                            cAnim.m_phaseOffset = 2.09f;
-                                            cAnim.m_baseEmission = new Color(0.12f, 0.48f, 1.0f, 1f);
-                                        }
-                                        else if (matName == "ModerCrystalViolet")
-                                        {
-                                            cAnim.m_phaseOffset = 4.18f;
-                                            cAnim.m_baseEmission = new Color(0.56f, 0.20f, 1.0f, 1f);
-                                        }
-                                    }
-                                    else if (isYagluthFireAnim)
-                                    {
-                                        YagluthEternalFlameAnimator fAnim = partObj.AddComponent<YagluthEternalFlameAnimator>();
-                                        fAnim.m_baseLocalPos = activePivot;
-                                        if (matName == "YagluthFlameCore")
-                                        {
-                                            fAnim.m_layerMode = 0; // Inner incandescent orange-magenta heart
-                                            fAnim.m_rotSpeedY = 36f;
-                                            fAnim.m_phaseOffset = 0.0f;
-                                            fAnim.m_baseEmission = new Color(1.0f, 0.35f, 0.48f, 1f);
-                                        }
-                                        else if (matName == "YagluthFlameMid")
-                                        {
-                                            fAnim.m_layerMode = 1; // Swirling royal purple-violet mid-flame
-                                            fAnim.m_rotSpeedY = -28f;
-                                            fAnim.m_phaseOffset = 2.1f;
-                                            fAnim.m_baseEmission = new Color(0.62f, 0.14f, 0.76f, 1f);
-                                        }
-                                        else if (matName == "YagluthFlameOuter")
-                                        {
-                                            fAnim.m_layerMode = 2; // Outer deep crimson-burgundy licking flame folds
-                                            fAnim.m_rotSpeedY = 20f;
-                                            fAnim.m_phaseOffset = 4.2f;
-                                            fAnim.m_baseEmission = new Color(0.52f, 0.08f, 0.28f, 1f);
-                                        }
-                                        else if (matName == "YagluthFireSparks")
-                                        {
-                                            fAnim.m_layerMode = 3; // Rising & swirling magical embers/sparks!
-                                            fAnim.m_rotSpeedY = 52f;
-                                            fAnim.m_phaseOffset = 1.05f;
-                                            fAnim.m_baseEmission = new Color(1.0f, 0.48f, 0.62f, 1f);
-                                        }
-                                    }
-
-                                    Mesh partMesh = new Mesh();
-                                    partMesh.name = "Mesh_" + matName;
-                                    partMesh.vertices = verts;
-                                    partMesh.normals = norms;
-                                    partMesh.uv = uvs;
-
-                                    // Initialize zeroed UV2 and black Vertex Colors so even if Valheim's Custom/Piece shader is used,
-                                    // vertex displacement (wind sway / wear distortion) is 0.0 and never creates spikes!
-                                    Vector2[] zeroUV2 = new Vector2[vCount];
-                                    Color32[] zeroCols = new Color32[vCount];
-                                    Color32 blackCol = new Color32(0, 0, 0, 255);
-                                    for (int v = 0; v < vCount; v++)
-                                    {
-                                        zeroCols[v] = blackCol;
-                                    }
-                                    partMesh.uv2 = zeroUV2;
-                                    partMesh.colors32 = zeroCols;
-
-                                    partMesh.triangles = tris;
-                                    partMesh.RecalculateBounds();
-                                    partMesh.RecalculateTangents();
-
-                                    MeshFilter mf = partObj.AddComponent<MeshFilter>();
-                                    mf.sharedMesh = partMesh;
-
-                                    MeshRenderer mr = partObj.AddComponent<MeshRenderer>();
-                                    mr.sharedMaterial = CreatePBRMaterial(baseShader, matName);
-                                }
-                            }
+                            GameObject lRootObj = new GameObject("LadleStirRoot");
+                            lRootObj.layer = pieceLayer;
+                            lRootObj.transform.SetParent(modelRoot.transform, false);
+                            lRootObj.transform.localPosition = ladlePivot;
+                            lRootObj.transform.localRotation = Quaternion.identity;
+                            lRootObj.transform.localScale = Vector3.one;
+                            SoulCauldronLadleAnimator lAnim = lRootObj.AddComponent<SoulCauldronLadleAnimator>();
+                            lAnim.m_pivotPos = ladlePivot;
+                            ladleSharedRoot = lRootObj.transform;
                         }
+                        partObj.transform.SetParent(ladleSharedRoot, false);
+                        partObj.transform.localPosition = Vector3.zero;
                     }
                     else
                     {
-                        Debug.LogWarning("[WeaponAttributes] Resource " + resourceName + " not found in assembly!");
+                        partObj.transform.SetParent(modelRoot.transform, false);
+                        partObj.transform.localPosition = activePivot;
                     }
+                    partObj.transform.localRotation = Quaternion.identity;
+                    partObj.transform.localScale = Vector3.one;
+
+                    if (sub.IsSoulBrew)
+                    {
+                        SoulCauldronBrewAnimator bAnim = partObj.AddComponent<SoulCauldronBrewAnimator>();
+                        bAnim.m_basePos = activePivot;
+                        bAnim.m_mode = (matName == "SoulBrewBubbles") ? 1 : 0;
+                    }
+
+                    if (sub.IsVortexOrb)
+                    {
+                        ElderOrbVortexAnimator anim = partObj.AddComponent<ElderOrbVortexAnimator>();
+                        if (matName == "ElderOrbCoreInner")
+                        {
+                            anim.m_rotSpeed = new Vector3(18f, 38f, 12f);
+                            anim.m_pulseScale = 0.06f;
+                            anim.m_pulseSpeed = 2.6f;
+                            anim.m_scrollUV = true;
+                            anim.m_uvSpeed = new Vector2(0.18f, 0.12f);
+                        }
+                        else if (matName == "ElderOrbVortexGreen")
+                        {
+                            anim.m_rotSpeed = new Vector3(45f, -85f, 32f);
+                            anim.m_pulseScale = 0.045f;
+                            anim.m_pulseSpeed = 3.4f;
+                        }
+                        else if (matName == "ElderOrbVortexPurple")
+                        {
+                            anim.m_rotSpeed = new Vector3(-55f, 72f, -42f);
+                            anim.m_pulseScale = 0.05f;
+                            anim.m_pulseSpeed = 2.9f;
+                        }
+                    }
+                    else if (sub.IsAcidAnim)
+                    {
+                        BonemassAcidBubbler bubbler = partObj.AddComponent<BonemassAcidBubbler>();
+                        bubbler.m_baseLocalPos = activePivot;
+                        if (matName == "BonemassAcidSurface")
+                        {
+                            bubbler.m_mode = 0; // Slowly churning surface + scrolling cellular slime UV
+                        }
+                        else if (matName == "BonemassBubblesA")
+                        {
+                            bubbler.m_mode = 1; // Boiling blister domes group A
+                            bubbler.m_phaseOffset = 0.0f;
+                        }
+                        else if (matName == "BonemassBubblesB")
+                        {
+                            bubbler.m_mode = 1; // Boiling blister domes group B (counter-phase)
+                            bubbler.m_phaseOffset = 3.14159f;
+                        }
+                        else if (matName == "BonemassRisingDroplets")
+                        {
+                            bubbler.m_mode = 2; // Effervescent rising & popping acid droplets
+                        }
+                    }
+                    else if (sub.IsModerCrystalAnim)
+                    {
+                        ModerCrystalPulseAnimator cAnim = partObj.AddComponent<ModerCrystalPulseAnimator>();
+                        cAnim.m_baseLocalPos = activePivot;
+                        if (matName == "ModerCrystalCyan")
+                        {
+                            cAnim.m_phaseOffset = 0.0f;
+                            cAnim.m_baseEmission = new Color(0.10f, 0.85f, 1.0f, 1f);
+                        }
+                        else if (matName == "ModerCrystalAzure")
+                        {
+                            cAnim.m_phaseOffset = 2.09f;
+                            cAnim.m_baseEmission = new Color(0.12f, 0.48f, 1.0f, 1f);
+                        }
+                        else if (matName == "ModerCrystalViolet")
+                        {
+                            cAnim.m_phaseOffset = 4.18f;
+                            cAnim.m_baseEmission = new Color(0.56f, 0.20f, 1.0f, 1f);
+                        }
+                    }
+                    else if (sub.IsYagluthFireAnim)
+                    {
+                        YagluthEternalFlameAnimator fAnim = partObj.AddComponent<YagluthEternalFlameAnimator>();
+                        fAnim.m_baseLocalPos = activePivot;
+                        if (matName == "YagluthFlameCore")
+                        {
+                            fAnim.m_layerMode = 0; // Inner incandescent orange-magenta heart
+                            fAnim.m_rotSpeedY = 36f;
+                            fAnim.m_phaseOffset = 0.0f;
+                            fAnim.m_baseEmission = new Color(1.0f, 0.35f, 0.48f, 1f);
+                        }
+                        else if (matName == "YagluthFlameMid")
+                        {
+                            fAnim.m_layerMode = 1; // Swirling royal purple-violet mid-flame
+                            fAnim.m_rotSpeedY = -28f;
+                            fAnim.m_phaseOffset = 2.1f;
+                            fAnim.m_baseEmission = new Color(0.62f, 0.14f, 0.76f, 1f);
+                        }
+                        else if (matName == "YagluthFlameOuter")
+                        {
+                            fAnim.m_layerMode = 2; // Outer deep crimson-burgundy licking flame folds
+                            fAnim.m_rotSpeedY = 20f;
+                            fAnim.m_phaseOffset = 4.2f;
+                            fAnim.m_baseEmission = new Color(0.52f, 0.08f, 0.28f, 1f);
+                        }
+                        else if (matName == "YagluthFireSparks")
+                        {
+                            fAnim.m_layerMode = 3; // Rising & swirling magical embers/sparks!
+                            fAnim.m_rotSpeedY = 52f;
+                            fAnim.m_phaseOffset = 1.05f;
+                            fAnim.m_baseEmission = new Color(1.0f, 0.48f, 0.62f, 1f);
+                        }
+                    }
+
+                    Mesh partMesh = sub.CachedUnityMesh;
+                    if (partMesh == null)
+                    {
+                        partMesh = new Mesh();
+                        partMesh.name = "Mesh_" + matName;
+                        partMesh.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                        partMesh.vertices = sub.Verts;
+                        partMesh.normals = sub.Norms;
+                        partMesh.uv = sub.Uvs;
+                        partMesh.uv2 = sub.ZeroUV2;
+                        partMesh.colors32 = sub.ZeroCols;
+                        partMesh.triangles = sub.Tris;
+                        partMesh.RecalculateBounds();
+                        partMesh.RecalculateTangents();
+                        sub.CachedUnityMesh = partMesh;
+                    }
+
+                    MeshFilter mf = partObj.AddComponent<MeshFilter>();
+                    mf.sharedMesh = partMesh;
+
+                    MeshRenderer mr = partObj.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = CreatePBRMaterial(baseShader, matName);
                 }
             }
             catch (Exception ex)
@@ -3989,8 +4199,15 @@ namespace WeaponAttributesMod
                         return false;
                     }
 
-                    // Deduct 1 boss trophy
-                    inv.RemoveItem(bossItem, 1);
+                    // Deduct 1 boss trophy (from backpack first, then nearby Workshop Chests)
+                    if (!string.IsNullOrEmpty(bossPrefab))
+                    {
+                        WeaponAttributesPlugin.RemoveInventoryItem(inv, bossPrefab, 1);
+                    }
+                    else
+                    {
+                        inv.RemoveItem(bossItem, 1);
+                    }
 
                     // Deduct 1 mob trophy
                     if (!string.IsNullOrEmpty(mobPrefab) && WeaponAttributesPlugin.CountInventoryItem(inv, mobPrefab) >= 1)

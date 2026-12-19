@@ -1,8 +1,8 @@
 {
   "name": "Path_of_the_Fallen",
-  "version_number": "1.2.0",
+  "version_number": "1.2.1",
   "website_url": "https://github.com/Coarstal/PathOfTheFallen",
-  "description": "Modular RPG overhaul: 6 RP Classes & Trees, Early Magic (5 Staves, Eitr Armor & Foods, Dual Axes), 7 Boss Soul Enchants, Mistlands Dvergr Casino (Roulette, Blackjack, Poker, Monopoly, Slots & Relics), Champions, Injuries & Cursed Dungeons. [EN/RU]",
+  "description": "Modular RPG overhaul: 6 RP Classes & Trees, Early Magic, 7 Boss Soul Enchants, Dvergr Casino, 12-Slot Equipment & Jewelry HUD, Wardrobe, Chest Crafting, Homestead Farming, Champions, Injuries & Cursed Dungeons. [EN/RU]",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2202",
     "ValheimModding-Jotunn-2.20.0"

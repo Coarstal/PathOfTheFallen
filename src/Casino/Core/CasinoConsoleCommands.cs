@@ -63,7 +63,7 @@ namespace DvergrCasino
                 Console.instance.Print("  casino tp                 - Teleport directly to the Mistlands Casino entrance");
                 Console.instance.Print("  casino spawn              - Spawn the Casino 18m in front of you");
                 Console.instance.Print("  casino chips [amount]     - Grant Casino Chips (default 1000)");
-                Console.instance.Print("  casino restock [0..7|all] - Refill Hazardor's 3rd-floor Sacred Idol stock to full (5/5)");
+                Console.instance.Print("  casino restock [0..7|all] - Refill Hazardor's Sacred Idol & Gemstone stock to full (5/5)");
                 return;
             }
 
@@ -260,7 +260,7 @@ namespace DvergrCasino
             casinoRoot.AddComponent<CasinoSanctuaryDome>();
             CasinoBuildingGenerator.BroadcastAndLockCasinoPosition(spawnCenter);
 
-            Console.instance.Print(string.Format("[DvergrCasino] Spawned 3-Story Dvergr Casino & Golden Barrier at ({0:F0}, {1:F0}, {2:F0})!",
+            Console.instance.Print(string.Format("[DvergrCasino] Spawned Dvergr Casino & Golden Barrier at ({0:F0}, {1:F0}, {2:F0})!",
                 spawnCenter.x, spawnCenter.y, spawnCenter.z));
         }
 

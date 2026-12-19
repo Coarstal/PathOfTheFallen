@@ -1421,7 +1421,7 @@ namespace DvergrCasino
             if (totalAmount <= 0) return;
             if (s_sharedChipDiscMesh == null)
             {
-                s_sharedChipDiscMesh = Casino3DFurnitureBuilder.BuildCylinderDiscMesh(0.025f, 0.0075f, 14);
+                s_sharedChipDiscMesh = Casino3DFurnitureBuilder.BuildCasinoChipDiscMesh(0.025f, 0.0078f, 28);
             }
 
             int rem = totalAmount;
@@ -1483,7 +1483,7 @@ namespace DvergrCasino
 
             Color tint = dimFolded ? new Color(0.54f, 0.58f, 0.66f, 0.62f) : Color.white;
             Color emis = dimFolded ? new Color(0.10f, 0.16f, 0.24f, 1f) : Color.black;
-            mat = CasinoAssetAtlas.CreateValheimMaterial(CasinoAssetAtlas.GetChipTexture(denom), 0.25f, 0.55f, tint, emis);
+            mat = CasinoAssetAtlas.CreateValheimMaterial(CasinoAssetAtlas.GetChipTexture(denom, true), 0.34f, 0.60f, tint, emis);
             cache[denom] = mat;
             return mat;
         }
@@ -1568,6 +1568,28 @@ namespace DvergrCasino
 
         private static readonly Dictionary<Renderer, ShadowCastingMode> s_hiddenLocalHeadRenderers =
             new Dictionary<Renderer, ShadowCastingMode>();
+        private static readonly FieldInfo s_gameCamMainCamField =
+            AccessTools.Field(typeof(GameCamera), "m_camera");
+        private static Camera s_modifiedCamera;
+        private static float s_savedNearClip = -1f;
+
+        private static Camera ResolveUnityCamera(GameCamera gc)
+        {
+            if (gc == null) return null;
+            Camera c = s_gameCamMainCamField != null ? (s_gameCamMainCamField.GetValue(gc) as Camera) : null;
+            if (c == null) c = gc.GetComponent<Camera>();
+            return c;
+        }
+
+        private static void RestoreCameraNearClip()
+        {
+            if (s_modifiedCamera != null && s_savedNearClip > 0f)
+            {
+                s_modifiedCamera.nearClipPlane = s_savedNearClip;
+            }
+            s_modifiedCamera = null;
+            s_savedNearClip = -1f;
+        }
 
         public static bool IsActive
         {
@@ -1633,6 +1655,7 @@ namespace DvergrCasino
 
         public static void Exit()
         {
+            RestoreCameraNearClip();
             RestoreLocalPlayerHeadRenderers();
             s_isHoldingFreelook = false;
 
@@ -1699,8 +1722,8 @@ namespace DvergrCasino
 
                 float mx = Input.GetAxisRaw("Mouse X");
                 float my = Input.GetAxisRaw("Mouse Y");
-                s_headYawOffset = Mathf.Clamp(s_headYawOffset + mx * 3.0f, -125f, 125f);
-                s_headPitchOffset = Mathf.Clamp(s_headPitchOffset - my * 2.5f, -38f, 40f);
+                s_headYawOffset = Mathf.Clamp(s_headYawOffset + mx * 3.0f, -95f, 95f);
+                s_headPitchOffset = Mathf.Clamp(s_headPitchOffset - my * 2.5f, -34f, 24f);
             }
             else
             {
@@ -1719,10 +1742,33 @@ namespace DvergrCasino
         {
             if (!IsActive || cam == null || s_activeSeatAnchor == null) return;
 
+            Camera uCam = ResolveUnityCamera(cam);
+            if (uCam != null)
+            {
+                if (s_modifiedCamera != uCam)
+                {
+                    RestoreCameraNearClip();
+                    s_modifiedCamera = uCam;
+                    s_savedNearClip = uCam.nearClipPlane;
+                }
+                uCam.nearClipPlane = 0.04f;
+            }
+
             bool isSlots = (s_table.GameKind == CasinoGameKind.Slots);
             Vector3 eyePos = isSlots
                 ? (s_activeSeatAnchor.position + Vector3.up * 0.80f + s_activeSeatAnchor.forward * 0.04f)
-                : (s_activeSeatAnchor.position + Vector3.up * 0.86f + s_activeSeatAnchor.forward * 0.12f);
+                : (s_activeSeatAnchor.position + Vector3.up * 0.92f + s_activeSeatAnchor.forward * 0.10f);
+
+            if (!isSlots)
+            {
+                Vector3 localEye = s_table.transform.InverseTransformPoint(eyePos);
+                float minLocalEyeY = Casino3DFurnitureBuilder.TableTopY + 0.52f;
+                if (localEye.y < minLocalEyeY)
+                {
+                    localEye.y = minLocalEyeY;
+                    eyePos = s_table.transform.TransformPoint(localEye);
+                }
+            }
 
             Vector3 focalWorld = GetDefaultTableLookPointWorld(s_table);
             Vector3 baseLookDir = (focalWorld - eyePos);
@@ -1731,7 +1777,7 @@ namespace DvergrCasino
 
             Vector3 baseEuler = baseRot.eulerAngles;
             float basePitch = baseEuler.x > 180f ? baseEuler.x - 360f : baseEuler.x;
-            float finalPitch = Mathf.Clamp(basePitch + s_headPitchOffset, -68f, 36f);
+            float finalPitch = Mathf.Clamp(basePitch + s_headPitchOffset, -28f, 46f);
             float finalYaw = baseEuler.y + s_headYawOffset;
             Quaternion targetRot = Quaternion.Euler(finalPitch, finalYaw, 0f);
 

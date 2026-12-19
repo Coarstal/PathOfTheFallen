@@ -148,7 +148,7 @@ namespace DvergrCasino
                 SectionEconomy,
                 "MinBetChips",
                 1,
-                new ConfigDescription("Minimum bet in Casino Chips across 2nd-floor games (except Poker, which uses PokerMinBetChips).", new AcceptableValueRange<int>(1, 100), adminAttr));
+                new ConfigDescription("Minimum bet in Casino Chips across casino games (except Poker, which uses PokerMinBetChips).", new AcceptableValueRange<int>(1, 100), adminAttr));
 
             PokerMinBetChips = config.Bind(
                 SectionEconomy,
@@ -160,7 +160,7 @@ namespace DvergrCasino
                 SectionEconomy,
                 "MaxTableBetChipsHighRoller",
                 10000000,
-                new ConfigDescription("Maximum bet (in Casino Chips) across 2nd-floor games and Monopoly buy-in (supports chips up to 1,000,000).", new AcceptableValueRange<int>(10, 100000000), adminAttr));
+                new ConfigDescription("Maximum bet (in Casino Chips) across casino games and Monopoly buy-in (supports chips up to 1,000,000).", new AcceptableValueRange<int>(10, 100000000), adminAttr));
 
             BigWinAnnounceThresholdChips = config.Bind(
                 SectionEconomy,
@@ -172,7 +172,7 @@ namespace DvergrCasino
                 SectionIdolVault,
                 "BiomeTierStockLimit",
                 5,
-                new ConfigDescription("Shared world purchase limit per biome tier at Hazardor's 3rd-floor Idol Vault (default 5/5). Slaying that biome's Main Boss refills its tier stock back to full.", new AcceptableValueRange<int>(1, 50), adminAttr));
+                new ConfigDescription("Shared world purchase limit per biome tier at Hazardor's Idol Vault (default 5/5). Slaying that biome's Main Boss refills its tier stock back to full.", new AcceptableValueRange<int>(1, 50), adminAttr));
 
             for (int t = 0; t < 8; t++)
             {
@@ -195,7 +195,7 @@ namespace DvergrCasino
                     SectionIdolVault,
                     "EnchantTrophyPrice_" + EnchantTrophyCfgNames[m],
                     DefaultEnchantTrophyChipPrices[m],
-                    new ConfigDescription("Price in Casino Chips for 1x mob trophy (" + EnchantTrophyCfgNames[m] + ") used to upgrade Boss Soul Enchantments at Hazardor's 3rd-floor shop (unlimited stock).", new AcceptableValueRange<int>(1, 50000), adminAttr));
+                    new ConfigDescription("Price in Casino Chips for 1x mob trophy (" + EnchantTrophyCfgNames[m] + ") used to upgrade Boss Soul Enchantments at Hazardor's shop (unlimited stock).", new AcceptableValueRange<int>(1, 50000), adminAttr));
 
                 BossTrophyPrices[m] = config.Bind(
                     SectionIdolVault,

@@ -87,12 +87,16 @@ namespace CoarstalsRPClasses
         private static float s_lastClickTime;
         private static float s_ignoreEscapeUntilTime;
 
-        // InventoryGui Tab Button Widgets
+        // InventoryGui Crafting HUD Class Tree Medallion Widgets
         private static GameObject s_invTreeBtnRoot;
         private static Image s_invTreeBtnIcon;
-        private static Text s_invTreeBtnLabel;
+        private static Image s_invTreeAuraGlowImg;
         private static GameObject s_invTreePointsBadgeObj;
         private static Text s_invTreePointsBadgeText;
+        private static Sprite s_invTreeMedallionSprite;
+        private static Sprite s_invTreeBadgeCircleSprite;
+        private static Sprite s_invTreeAuraSprite;
+        private static bool s_invTreeTooltipUsesTextOnly;
 
         // HUD [Z] Relic Widget beside Forsaken Power [F]
         private static GameObject s_hudRelicRootObj;
@@ -108,6 +112,9 @@ namespace CoarstalsRPClasses
         private static RectTransform s_hotbarXpFillRt;
         private static Image s_hotbarXpFillImg;
         private static Text s_hotbarXpLabelText;
+        private static Sprite s_hotbarFrameSprite;
+        private static Sprite s_hotbarFillSprite;
+        private static Sprite s_hotbarTicksSprite;
         private static int s_lastHotbarLv = -1;
         private static int s_lastHotbarXp = -1;
         private static int s_lastHotbarReq = -1;
@@ -250,6 +257,8 @@ namespace CoarstalsRPClasses
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
+
+            Patch_InventoryGui_Show_ClassTreeBtn.RefreshInventoryTreeButton();
         }
 
         public static void DestroyUI()
@@ -266,6 +275,15 @@ namespace CoarstalsRPClasses
                 UnityEngine.Object.Destroy(s_canvasRootObj);
                 s_canvasRootObj = null;
                 s_rootOverlay = null;
+            }
+            if (s_invTreeBtnRoot != null)
+            {
+                UnityEngine.Object.Destroy(s_invTreeBtnRoot);
+                s_invTreeBtnRoot = null;
+                s_invTreeBtnIcon = null;
+                s_invTreeAuraGlowImg = null;
+                s_invTreePointsBadgeObj = null;
+                s_invTreePointsBadgeText = null;
             }
             s_nodeWidgets.Clear();
             s_edgeWidgets.Clear();
@@ -1341,136 +1359,473 @@ namespace CoarstalsRPClasses
         }
 
         // ====================================================================
-        // 1. INVENTORY GUI (TAB) — CLASS TREE BUTTON BESIDE TOP-RIGHT INFO PANEL
+        // 1. INVENTORY GUI (TAB) — CRAFTING HUD ("РЕМЕСЛО") CLASS TREE MEDALLION
         // ====================================================================
         [HarmonyPatch(typeof(InventoryGui), "Show")]
         public static class Patch_InventoryGui_Show_ClassTreeBtn
         {
-            private static readonly FieldInfo s_infoField = typeof(InventoryGui).GetField("m_info", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            private static readonly FieldInfo s_infoField =
+                typeof(InventoryGui).GetField("m_info", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            private static readonly FieldInfo s_stationLevelRootField =
+                typeof(InventoryGui).GetField("m_craftingStationLevelRoot", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
             public static void Postfix(InventoryGui __instance)
             {
-                if (__instance == null || s_infoField == null || GUIManager.Instance == null) return;
-                RectTransform infoRt = s_infoField.GetValue(__instance) as RectTransform;
-                if (infoRt == null) return;
-
-                EnsureInventoryTreeButton(infoRt);
-                RefreshInventoryTreeButton();
+                SyncWithGui(__instance);
             }
 
-            private static void EnsureInventoryTreeButton(RectTransform infoRt)
+            public static void SyncWithGui(InventoryGui gui)
             {
-                if (s_invTreeBtnRoot != null) return;
+                if (gui == null || gui.m_crafting == null || GUIManager.Instance == null) return;
+
+                // Remove old medallion from the РЕМЕСЛО header; Skill Tree now lives on the player right-edge wood-tabs
+                if (s_invTreeBtnRoot != null)
+                {
+                    UnityEngine.Object.Destroy(s_invTreeBtnRoot);
+                    s_invTreeBtnRoot = null;
+                    s_invTreeBtnIcon = null;
+                    s_invTreeAuraGlowImg = null;
+                    s_invTreePointsBadgeObj = null;
+                    s_invTreePointsBadgeText = null;
+                }
+
+                UpdatePositionAndOrder(gui);
+                FinalMod.InventorySystem.InventorySidePanelAndHudUI.EnsurePlayerRightEdgeWoodTabs(gui);
+                FinalMod.InventorySystem.InventorySidePanelAndHudUI.RefreshSkillTreeWoodTab();
+            }
+
+            private static bool IsCraftingStationStarVisible(InventoryGui gui)
+            {
+                if (gui != null && s_stationLevelRootField != null)
+                {
+                    object val = s_stationLevelRootField.GetValue(gui);
+                    GameObject go = val as GameObject;
+                    if (go != null) return go.activeSelf;
+                    Component comp = val as Component;
+                    if (comp != null && comp.gameObject != null) return comp.gameObject.activeSelf;
+                }
+                return Player.m_localPlayer != null && Player.m_localPlayer.GetCurrentCraftingStation() != null;
+            }
+
+            private static void EnsureInventoryTreeButton(InventoryGui gui)
+            {
+                if (gui == null || gui.m_crafting == null) return;
+
+                if (s_invTreeBtnRoot != null)
+                {
+                    if (s_invTreeBtnRoot.transform.parent != gui.m_crafting)
+                    {
+                        s_invTreeBtnRoot.transform.SetParent(gui.m_crafting, false);
+                    }
+                    return;
+                }
 
                 Font averiaBold = GUIManager.Instance.AveriaSerifBold != null
                     ? GUIManager.Instance.AveriaSerifBold
                     : Resources.GetBuiltinResource<Font>("Arial.ttf");
 
-                s_invTreeBtnRoot = GUIManager.Instance.CreateWoodpanel(
-                    infoRt,
-                    new Vector2(0f, 0.5f),
-                    new Vector2(0f, 0.5f),
-                    new Vector2(-10f, 0f),
-                    192f,
-                    66f,
-                    false);
+                // Transparent 48x48 hit target docked cleanly in the m_crafting ("РЕМЕСЛО") header
+                s_invTreeBtnRoot = new GameObject("PotF_CraftingHudClassTreeBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                s_invTreeBtnRoot.transform.SetParent(gui.m_crafting, false);
+
                 RectTransform rt = s_invTreeBtnRoot.GetComponent<RectTransform>();
-                rt.pivot = new Vector2(1f, 0.5f);
-                rt.anchoredPosition = new Vector2(-10f, 0f);
+                rt.anchorMin = new Vector2(1f, 1f);
+                rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(1f, 1f);
+                rt.anchoredPosition = new Vector2(-16f, -14f);
+                rt.sizeDelta = new Vector2(48f, 48f);
+                rt.localScale = Vector3.one;
 
-                Button btn = s_invTreeBtnRoot.AddComponent<Button>();
-                btn.onClick.AddListener(delegate ()
-                {
-                    Open();
-                });
+                Image hitImg = s_invTreeBtnRoot.GetComponent<Image>();
+                hitImg.color = new Color(0f, 0f, 0f, 0f);
+                hitImg.raycastTarget = true;
 
-                GameObject iconObj = new GameObject("ClassEmblem", typeof(RectTransform), typeof(Image));
-                iconObj.transform.SetParent(s_invTreeBtnRoot.transform, false);
-                RectTransform iconRt = iconObj.GetComponent<RectTransform>();
-                iconRt.anchorMin = new Vector2(0f, 0.5f);
-                iconRt.anchorMax = new Vector2(0f, 0.5f);
-                iconRt.pivot = new Vector2(0f, 0.5f);
-                iconRt.anchoredPosition = new Vector2(10f, 0f);
-                iconRt.sizeDelta = new Vector2(46f, 46f);
-                s_invTreeBtnIcon = iconObj.GetComponent<Image>();
+                // Child 0: Soft radial golden aura behind the medallion (shown when points/breakthrough ready)
+                GameObject auraObj = new GameObject("AuraGlow", typeof(RectTransform), typeof(Image));
+                auraObj.transform.SetParent(s_invTreeBtnRoot.transform, false);
+                RectTransform auraRt = auraObj.GetComponent<RectTransform>();
+                auraRt.anchorMin = new Vector2(0.5f, 0.5f);
+                auraRt.anchorMax = new Vector2(0.5f, 0.5f);
+                auraRt.pivot = new Vector2(0.5f, 0.5f);
+                auraRt.anchoredPosition = Vector2.zero;
+                auraRt.sizeDelta = new Vector2(60f, 60f);
+                s_invTreeAuraGlowImg = auraObj.GetComponent<Image>();
+                s_invTreeAuraGlowImg.sprite = GetOrCreateAuraSprite();
+                s_invTreeAuraGlowImg.color = new Color(1.0f, 0.78f, 0.26f, 0.58f);
+                s_invTreeAuraGlowImg.raycastTarget = false;
+                auraObj.SetActive(false);
+
+                // Child 1: Hand-painted 128x128 Norse Yggdrasil skill-tree medallion (procedural fallback if missing)
+                GameObject artObj = new GameObject("MedallionArt", typeof(RectTransform), typeof(Image));
+                artObj.transform.SetParent(s_invTreeBtnRoot.transform, false);
+                RectTransform artRt = artObj.GetComponent<RectTransform>();
+                artRt.anchorMin = new Vector2(0.5f, 0.5f);
+                artRt.anchorMax = new Vector2(0.5f, 0.5f);
+                artRt.pivot = new Vector2(0.5f, 0.5f);
+                artRt.anchoredPosition = Vector2.zero;
+                artRt.sizeDelta = new Vector2(48f, 48f);
+                s_invTreeBtnIcon = artObj.GetComponent<Image>();
+                Sprite paintedSprite = RPIcons.GetSkillTreeHudIcon();
+                s_invTreeBtnIcon.sprite = paintedSprite != null ? paintedSprite : GetOrCreateHudClassTreeMedallionSprite();
                 s_invTreeBtnIcon.preserveAspect = true;
                 s_invTreeBtnIcon.raycastTarget = false;
 
-                s_invTreeBtnLabel = CreateSimpleLabel(
-                    s_invTreeBtnRoot.transform,
-                    new Vector2(24f, 0f),
-                    new Vector2(124f, 48f),
-                    averiaBold,
-                    14,
-                    new Color(1.0f, 0.86f, 0.48f, 1f),
-                    TextAnchor.MiddleCenter);
+                Button btn = s_invTreeBtnRoot.GetComponent<Button>();
+                btn.targetGraphic = s_invTreeBtnIcon;
+                ColorBlock cb = btn.colors;
+                cb.normalColor = Color.white;
+                cb.highlightedColor = new Color(1.18f, 1.14f, 1.04f, 1f);
+                cb.pressedColor = new Color(0.82f, 0.78f, 0.70f, 1f);
+                btn.colors = cb;
+                btn.onClick.AddListener(delegate ()
+                {
+                    if (Player.m_localPlayer != null)
+                    {
+                        Player.m_localPlayer.PlayButtonSound();
+                    }
+                    Open();
+                });
 
+                // Child 2: Crisp anti-aliased circular badge for unspent skill points / breakthrough "!"
                 s_invTreePointsBadgeObj = new GameObject("UnspentBadge", typeof(RectTransform), typeof(Image));
                 s_invTreePointsBadgeObj.transform.SetParent(s_invTreeBtnRoot.transform, false);
                 RectTransform badgeRt = s_invTreePointsBadgeObj.GetComponent<RectTransform>();
                 badgeRt.anchorMin = new Vector2(1f, 1f);
                 badgeRt.anchorMax = new Vector2(1f, 1f);
-                badgeRt.pivot = new Vector2(0.5f, 0.5f);
-                badgeRt.anchoredPosition = new Vector2(-6f, -6f);
-                badgeRt.sizeDelta = new Vector2(24f, 24f);
+                badgeRt.pivot = new Vector2(1f, 1f);
+                badgeRt.anchoredPosition = new Vector2(2f, 2f);
+                badgeRt.sizeDelta = new Vector2(20f, 20f);
                 Image badgeImg = s_invTreePointsBadgeObj.GetComponent<Image>();
-                badgeImg.color = new Color(0.84f, 0.24f, 0.18f, 0.98f);
+                badgeImg.sprite = GetOrCreateCircularBadgeSprite();
+                badgeImg.color = new Color(0.86f, 0.22f, 0.18f, 0.98f);
                 badgeImg.raycastTarget = false;
 
                 s_invTreePointsBadgeText = CreateSimpleLabel(
                     s_invTreePointsBadgeObj.transform,
                     Vector2.zero,
-                    new Vector2(24f, 24f),
+                    new Vector2(20f, 20f),
                     averiaBold,
-                    13,
+                    11,
                     Color.white,
                     TextAnchor.MiddleCenter);
+                Outline bOl = s_invTreePointsBadgeText.gameObject.GetComponent<Outline>();
+                if (bOl == null) bOl = s_invTreePointsBadgeText.gameObject.AddComponent<Outline>();
+                bOl.effectColor = new Color(0f, 0f, 0f, 0.90f);
+                bOl.effectDistance = new Vector2(1f, -1f);
+                s_invTreePointsBadgeObj.SetActive(false);
+
+                // Attach native Valheim UITooltip cloned from Info / Gui buttons (Skills / Trophies) so hover shows "Древо умения"
+                UITooltip donorTip = null;
+                RectTransform infoRt = s_infoField != null ? (s_infoField.GetValue(gui) as RectTransform) : null;
+                if (infoRt != null)
+                {
+                    donorTip = infoRt.GetComponentInChildren<UITooltip>(true);
+                }
+                if (donorTip == null)
+                {
+                    donorTip = gui.GetComponentInChildren<UITooltip>(true);
+                }
+                if (donorTip != null && donorTip.m_tooltipPrefab != null)
+                {
+                    UITooltip tip = s_invTreeBtnRoot.GetComponent<UITooltip>();
+                    if (tip == null) tip = s_invTreeBtnRoot.AddComponent<UITooltip>();
+                    tip.m_tooltipPrefab = donorTip.m_tooltipPrefab;
+                    s_invTreeTooltipUsesTextOnly = string.IsNullOrEmpty(donorTip.m_topic) && !string.IsNullOrEmpty(donorTip.m_text);
+                }
             }
 
-            private static void RefreshInventoryTreeButton()
+            private static void UpdatePositionAndOrder(InventoryGui gui)
             {
-                if (s_invTreeBtnRoot == null) return;
-                Player local = Player.m_localPlayer;
-                if (local == null)
+                if (gui == null || gui.m_crafting == null) return;
+
+                Transform wardrobe = gui.m_crafting.Find("PotF_WardrobeCollectionCatalog");
+                if (wardrobe != null)
                 {
-                    s_invTreeBtnRoot.SetActive(false);
-                    return;
+                    wardrobe.SetAsLastSibling();
+                }
+                Transform detStats = gui.m_crafting.Find("PotF_DetailedCharacterStats");
+                if (detStats != null)
+                {
+                    detStats.SetAsLastSibling();
+                }
+            }
+
+            public static void RefreshInventoryTreeButton()
+            {
+                FinalMod.InventorySystem.InventorySidePanelAndHudUI.RefreshSkillTreeWoodTab();
+            }
+
+            private static float TreeSdSegment(float px, float py, float ax, float ay, float bx, float by)
+            {
+                float pax = px - ax;
+                float pay = py - ay;
+                float bax = bx - ax;
+                float bay = by - ay;
+                float denom = bax * bax + bay * bay;
+                float h = denom > 1e-6f ? Mathf.Clamp01((pax * bax + pay * bay) / denom) : 0f;
+                float dx = pax - bax * h;
+                float dy = pay - bay * h;
+                return Mathf.Sqrt(dx * dx + dy * dy);
+            }
+
+            private static float TreeSmin(float a, float b, float k)
+            {
+                float h = Mathf.Clamp01(0.5f + 0.5f * (b - a) / k);
+                return Mathf.Lerp(b, a, h) - k * h * (1f - h);
+            }
+
+            private static float EvaluateYggdrasilTreeSdf(float nx, float ny, out float nodeGlow)
+            {
+                float ax = Mathf.Abs(nx);
+
+                // Central trunk widening gently toward base
+                float trunkW = Mathf.Lerp(0.068f, 0.036f, Mathf.Clamp01((ny + 0.44f) / 0.86f));
+                float dTrunk = TreeSdSegment(nx, ny, 0f, -0.44f, 0f, 0.42f) - trunkW;
+
+                // Graceful curved Yggdrasil roots at the bottom
+                float dRoot1 = TreeSdSegment(ax, ny, 0.04f, -0.34f, 0.36f, -0.50f) - 0.034f;
+                float dRoot2 = TreeSdSegment(ax, ny, 0.02f, -0.39f, 0.18f, -0.56f) - 0.028f;
+
+                // Symmetric constellation branches leading to the 5 star nodes
+                float dBranchMid = TreeSdSegment(ax, ny, 0f, -0.14f, 0.42f, -0.04f) - 0.030f;
+                float dBranchHigh = TreeSdSegment(ax, ny, 0f, 0.06f, 0.33f, 0.28f) - 0.029f;
+
+                float dTree = TreeSmin(dTrunk, dRoot1, 0.04f);
+                dTree = TreeSmin(dTree, dRoot2, 0.03f);
+                dTree = TreeSmin(dTree, dBranchMid, 0.035f);
+                dTree = TreeSmin(dTree, dBranchHigh, 0.035f);
+
+                // 5 luminous skill-node stars: Crown (0, 0.46), Upper (±0.33, 0.28), Mid (±0.42, -0.04)
+                float dCrown = Mathf.Sqrt(nx * nx + (ny - 0.46f) * (ny - 0.46f)) - 0.095f;
+                float dUp = Mathf.Sqrt((ax - 0.33f) * (ax - 0.33f) + (ny - 0.28f) * (ny - 0.28f)) - 0.075f;
+                float dMid = Mathf.Sqrt((ax - 0.42f) * (ax - 0.42f) + (ny + 0.04f) * (ny + 0.04f)) - 0.072f;
+                float dNodes = Mathf.Min(dCrown, Mathf.Min(dUp, dMid));
+
+                nodeGlow = Mathf.Exp(-Mathf.Max(0f, dNodes) * 9.5f);
+                return Mathf.Min(dTree, dNodes);
+            }
+
+            private static float SampleMedallionRingHeight(float r, float nx, float ny)
+            {
+                // Torus-like bevel for the outer forged bronze-gold ring (r in 0.75..0.90)
+                float midR = 0.825f;
+                float halfW = 0.075f;
+                float dr = (r - midR) / halfW;
+                float h = Mathf.Sqrt(Mathf.Max(0f, 1f - dr * dr));
+
+                // 4 cardinal forged rivet bosses at (0, ±0.825) and (±0.825, 0)
+                float ax = Mathf.Abs(nx);
+                float ay = Mathf.Abs(ny);
+                float dRivH = Mathf.Sqrt((ax - midR) * (ax - midR) + ny * ny);
+                float dRivV = Mathf.Sqrt(nx * nx + (ay - midR) * (ay - midR));
+                float dRiv = Mathf.Min(dRivH, dRivV);
+                if (dRiv < 0.072f)
+                {
+                    float rn = dRiv / 0.072f;
+                    h = Mathf.Max(h, 0.75f + 0.55f * Mathf.Sqrt(Mathf.Max(0f, 1f - rn * rn)));
+                }
+                return h;
+            }
+
+            private static Sprite GetOrCreateHudClassTreeMedallionSprite()
+            {
+                if (s_invTreeMedallionSprite != null) return s_invTreeMedallionSprite;
+
+                const int S = 128;
+                Texture2D tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                tex.filterMode = FilterMode.Bilinear;
+                tex.wrapMode = TextureWrapMode.Clamp;
+
+                Color[] px = new Color[S * S];
+                Vector3 lightDir = new Vector3(-0.46f, 0.66f, 0.59f).normalized;
+                const float eps = 2.0f / S;
+
+                Color ringDark = new Color(0.28f, 0.19f, 0.10f, 1f);
+                Color ringMid = new Color(0.76f, 0.56f, 0.28f, 1f);
+                Color ringBright = new Color(1.00f, 0.88f, 0.54f, 1f);
+
+                Color discCenter = new Color(0.19f, 0.13f, 0.09f, 1f); // #302216 approx
+                Color discEdge = new Color(0.08f, 0.055f, 0.035f, 1f); // #140E09 approx
+
+                Color treeDark = new Color(0.50f, 0.34f, 0.13f, 1f);
+                Color treeBright = new Color(1.00f, 0.90f, 0.54f, 1f);
+                Color amberHalo = new Color(1.00f, 0.74f, 0.28f, 1f);
+
+                for (int y = 0; y < S; y++)
+                {
+                    float ny = (y + 0.5f) / (S * 0.5f) - 1.0f;
+                    for (int x = 0; x < S; x++)
+                    {
+                        float nx = (x + 0.5f) / (S * 0.5f) - 1.0f;
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+
+                        if (r > 0.99f)
+                        {
+                            px[y * S + x] = Color.clear;
+                            continue;
+                        }
+
+                        // Soft dark drop-shadow outside r = 0.89..0.98
+                        if (r > 0.905f)
+                        {
+                            float shA = Mathf.Clamp01((0.985f - r) / 0.085f) * 0.62f;
+                            px[y * S + x] = new Color(0.03f, 0.02f, 0.01f, shA);
+                            continue;
+                        }
+
+                        // Recessed obsidian-wood inner disc (r < 0.75)
+                        float vig = Mathf.Clamp01(r / 0.75f);
+                        Color discCol = Color.Lerp(discCenter, discEdge, vig * vig);
+                        // Subtle inner bevel darkening right beside the bronze ring
+                        if (r > 0.69f)
+                        {
+                            discCol = Color.Lerp(discCol, new Color(0.04f, 0.025f, 0.015f, 1f), Mathf.Clamp01((r - 0.69f) / 0.06f) * 0.75f);
+                        }
+
+                        // Sculpted 3D golden Yggdrasil skill-tree constellation inside the disc
+                        if (r < 0.76f)
+                        {
+                            float nodeGlow;
+                            float dTree = EvaluateYggdrasilTreeSdf(nx, ny, out nodeGlow);
+                            // Warm amber aura behind the 5 luminous skill-node stars
+                            discCol = Color.Lerp(discCol, amberHalo, Mathf.Clamp01(nodeGlow * 0.34f));
+
+                            float treeA = Mathf.Clamp01((0.014f - dTree) / 0.024f);
+                            if (treeA > 0.002f)
+                            {
+                                float gL, gR, gD, gU;
+                                float hL = Mathf.Clamp01(-EvaluateYggdrasilTreeSdf(nx - eps, ny, out gL) / 0.08f);
+                                float hR = Mathf.Clamp01(-EvaluateYggdrasilTreeSdf(nx + eps, ny, out gR) / 0.08f);
+                                float hD = Mathf.Clamp01(-EvaluateYggdrasilTreeSdf(nx, ny - eps, out gD) / 0.08f);
+                                float hU = Mathf.Clamp01(-EvaluateYggdrasilTreeSdf(nx, ny + eps, out gU) / 0.08f);
+
+                                Vector3 tNorm = new Vector3((hL - hR) * 3.8f, (hD - hU) * 3.8f, 1.0f).normalized;
+                                float tLit = Mathf.Clamp01(Vector3.Dot(tNorm, lightDir) * 0.78f + 0.28f + nodeGlow * 0.32f);
+                                Color treeCol = Color.Lerp(treeDark, treeBright, tLit);
+                                // Bright specular pearl center inside each star node
+                                if (nodeGlow > 0.85f)
+                                {
+                                    treeCol = Color.Lerp(treeCol, new Color(1.0f, 0.98f, 0.86f, 1f), (nodeGlow - 0.85f) / 0.15f * 0.65f);
+                                }
+                                discCol = Color.Lerp(discCol, treeCol, treeA);
+                            }
+                        }
+
+                        // Forged bronze-gold outer ring (r in 0.74..0.905)
+                        float ringA = Mathf.Clamp01((r - 0.740f) / 0.018f) * Mathf.Clamp01((0.908f - r) / 0.018f);
+                        Color finalCol = discCol;
+                        if (ringA > 0.002f)
+                        {
+                            float hL = SampleMedallionRingHeight(Mathf.Sqrt((nx - eps) * (nx - eps) + ny * ny), nx - eps, ny);
+                            float hR = SampleMedallionRingHeight(Mathf.Sqrt((nx + eps) * (nx + eps) + ny * ny), nx + eps, ny);
+                            float hD = SampleMedallionRingHeight(Mathf.Sqrt(nx * nx + (ny - eps) * (ny - eps)), nx, ny - eps);
+                            float hU = SampleMedallionRingHeight(Mathf.Sqrt(nx * nx + (ny + eps) * (ny + eps)), nx, ny + eps);
+
+                            Vector3 n = new Vector3((hL - hR) * 3.0f, (hD - hU) * 3.0f, 1.0f).normalized;
+                            float ndotl = Mathf.Clamp01(Vector3.Dot(n, lightDir));
+                            float spec = Mathf.Pow(ndotl, 6f) * 0.42f;
+                            float lit = Mathf.Clamp01(ndotl * 0.86f + 0.14f);
+
+                            Color ringCol = lit < 0.5f
+                                ? Color.Lerp(ringDark, ringMid, lit * 2f)
+                                : Color.Lerp(ringMid, ringBright, (lit - 0.5f) * 2f);
+                            ringCol.r = Mathf.Clamp01(ringCol.r + spec);
+                            ringCol.g = Mathf.Clamp01(ringCol.g + spec * 0.90f);
+                            ringCol.b = Mathf.Clamp01(ringCol.b + spec * 0.68f);
+
+                            finalCol = Color.Lerp(discCol, ringCol, ringA);
+                        }
+
+                        finalCol.a = Mathf.Clamp01((0.915f - r) / 0.025f);
+                        if (r > 0.895f)
+                        {
+                            finalCol = Color.Lerp(finalCol, new Color(0.03f, 0.02f, 0.01f, 1f), Mathf.Clamp01((r - 0.895f) / 0.015f));
+                            finalCol.a = Mathf.Max(finalCol.a, Mathf.Clamp01((0.985f - r) / 0.085f) * 0.62f);
+                        }
+                        px[y * S + x] = finalCol;
+                    }
                 }
 
-                RPClassType cls = RPPlayerClassManager.GetPlayerClass(local);
-                if (cls == RPClassType.None)
+                tex.SetPixels(px);
+                tex.Apply();
+                s_invTreeMedallionSprite = Sprite.Create(tex, new Rect(0f, 0f, S, S), new Vector2(0.5f, 0.5f), 128f);
+                return s_invTreeMedallionSprite;
+            }
+
+            private static Sprite GetOrCreateCircularBadgeSprite()
+            {
+                if (s_invTreeBadgeCircleSprite != null) return s_invTreeBadgeCircleSprite;
+
+                const int S = 64;
+                Texture2D tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                tex.filterMode = FilterMode.Bilinear;
+                tex.wrapMode = TextureWrapMode.Clamp;
+
+                Color[] px = new Color[S * S];
+                for (int y = 0; y < S; y++)
                 {
-                    s_invTreeBtnRoot.SetActive(false);
-                    return;
+                    float ny = (y + 0.5f) / (S * 0.5f) - 1.0f;
+                    for (int x = 0; x < S; x++)
+                    {
+                        float nx = (x + 0.5f) / (S * 0.5f) - 1.0f;
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+                        float alpha = Mathf.Clamp01((0.96f - r) / 0.08f);
+                        if (alpha <= 0.002f)
+                        {
+                            px[y * S + x] = Color.clear;
+                            continue;
+                        }
+
+                        // Dark crisp outer rim + subtle top-left glossy highlight (tinted via Image.color)
+                        float fillMask = Mathf.Clamp01((0.83f - r) / 0.06f);
+                        float hlDist = Mathf.Sqrt((nx + 0.25f) * (nx + 0.25f) + (ny - 0.30f) * (ny - 0.30f));
+                        float hl = Mathf.Clamp01(1f - hlDist / 0.65f) * 0.28f;
+                        float lum = Mathf.Clamp01(Mathf.Lerp(0.18f, 0.90f + hl, fillMask));
+                        px[y * S + x] = new Color(lum, lum, lum, alpha);
+                    }
                 }
 
-                s_invTreeBtnRoot.SetActive(true);
-                s_invTreeBtnIcon.sprite = RPIcons.GetClassIcon(cls);
+                tex.SetPixels(px);
+                tex.Apply();
+                s_invTreeBadgeCircleSprite = Sprite.Create(tex, new Rect(0f, 0f, S, S), new Vector2(0.5f, 0.5f), 64f);
+                return s_invTreeBadgeCircleSprite;
+            }
 
-                KeyCode hk = RPClassConfig.OpenClassTreeHotkey != null ? RPClassConfig.OpenClassTreeHotkey.Value : KeyCode.K;
-                string hkSuffix = hk != KeyCode.None ? "\n<size=11><color=#D8C8A8>[" + hk.ToString() + "]</color></size>" : "";
-                s_invTreeBtnLabel.supportRichText = true;
-                s_invTreeBtnLabel.text = Loc("$rp_tree_btn_label") + hkSuffix;
+            private static Sprite GetOrCreateAuraSprite()
+            {
+                if (s_invTreeAuraSprite != null) return s_invTreeAuraSprite;
 
-                int unspent = RPClassEvolutionManager.GetAvailablePoints(local, cls);
-                bool canBreakthrough = RPClassProgressionManager.CanPerformBreakthrough(local);
-                Image badgeBg = s_invTreePointsBadgeObj.GetComponent<Image>();
-                if (unspent > 0)
+                const int S = 64;
+                Texture2D tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                tex.filterMode = FilterMode.Bilinear;
+                tex.wrapMode = TextureWrapMode.Clamp;
+
+                Color[] px = new Color[S * S];
+                for (int y = 0; y < S; y++)
                 {
-                    s_invTreePointsBadgeObj.SetActive(true);
-                    if (badgeBg != null) badgeBg.color = new Color(0.84f, 0.24f, 0.18f, 0.98f);
-                    s_invTreePointsBadgeText.text = unspent.ToString();
+                    float ny = (y + 0.5f) / (S * 0.5f) - 1.0f;
+                    for (int x = 0; x < S; x++)
+                    {
+                        float nx = (x + 0.5f) / (S * 0.5f) - 1.0f;
+                        float r = Mathf.Clamp01(Mathf.Sqrt(nx * nx + ny * ny));
+                        float t = Mathf.SmoothStep(1f, 0f, r);
+                        px[y * S + x] = new Color(1f, 1f, 1f, t * t);
+                    }
                 }
-                else if (canBreakthrough)
-                {
-                    s_invTreePointsBadgeObj.SetActive(true);
-                    if (badgeBg != null) badgeBg.color = new Color(0.92f, 0.70f, 0.16f, 0.98f);
-                    s_invTreePointsBadgeText.text = "!";
-                }
-                else
-                {
-                    s_invTreePointsBadgeObj.SetActive(false);
-                }
+
+                tex.SetPixels(px);
+                tex.Apply();
+                s_invTreeAuraSprite = Sprite.Create(tex, new Rect(0f, 0f, S, S), new Vector2(0.5f, 0.5f), 64f);
+                return s_invTreeAuraSprite;
+            }
+        }
+
+        [HarmonyPatch(typeof(InventoryGui), "UpdateCraftingPanel", new Type[] { typeof(bool) })]
+        public static class Patch_InventoryGui_UpdateCraftingPanel_ClassTreeBtn
+        {
+            public static void Postfix(InventoryGui __instance)
+            {
+                Patch_InventoryGui_Show_ClassTreeBtn.SyncWithGui(__instance);
             }
         }
 
@@ -1776,7 +2131,7 @@ namespace CoarstalsRPClasses
                 if (!__instance.transform.IsChildOf(Hud.instance.m_rootObject.transform)) return;
 
                 Player local = Player.m_localPlayer;
-                if (local == null || local.IsDead() || !RPClassProgressionManager.IsProgressionEnabled)
+                if (local == null || local.IsDead() || !RPClassProgressionManager.IsProgressionEnabled || InventoryGui.IsVisible())
                 {
                     if (s_hotbarXpRootObj != null && s_hotbarXpRootObj.activeSelf) s_hotbarXpRootObj.SetActive(false);
                     return;
@@ -1825,7 +2180,7 @@ namespace CoarstalsRPClasses
                 {
                     s_hotbarXpRt.localPosition = targetLocalPos;
                 }
-                Vector2 targetSize = new Vector2(barW, 15f);
+                Vector2 targetSize = new Vector2(barW, 13f);
                 if ((s_hotbarXpRt.sizeDelta - targetSize).sqrMagnitude > 0.05f)
                 {
                     s_hotbarXpRt.sizeDelta = targetSize;
@@ -1839,14 +2194,14 @@ namespace CoarstalsRPClasses
 
                 if (atCap)
                 {
-                    float pulse = 0.76f + Mathf.Sin(Time.time * 4.5f) * 0.24f;
-                    s_hotbarXpBorderImg.color = new Color(1.0f, 0.86f, 0.32f, pulse);
-                    s_hotbarXpFillImg.color = new Color(0.92f, 0.68f, 0.16f, 0.92f);
+                    float pulse = 0.86f + Mathf.Sin(Time.time * 2.4f) * 0.14f;
+                    s_hotbarXpBorderImg.color = new Color(0.95f, 0.86f, 0.66f, 0.94f);
+                    s_hotbarXpFillImg.color = new Color(0.68f * pulse + 0.12f, 0.49f * pulse + 0.08f, 0.21f * pulse + 0.04f, 0.92f);
                 }
                 else
                 {
-                    s_hotbarXpBorderImg.color = new Color(0.68f, 0.52f, 0.26f, 0.88f);
-                    s_hotbarXpFillImg.color = new Color(0.76f, 0.52f, 0.16f, 0.86f);
+                    s_hotbarXpBorderImg.color = new Color(0.82f, 0.76f, 0.66f, 0.90f);
+                    s_hotbarXpFillImg.color = new Color(0.62f, 0.44f, 0.18f, 0.88f);
                 }
 
                 string keyStr = RPClassConfig.OpenClassTreeHotkey != null ? RPClassConfig.OpenClassTreeHotkey.Value.ToString() : "K";
@@ -1860,13 +2215,132 @@ namespace CoarstalsRPClasses
                     if (atCap)
                     {
                         s_hotbarXpLabelText.text = string.Format(Loc("$rp_prog_hotbar_ready"), keyStr);
-                        s_hotbarXpLabelText.color = new Color(1.0f, 0.94f, 0.64f, 1f);
+                        s_hotbarXpLabelText.color = new Color(0.96f, 0.88f, 0.68f, 0.98f);
                     }
                     else
                     {
                         s_hotbarXpLabelText.text = string.Format(Loc("$rp_prog_hotbar_fmt"), lv, curXp, reqXp);
-                        s_hotbarXpLabelText.color = new Color(0.98f, 0.94f, 0.84f, 0.98f);
+                        s_hotbarXpLabelText.color = new Color(0.92f, 0.88f, 0.80f, 0.94f);
                     }
+                }
+            }
+
+            private static void EnsureHotbarXpSprites()
+            {
+                if (s_hotbarFrameSprite == null)
+                {
+                    // 32x16 9-sliced dark obsidian trough with subtle beveled antique bronze border & rounded corners
+                    const int W = 32;
+                    const int H = 16;
+                    Texture2D fTex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+                    fTex.filterMode = FilterMode.Bilinear;
+                    fTex.wrapMode = TextureWrapMode.Clamp;
+                    Color[] fPx = new Color[W * H];
+
+                    for (int y = 0; y < H; y++)
+                    {
+                        for (int x = 0; x < W; x++)
+                        {
+                            // 2.5px rounded corner SDF
+                            float cx = x < 3 ? (3f - x) : (x > W - 4 ? (x - (W - 4f)) : 0f);
+                            float cy = y < 3 ? (3f - y) : (y > H - 4 ? (y - (H - 4f)) : 0f);
+                            float cDist = Mathf.Sqrt(cx * cx + cy * cy);
+                            if (cDist > 3.2f)
+                            {
+                                fPx[y * W + x] = Color.clear;
+                                continue;
+                            }
+
+                            bool outerEdge = (x == 0 || x == W - 1 || y == 0 || y == H - 1 || cDist >= 2.1f);
+                            bool innerRim = !outerEdge && (x == 1 || x == W - 2 || y == 1 || y == H - 2 || cDist >= 1.2f);
+
+                            Color col;
+                            if (outerEdge)
+                            {
+                                col = new Color(0.08f, 0.06f, 0.04f, 0.92f);
+                            }
+                            else if (innerRim)
+                            {
+                                float rimLight = (y >= H - 3) ? 0.56f : 0.36f;
+                                col = new Color(rimLight, rimLight * 0.80f, rimLight * 0.48f, 0.90f);
+                            }
+                            else
+                            {
+                                // Recessed dark slate-wood trough with subtle inner top shadow
+                                float innerShade = Mathf.Lerp(0.11f, 0.05f, (float)y / H);
+                                col = new Color(innerShade, innerShade * 0.95f, innerShade * 0.92f, 0.82f);
+                            }
+
+                            col.a *= Mathf.Clamp01(3.3f - cDist);
+                            fPx[y * W + x] = col;
+                        }
+                    }
+                    fTex.SetPixels(fPx);
+                    fTex.Apply();
+                    s_hotbarFrameSprite = Sprite.Create(fTex, new Rect(0f, 0f, W, H), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(5f, 5f, 5f, 5f));
+                }
+
+                if (s_hotbarFillSprite == null)
+                {
+                    // Smooth 3D cylindrical shaded metallic bar texture (eliminates flat neon block look!)
+                    const int FW = 64;
+                    const int FH = 16;
+                    Texture2D bTex = new Texture2D(FW, FH, TextureFormat.RGBA32, false);
+                    bTex.filterMode = FilterMode.Bilinear;
+                    bTex.wrapMode = TextureWrapMode.Clamp;
+                    Color[] bPx = new Color[FW * FH];
+
+                    for (int y = 0; y < FH; y++)
+                    {
+                        float ny = (float)y / (FH - 1);
+                        // Cylindrical highlight peaking gently at 64% height, dark burnished bottom & top bevel
+                        float ridge = 1f - Mathf.Abs(ny - 0.64f) * 2.1f;
+                        ridge = Mathf.Clamp01(ridge);
+                        float lum = Mathf.Lerp(0.46f, 1.08f, ridge * ridge * (3f - 2f * ridge));
+                        if (y == 0 || y == FH - 1) lum *= 0.58f;
+
+                        for (int x = 0; x < FW; x++)
+                        {
+                            float endGlow = (x >= FW - 3) ? 1.10f : 1.0f;
+                            float v = Mathf.Clamp01(lum * endGlow);
+                            bPx[y * FW + x] = new Color(v, v * 0.96f, v * 0.88f, 1f);
+                        }
+                    }
+                    bTex.SetPixels(bPx);
+                    bTex.Apply();
+                    s_hotbarFillSprite = Sprite.Create(bTex, new Rect(0f, 0f, FW, FH), new Vector2(0.5f, 0.5f), 100f);
+                }
+
+                if (s_hotbarTicksSprite == null)
+                {
+                    // 10 subtle RPG 10%-notches etched across the bar
+                    const int TW = 200;
+                    const int TH = 12;
+                    Texture2D tTex = new Texture2D(TW, TH, TextureFormat.RGBA32, false);
+                    tTex.filterMode = FilterMode.Bilinear;
+                    tTex.wrapMode = TextureWrapMode.Clamp;
+                    Color[] tPx = new Color[TW * TH];
+
+                    for (int y = 0; y < TH; y++)
+                    {
+                        for (int x = 0; x < TW; x++)
+                        {
+                            int mod = x % 20;
+                            bool isTick = (x > 10 && x < TW - 10) && (mod == 0);
+                            if (isTick)
+                            {
+                                float fadeY = (y <= 1 || y >= TH - 2) ? 0.34f : 0.20f;
+                                tPx[y * TW + x] = new Color(0.04f, 0.03f, 0.02f, fadeY);
+                            }
+                            else
+                            {
+                                tPx[y * TW + x] = Color.clear;
+                            }
+                        }
+                    }
+                    tTex.SetPixels(tPx);
+                    tTex.Apply();
+                    s_hotbarTicksSprite = Sprite.Create(tTex, new Rect(0f, 0f, TW, TH), new Vector2(0.5f, 0.5f), 100f);
                 }
             }
 
@@ -1881,6 +2355,8 @@ namespace CoarstalsRPClasses
                     return;
                 }
 
+                EnsureHotbarXpSprites();
+
                 Font averiaBold = (GUIManager.Instance != null && GUIManager.Instance.AveriaSerifBold != null)
                     ? GUIManager.Instance.AveriaSerifBold
                     : Resources.GetBuiltinResource<Font>("Arial.ttf");
@@ -1891,22 +2367,21 @@ namespace CoarstalsRPClasses
                 s_hotbarXpRt.anchorMin = new Vector2(0.5f, 0.5f);
                 s_hotbarXpRt.anchorMax = new Vector2(0.5f, 0.5f);
                 s_hotbarXpRt.pivot = new Vector2(0f, 0f);
-                s_hotbarXpRt.sizeDelta = new Vector2(550f, 15f);
+                s_hotbarXpRt.sizeDelta = new Vector2(550f, 13f);
 
                 s_hotbarXpBorderImg = s_hotbarXpRootObj.GetComponent<Image>();
-                s_hotbarXpBorderImg.color = new Color(0.68f, 0.52f, 0.26f, 0.88f);
+                s_hotbarXpBorderImg.sprite = s_hotbarFrameSprite;
+                s_hotbarXpBorderImg.type = Image.Type.Sliced;
+                s_hotbarXpBorderImg.color = new Color(0.82f, 0.76f, 0.66f, 0.90f);
                 s_hotbarXpBorderImg.raycastTarget = false;
 
-                GameObject bgObj = new GameObject("XpTrackBg", typeof(RectTransform), typeof(Image));
+                GameObject bgObj = new GameObject("XpTrackMask", typeof(RectTransform));
                 bgObj.transform.SetParent(s_hotbarXpRootObj.transform, false);
                 RectTransform bgRt = bgObj.GetComponent<RectTransform>();
                 bgRt.anchorMin = Vector2.zero;
                 bgRt.anchorMax = Vector2.one;
-                bgRt.offsetMin = new Vector2(1.5f, 1.5f);
-                bgRt.offsetMax = new Vector2(-1.5f, -1.5f);
-                Image bgImg = bgObj.GetComponent<Image>();
-                bgImg.color = new Color(0.06f, 0.06f, 0.07f, 0.90f);
-                bgImg.raycastTarget = false;
+                bgRt.offsetMin = new Vector2(2f, 2f);
+                bgRt.offsetMax = new Vector2(-2f, -2f);
 
                 GameObject fillObj = new GameObject("XpTrackFill", typeof(RectTransform), typeof(Image));
                 fillObj.transform.SetParent(bgObj.transform, false);
@@ -1916,8 +2391,19 @@ namespace CoarstalsRPClasses
                 s_hotbarXpFillRt.offsetMin = Vector2.zero;
                 s_hotbarXpFillRt.offsetMax = Vector2.zero;
                 s_hotbarXpFillImg = fillObj.GetComponent<Image>();
-                s_hotbarXpFillImg.color = new Color(0.76f, 0.52f, 0.16f, 0.86f);
+                s_hotbarXpFillImg.sprite = s_hotbarFillSprite;
+                s_hotbarXpFillImg.color = new Color(0.62f, 0.44f, 0.18f, 0.88f);
                 s_hotbarXpFillImg.raycastTarget = false;
+
+                GameObject ticksObj = new GameObject("XpTrackTicks", typeof(RectTransform), typeof(Image));
+                ticksObj.transform.SetParent(bgObj.transform, false);
+                RectTransform tkRt = ticksObj.GetComponent<RectTransform>();
+                tkRt.anchorMin = Vector2.zero;
+                tkRt.anchorMax = Vector2.one;
+                tkRt.sizeDelta = Vector2.zero;
+                Image tkImg = ticksObj.GetComponent<Image>();
+                tkImg.sprite = s_hotbarTicksSprite;
+                tkImg.raycastTarget = false;
 
                 GameObject txtObj = new GameObject("XpBarLabel", typeof(RectTransform), typeof(Text), typeof(Outline));
                 txtObj.transform.SetParent(s_hotbarXpRootObj.transform, false);
@@ -1929,14 +2415,14 @@ namespace CoarstalsRPClasses
 
                 s_hotbarXpLabelText = txtObj.GetComponent<Text>();
                 s_hotbarXpLabelText.font = averiaBold;
-                s_hotbarXpLabelText.fontSize = 11;
+                s_hotbarXpLabelText.fontSize = 10;
                 s_hotbarXpLabelText.alignment = TextAnchor.MiddleCenter;
                 s_hotbarXpLabelText.horizontalOverflow = HorizontalWrapMode.Overflow;
                 s_hotbarXpLabelText.verticalOverflow = VerticalWrapMode.Overflow;
                 s_hotbarXpLabelText.raycastTarget = false;
 
                 Outline ol = txtObj.GetComponent<Outline>();
-                ol.effectColor = new Color(0f, 0f, 0f, 0.95f);
+                ol.effectColor = new Color(0f, 0f, 0f, 0.90f);
                 ol.effectDistance = new Vector2(1.0f, -1.0f);
 
                 s_lastHotbarLv = -1;

@@ -105,6 +105,21 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 
 ---
 
+### 🌱 7. Homestead Farming, Free Building & Enhanced Wisplight (`Homestead`)
+- **Expanded Cultivator (`Культуры` & `Декор` tabs):** Plant berry bushes, mushroom mycelia, herbs, flowers, tree saplings, and decorative flora with unified `30 min` growth in any biome and permanent rock/branch spawner clearing.
+- **Free Building:** Build freely inside standard/cleared dungeons and protected zones (active Cursed Dungeons and Dvergr Casino architecture stay protected).
+- **Enhanced Wisplight:** Expanded mist-clearing radius for Wisplight, Mistwalker, and Wisp Torches.
+
+---
+
+### 🎒 8. Unified Equipment, Jewelry, Wardrobe, Detailed Stats & Workshop Chests (`InventorySystem` & `FastStartup`)
+- **12-Slot Equipment & Jewelry Wing:** Seamless `InventoryGui` left extension (`Helmet, Chest, Legs, Cape, Belt, Wisplight/Circlet, Amulet` + **5 Jewelry slots**), simultaneous utility passives, auto-equip armor on pickup, `Alt + LMB` slot locking, **unlockable Wardrobe catalog (`Облик`)**, and **6-section Detailed Character Stats (`Подробнее`)**.
+- **Right-Edge Wood-Tabs:** Native **Armor → Sort → Yggdrasil Skill Tree → Weight** tabs with hand-painted **Yggdrasil** emblem and unspent talent badge.
+- **Workshop Chest Crafting:** Pull materials directly from nearby chests when crafting, building, or enchanting, plus **`Shift + E`** bulk fueling for smelters, kilns, cooking, and turrets.
+- **Fast Startup:** Skips vanilla startup logos, removes the `8s` spawn wait, and pre-warms meshes asynchronously.
+
+---
+
 ### ⚙️ Installation & Configuration
 1. Install **BepInExPack Valheim** and **Jötunn**.
 2. Install **Path of the Fallen** via Thunderstore Mod Manager / r2modman (or extract `PathOfTheFallen.dll` into `BepInEx/plugins/`).
@@ -157,7 +172,7 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 
 > **Valheim — Path of the Fallen *(Путь Павших)*** — масштабный модульный RPG-оверхол для **Valheim** от **Coarstal**, превращающий выживание в глубокую кооперативную экшен-RPG. Выберите один из **6 ролевых классов**, откройте полноценный путь мага с самых **Лугов** (5 уникальных посохов, парные топоры, ранняя Эйтр-броня и кулинария), вплетайте **души 7 боссов** в оружие на кастомном Столе зачарования и бросьте вызов опасному миру: с **Именными Чемпионами Охоты**, **6 боевыми травмами**, **запечатанными Проклятыми подземельями** и честным поиском алтарей **без камней-вегвизиров**.
 
-Любой из 6 модулей можно независимо включить или отключить в секции `[00. Modules]`, а более **150 параметров баланса и рецептов** автоматически синхронизируются между сервером и клиентами!
+Каждый модуль можно независимо включить или отключить в секции `[00. Modules]`, а более **150 параметров баланса и рецептов** автоматически синхронизируются между сервером и клиентами!
 
 ---
 
@@ -246,6 +261,21 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 - **Вегасир (Касса `1:1` и Личный Банк):** Обменивайте монеты на **Фишки казино двергов** (`1 фишка = 10 монет` без комиссии, стаки фишек и золота до `999 999`) и сдавайте фишки на хранение в **Личный Банк Вегасира**.
 - **Крупьир и 5 интерактивных 3D-игр за столами:** **Техасский Холдем Покер** (*«Обычный: `10 – 10 000`»* и *«★ VIP Большие ставки: от `1 000`, без лимита»*), **Блэкджек «21»** (*боковые ставки «Пара» и «21+3», Сплит, Удвоение, Страховка, Сдача карт*), **Настольная 3D-Монополия на 40 клеток** (*против настраиваемых Дилера и Бота с наградой `x5` / `x3` от прибыли*), **Европейская Рулетка (`0–36`)** и **Механический Эйтр-Слот (`~98.7%` отдачи)**.
 - **Хранилище реликвий Азартора (4 вкладки) и Доска объявлений:** Покупайте за фишки **Благословенные идолы и Идолы Разрушения**, **Трофеи мобов для чар**, **Трофеи Боссов** (*открываются строго после убийства босса*), а также **Самоцветы Пепельных земель и Дальнего Севера** — с кнопкой **«⟳ Обновить ассортимент (`10 000`)»** (скидка `-15%` у Ветки Б Нищего) и настенной **Доской заработка казино**.
+
+---
+
+### 🌱 7. Расширенное земледелие, свободная стройка и Светлячок (`Homestead`)
+- **Культиватор («Культуры» и «Декор»):** Посадка ягодных кустов, грибниц, трав, цветов, саженцев деревьев и декоративной флоры с ростом `30 мин.` в любом биоме и постоянным удалением спавнеров веток/камней.
+- **Свободная стройка:** Строительство в обычных/очищенных подземельях и защищённых зонах (активные Проклятые подземелья и здание Казино двергов остаются защищены).
+- **Усиленный Светлячок:** Увеличенный радиус рассеивания тумана у Светлячка, меча Туманника и Факелов светлячка.
+
+---
+
+### 🎒 8. Панель снаряжения, Облик, Подробная статистика и Склад Мастерской (`InventorySystem` и `FastStartup`)
+- **Единое окно из 12 слотов:** Встроенное левое крыло инвентаря (`Шлем, Броня, Поножи, Плащ, Пояс, Светлячок/Дужка, Амулет` + **5 слотов бижутерии**), одновременные пассивки утилит, автонадевание брони, блокировка ячеек `Alt + ЛКМ`, **каталог Облика («Облик»)** и **6-секционная статистика («Подробнее»)**.
+- **Деревянные вкладки справа от рюкзака:** **Броня → Сортировка → Древо умения → Вес** с новой иконкой **Иггдрасиля** и индикатором свободных очков талантов.
+- **Склад Мастерской:** Крафт, стройка и зачарование напрямую из ближайших сундуков + полная загрузка печей, костров, кухни и баллист по **`Shift + E`**.
+- **Ускоренный запуск:** Пропуск ванильной вступительной заставки, снятие `8с` задержки спавна и многопоточная предзагрузка мешей.
 
 ---
 

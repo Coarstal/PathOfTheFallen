@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using HarmonyLib;
 using Jotunn.Managers;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -246,9 +247,15 @@ namespace DvergrCasino
     public class CasinoNoticeBoardInteractable : MonoBehaviour, Interactable, Hoverable
     {
         private GameObject m_worldCanvasGo;
+        private TMP_Text m_boardHeaderTmp;
+        private TMP_Text m_boardBodyTmp;
         private UnityEngine.UI.Text m_boardHeaderText;
         private UnityEngine.UI.Text m_boardBodyText;
+        private static Material s_depthTestedSdfTextMat;
         private static Material s_depthTestedUiTextMat;
+        private string m_lastHeaderRendered = "";
+        private string m_lastBodyRendered = "";
+        private bool m_canvasCurrentlyVisible = true;
         private float m_refreshTimer;
 
         public static CasinoNoticeBoardInteractable CreateStandingBoard(Vector3 worldPos, Quaternion worldRot)
@@ -284,15 +291,19 @@ namespace DvergrCasino
             if (cam == null) cam = Camera.main;
             if (cam == null) return;
 
-            Vector3 boardFacePos = transform.TransformPoint(new Vector3(0f, 1.38f, 0.052f));
+            Vector3 boardFacePos = transform.TransformPoint(new Vector3(0f, 1.38f, 0.064f));
             Vector3 toCam = cam.transform.position - boardFacePos;
             float distSq = toCam.sqrMagnitude;
 
-            // Hide when behind the board slate or far away (> 16m); per-pixel ZTest LessEqual handles walls & doors!
-            bool visible = distSq <= (16f * 16f) &&
-                           (distSq < 0.001f || Vector3.Dot(toCam.normalized, transform.forward) > 0.01f);
-            if (m_worldCanvasGo.activeSelf != visible)
+            float maxDist = m_canvasCurrentlyVisible ? 16.6f : 16.0f;
+            float minDot = m_canvasCurrentlyVisible ? -0.02f : 0.02f;
+
+            // Hysteresis prevents rapid toggling at the edge; per-pixel ZTest LessEqual handles walls & doors!
+            bool visible = distSq <= (maxDist * maxDist) &&
+                           (distSq < 0.001f || Vector3.Dot(toCam.normalized, transform.forward) > minDot);
+            if (m_canvasCurrentlyVisible != visible || m_worldCanvasGo.activeSelf != visible)
             {
+                m_canvasCurrentlyVisible = visible;
                 m_worldCanvasGo.SetActive(visible);
             }
         }
@@ -306,7 +317,7 @@ namespace DvergrCasino
             Material matBrass = CasinoAssetAtlas.CreateValheimMaterial(
                 CasinoAssetAtlas.GetTexture("Tex_HammeredBrass.png", true), 0.82f, 0.72f, Color.white, Color.black);
             Material matSlateFace = CasinoAssetAtlas.CreateValheimMaterial(
-                Texture2D.whiteTexture, 0.14f, 0.32f, new Color(0.08f, 0.11f, 0.10f, 1f), new Color(0.02f, 0.04f, 0.03f, 1f));
+                Texture2D.whiteTexture, 0.0f, 0.04f, new Color(0.07f, 0.09f, 0.09f, 1f), Color.black);
 
             // Stepped Black-Marble & Brass Plinth Base
             AddBoxPart("PlinthLower", new Vector3(0f, 0.06f, 0f), new Vector3(1.16f, 0.12f, 0.44f), matMarble);
@@ -320,7 +331,7 @@ namespace DvergrCasino
 
             // Main Notice Board Backing & Dark Ledger Slate
             AddBoxPart("BoardOakBacking", new Vector3(0f, 1.38f, 0f), new Vector3(0.92f, 1.02f, 0.07f), matWood);
-            AddBoxPart("BoardLedgerSlate", new Vector3(0f, 1.38f, 0.038f), new Vector3(0.84f, 0.92f, 0.016f), matSlateFace);
+            AddBoxPart("BoardLedgerSlate", new Vector3(0f, 1.38f, 0.032f), new Vector3(0.84f, 0.92f, 0.016f), matSlateFace);
 
             // Hammered-Brass Top/Bottom/Side Framing Bars & Crown Crest
             AddBoxPart("BrassTopBar", new Vector3(0f, 1.90f, 0.02f), new Vector3(1.04f, 0.055f, 0.11f), matBrass);
@@ -388,13 +399,68 @@ namespace DvergrCasino
             return s_depthTestedUiTextMat;
         }
 
+        private static TMP_Text ResolveDonorSdfTmpText()
+        {
+            GameObject signPrefab = null;
+            if (ZNetScene.instance != null) signPrefab = ZNetScene.instance.GetPrefab("sign");
+            if (signPrefab == null && PrefabManager.Instance != null) signPrefab = PrefabManager.Instance.GetPrefab("sign");
+            if (signPrefab != null)
+            {
+                TMP_Text signTmp = signPrefab.GetComponentInChildren<TMP_Text>(true);
+                if (signTmp != null) return signTmp;
+            }
+            if (InventoryGui.instance != null && InventoryGui.instance.m_recipeDecription != null)
+            {
+                return InventoryGui.instance.m_recipeDecription;
+            }
+            return null;
+        }
+
+        private static Material GetOrCreateDepthTestedSdfMaterial(TMP_Text donorTmp)
+        {
+            if (s_depthTestedSdfTextMat != null) return s_depthTestedSdfTextMat;
+            if (donorTmp == null || donorTmp.fontSharedMaterial == null) return null;
+
+            s_depthTestedSdfTextMat = new Material(donorTmp.fontSharedMaterial);
+            s_depthTestedSdfTextMat.name = "CasinoBoardDepthTestedSDFText";
+            if (s_depthTestedSdfTextMat.HasProperty("_FaceColor"))
+            {
+                s_depthTestedSdfTextMat.SetColor("_FaceColor", Color.white);
+            }
+            if (s_depthTestedSdfTextMat.HasProperty("unity_GUIZTestMode"))
+            {
+                s_depthTestedSdfTextMat.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+            }
+            if (s_depthTestedSdfTextMat.HasProperty("_ZTest"))
+            {
+                s_depthTestedSdfTextMat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+            }
+            if (s_depthTestedSdfTextMat.HasProperty("_Sharpness"))
+            {
+                s_depthTestedSdfTextMat.SetFloat("_Sharpness", 0f);
+            }
+            return s_depthTestedSdfTextMat;
+        }
+
+        private static void StripExtraUiBehaviours(GameObject go)
+        {
+            if (go == null) return;
+            MonoBehaviour[] mbs = go.GetComponents<MonoBehaviour>();
+            for (int i = 0; i < mbs.Length; i++)
+            {
+                MonoBehaviour mb = mbs[i];
+                if (mb == null || mb is TMP_Text) continue;
+                UnityEngine.Object.DestroyImmediate(mb);
+            }
+        }
+
         private void BuildDepthTestedWorldCanvas()
         {
-            // Slate is 0.84m x 0.92m centered at (0, 1.38, 0.038), front face at z = 0.046.
-            // Place WorldSpace Canvas slightly in front of the slate (z = 0.050) rotated Y=180 so UI faces +Z!
+            // Slate is 0.84m x 0.92m centered at (0, 1.38, 0.032), front face at z = 0.040.
+            // Place WorldSpace Canvas 24mm forward (z = 0.064, inside z = 0.075 brass bar overhang) rotated Y=180 so UI faces +Z!
             m_worldCanvasGo = new GameObject("BoardWorldCanvas");
             m_worldCanvasGo.transform.SetParent(transform, false);
-            m_worldCanvasGo.transform.localPosition = new Vector3(0f, 1.38f, 0.050f);
+            m_worldCanvasGo.transform.localPosition = new Vector3(0f, 1.38f, 0.064f);
             m_worldCanvasGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             m_worldCanvasGo.transform.localScale = new Vector3(0.002f, 0.002f, 0.002f); // 400x440 px -> 0.80m x 0.88m
 
@@ -405,23 +471,85 @@ namespace DvergrCasino
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.sortingOrder = 0;
 
+            TMP_Text donorTmp = ResolveDonorSdfTmpText();
+            Material sdfMat = GetOrCreateDepthTestedSdfMaterial(donorTmp);
+
+            if (donorTmp != null && sdfMat != null)
+            {
+                // Crisp SDF TextMeshPro header (analytical AA + per-pixel ZTest LessEqual wall occlusion)
+                GameObject hdrGo = UnityEngine.Object.Instantiate(donorTmp.gameObject, m_worldCanvasGo.transform);
+                hdrGo.name = "BoardHeaderTmp";
+                hdrGo.SetActive(true);
+                StripExtraUiBehaviours(hdrGo);
+                RectTransform hdrRt = hdrGo.GetComponent<RectTransform>();
+                hdrRt.anchorMin = new Vector2(0f, 1f);
+                hdrRt.anchorMax = new Vector2(1f, 1f);
+                hdrRt.pivot = new Vector2(0.5f, 1f);
+                hdrRt.anchoredPosition = new Vector2(0f, -14f);
+                hdrRt.sizeDelta = new Vector2(-20f, 64f);
+                hdrRt.localScale = Vector3.one;
+
+                m_boardHeaderTmp = hdrGo.GetComponent<TMP_Text>();
+                m_boardHeaderTmp.fontSharedMaterial = sdfMat;
+                m_boardHeaderTmp.enableAutoSizing = false;
+                m_boardHeaderTmp.fontSize = 31f;
+                m_boardHeaderTmp.fontStyle = FontStyles.Bold;
+                m_boardHeaderTmp.alignment = TextAlignmentOptions.Center;
+                m_boardHeaderTmp.color = new Color(1.0f, 0.86f, 0.38f, 1f);
+                m_boardHeaderTmp.richText = true;
+                m_boardHeaderTmp.extraPadding = true;
+                m_boardHeaderTmp.raycastTarget = false;
+                m_boardHeaderTmp.textWrappingMode = TextWrappingModes.Normal;
+                m_boardHeaderTmp.overflowMode = TextOverflowModes.Overflow;
+                m_boardHeaderTmp.text = "";
+
+                // Crisp SDF TextMeshPro body occupying lower slate
+                GameObject bodyGo = UnityEngine.Object.Instantiate(donorTmp.gameObject, m_worldCanvasGo.transform);
+                bodyGo.name = "BoardBodyTmp";
+                bodyGo.SetActive(true);
+                StripExtraUiBehaviours(bodyGo);
+                RectTransform bodyRt = bodyGo.GetComponent<RectTransform>();
+                bodyRt.anchorMin = new Vector2(0f, 0f);
+                bodyRt.anchorMax = new Vector2(1f, 1f);
+                bodyRt.pivot = new Vector2(0.5f, 0.5f);
+                bodyRt.offsetMin = new Vector2(12f, 14f);
+                bodyRt.offsetMax = new Vector2(-12f, -78f);
+                bodyRt.localScale = Vector3.one;
+
+                m_boardBodyTmp = bodyGo.GetComponent<TMP_Text>();
+                m_boardBodyTmp.fontSharedMaterial = sdfMat;
+                m_boardBodyTmp.enableAutoSizing = false;
+                m_boardBodyTmp.fontSize = 26f;
+                m_boardBodyTmp.fontStyle = FontStyles.Normal;
+                m_boardBodyTmp.alignment = TextAlignmentOptions.Top;
+                m_boardBodyTmp.color = new Color(0.95f, 0.92f, 0.84f, 1f);
+                m_boardBodyTmp.richText = true;
+                m_boardBodyTmp.extraPadding = true;
+                m_boardBodyTmp.raycastTarget = false;
+                m_boardBodyTmp.lineSpacing = 4f;
+                m_boardBodyTmp.textWrappingMode = TextWrappingModes.Normal;
+                m_boardBodyTmp.overflowMode = TextOverflowModes.Truncate;
+                m_boardBodyTmp.text = "";
+                return;
+            }
+
+            // Fallback legacy UI.Text if no SDF TMP_Text donor exists
             Font valFont = CasinoUiBuilder.GetValheimFont();
             Material depthMat = GetDepthTestedWorldTextMaterial();
 
-            // Header Text near top of slate
-            GameObject hdrGo = new GameObject("BoardHeaderText", typeof(RectTransform));
-            hdrGo.transform.SetParent(m_worldCanvasGo.transform, false);
-            RectTransform hdrRt = hdrGo.GetComponent<RectTransform>();
-            hdrRt.anchorMin = new Vector2(0f, 1f);
-            hdrRt.anchorMax = new Vector2(1f, 1f);
-            hdrRt.pivot = new Vector2(0.5f, 1f);
-            hdrRt.anchoredPosition = new Vector2(0f, -14f);
-            hdrRt.sizeDelta = new Vector2(-20f, 64f);
+            GameObject fbHdrGo = new GameObject("BoardHeaderText", typeof(RectTransform));
+            fbHdrGo.transform.SetParent(m_worldCanvasGo.transform, false);
+            RectTransform fbHdrRt = fbHdrGo.GetComponent<RectTransform>();
+            fbHdrRt.anchorMin = new Vector2(0f, 1f);
+            fbHdrRt.anchorMax = new Vector2(1f, 1f);
+            fbHdrRt.pivot = new Vector2(0.5f, 1f);
+            fbHdrRt.anchoredPosition = new Vector2(0f, -14f);
+            fbHdrRt.sizeDelta = new Vector2(-20f, 64f);
 
-            m_boardHeaderText = hdrGo.AddComponent<UnityEngine.UI.Text>();
+            m_boardHeaderText = fbHdrGo.AddComponent<UnityEngine.UI.Text>();
             if (valFont != null) m_boardHeaderText.font = valFont;
             if (depthMat != null) m_boardHeaderText.material = depthMat;
-            m_boardHeaderText.fontSize = 32;
+            m_boardHeaderText.fontSize = 31;
             m_boardHeaderText.fontStyle = FontStyle.Bold;
             m_boardHeaderText.alignment = TextAnchor.MiddleCenter;
             m_boardHeaderText.color = new Color(1.0f, 0.86f, 0.38f, 1f);
@@ -430,19 +558,18 @@ namespace DvergrCasino
             m_boardHeaderText.horizontalOverflow = HorizontalWrapMode.Wrap;
             m_boardHeaderText.verticalOverflow = VerticalWrapMode.Overflow;
 
-            // Body Text occupying lower slate
-            GameObject bodyGo = new GameObject("BoardBodyText", typeof(RectTransform));
-            bodyGo.transform.SetParent(m_worldCanvasGo.transform, false);
-            RectTransform bodyRt = bodyGo.GetComponent<RectTransform>();
-            bodyRt.anchorMin = new Vector2(0f, 0f);
-            bodyRt.anchorMax = new Vector2(1f, 1f);
-            bodyRt.offsetMin = new Vector2(12f, 14f);
-            bodyRt.offsetMax = new Vector2(-12f, -78f);
+            GameObject fbBodyGo = new GameObject("BoardBodyText", typeof(RectTransform));
+            fbBodyGo.transform.SetParent(m_worldCanvasGo.transform, false);
+            RectTransform fbBodyRt = fbBodyGo.GetComponent<RectTransform>();
+            fbBodyRt.anchorMin = new Vector2(0f, 0f);
+            fbBodyRt.anchorMax = new Vector2(1f, 1f);
+            fbBodyRt.offsetMin = new Vector2(12f, 14f);
+            fbBodyRt.offsetMax = new Vector2(-12f, -78f);
 
-            m_boardBodyText = bodyGo.AddComponent<UnityEngine.UI.Text>();
+            m_boardBodyText = fbBodyGo.AddComponent<UnityEngine.UI.Text>();
             if (valFont != null) m_boardBodyText.font = valFont;
             if (depthMat != null) m_boardBodyText.material = depthMat;
-            m_boardBodyText.fontSize = 27;
+            m_boardBodyText.fontSize = 26;
             m_boardBodyText.fontStyle = FontStyle.Normal;
             m_boardBodyText.alignment = TextAnchor.UpperCenter;
             m_boardBodyText.color = new Color(0.95f, 0.92f, 0.84f, 1f);
@@ -455,19 +582,19 @@ namespace DvergrCasino
 
         public void Refresh3DText()
         {
-            if (m_boardHeaderText == null || m_boardBodyText == null) return;
+            if (m_boardHeaderTmp == null && m_boardHeaderText == null) return;
 
             long totalChips;
             List<CasinoPlayerLedgerEntry> list = CasinoLedgerSystem.ReadAllEntriesSorted(out totalChips);
             int rate = CasinoConfig.CoinsPerChip != null ? Mathf.Max(1, CasinoConfig.CoinsPerChip.Value) : 10;
             long totalCoins = totalChips * rate;
 
-            m_boardHeaderText.text = CasinoLocalization.Loc("$cas_board_3d_hdr");
+            string hdrText = CasinoLocalization.Loc("$cas_board_3d_hdr");
 
             StringBuilder sb = new StringBuilder(256);
             string totalSign = totalChips >= 0 ? "+" : "-";
             string totalHex = totalChips >= 0 ? "#FFD748" : "#58FF98";
-            sb.AppendFormat("<color={0}><b>{1}{2:N0}</b></color> {3}\n<size=21><color=#C8BEA4>({1}{4:N0} {5})</color></size>\n",
+            sb.AppendFormat("<color={0}><b>{1}{2:N0}</b></color> {3}\n<size=22><color=#C8BEA4>({1}{4:N0} {5})</color></size>\n",
                 totalHex, totalSign, Math.Abs(totalChips), CasinoLocalization.Loc("$cas_ui_chips"),
                 Math.Abs(totalCoins), CasinoLocalization.Loc("$cas_ui_coins"));
 
@@ -496,7 +623,21 @@ namespace DvergrCasino
                 }
             }
 
-            m_boardBodyText.text = sb.ToString().TrimEnd();
+            string bodyText = sb.ToString().TrimEnd();
+
+            if (!string.Equals(m_lastHeaderRendered, hdrText, StringComparison.Ordinal))
+            {
+                m_lastHeaderRendered = hdrText;
+                if (m_boardHeaderTmp != null) m_boardHeaderTmp.text = hdrText;
+                if (m_boardHeaderText != null) m_boardHeaderText.text = hdrText;
+            }
+
+            if (!string.Equals(m_lastBodyRendered, bodyText, StringComparison.Ordinal))
+            {
+                m_lastBodyRendered = bodyText;
+                if (m_boardBodyTmp != null) m_boardBodyTmp.text = bodyText;
+                if (m_boardBodyText != null) m_boardBodyText.text = bodyText;
+            }
         }
 
         public string GetHoverName()

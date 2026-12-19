@@ -40,7 +40,20 @@ namespace DvergrCasino
         {
             if (s_chipSprite == null)
             {
-                s_chipSprite = GenerateCasinoChipSprite(false);
+                Texture2D paintedTex = CasinoAssetAtlas.GetTexture("CasinoChip_Icon.png", false, false);
+                if (paintedTex != null && paintedTex != Texture2D.whiteTexture && paintedTex.width >= 64)
+                {
+                    s_chipSprite = Sprite.Create(
+                        paintedTex,
+                        new Rect(0f, 0f, paintedTex.width, paintedTex.height),
+                        new Vector2(0.5f, 0.5f),
+                        100f);
+                    s_chipSprite.name = "Spr_CasinoChip_Icon";
+                }
+                else
+                {
+                    s_chipSprite = GenerateCasinoChipSprite(false);
+                }
             }
             return s_chipSprite;
         }

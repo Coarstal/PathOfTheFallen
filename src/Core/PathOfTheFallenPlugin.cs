@@ -11,6 +11,8 @@ using CoarstalsEitrArmorMod;
 using CoarstalsEnemyOverhaul;
 using NoVegvisir;
 using DvergrCasino;
+using FinalMod.Homestead;
+using FinalMod.InventorySystem;
 
 namespace FinalMod
 {
@@ -21,7 +23,7 @@ namespace FinalMod
     {
         public const string PluginGUID = "com.coarstal.pathofthefallen";
         public const string PluginName = "Valheim - Path of the Fallen";
-        public const string PluginVersion = "1.2.0";
+        public const string PluginVersion = "1.2.1";
 
         internal static ManualLogSource ModLogger;
         private Harmony m_harmony;
@@ -41,51 +43,77 @@ namespace FinalMod
             EnemyOverhaulModule.BindConfigs(Config);
             NoVegvisirPlugin.BindConfigs(Config);
             CasinoModule.BindConfigs(Config);
+            HomesteadModule.BindConfigs(Config);
+            InventorySystemModule.BindConfigs(Config);
 
             m_harmony = new Harmony(PluginGUID);
 
-            // Initialize & patch only enabled modules
+            // Initialize enabled modules and collect namespaces for single-pass Harmony patching
+            List<string> enabledNamespaces = new List<string>();
+
+            if (FinalModulesConfig.EnableFastStartup.Value)
+            {
+                enabledNamespaces.Add("FinalMod.FastStartup");
+            }
+
             if (FinalModulesConfig.EnableRPClasses.Value)
             {
                 RPClassesModule.Init(Logger);
-                PatchModuleNamespace(m_harmony, "CoarstalsRPClasses");
+                enabledNamespaces.Add("CoarstalsRPClasses");
             }
 
             if (FinalModulesConfig.EnableWeaponAttributes.Value)
             {
                 WeaponAttributesPlugin.Init(Logger);
-                PatchModuleNamespace(m_harmony, "WeaponAttributesMod");
+                enabledNamespaces.Add("WeaponAttributesMod");
             }
 
             if (FinalModulesConfig.EnableWeaponPack.Value)
             {
                 NewDualAxesPlugin.Init(Logger);
-                PatchModuleNamespace(m_harmony, "NewDualAxesMod");
+                enabledNamespaces.Add("NewDualAxesMod");
             }
 
             if (FinalModulesConfig.EnableEitrArmor.Value)
             {
                 CoarstalsEitrArmorPlugin.Init(Logger);
-                PatchModuleNamespace(m_harmony, "CoarstalsEitrArmorMod");
+                enabledNamespaces.Add("CoarstalsEitrArmorMod");
             }
 
             if (FinalModulesConfig.EnableEnemyOverhaul.Value)
             {
                 EnemyOverhaulModule.Init(Logger);
-                PatchModuleNamespace(m_harmony, "CoarstalsEnemyOverhaul");
+                enabledNamespaces.Add("CoarstalsEnemyOverhaul");
             }
 
             if (FinalModulesConfig.EnableNoVegvisir.Value)
             {
                 NoVegvisirPlugin.Init(Logger);
-                PatchModuleNamespace(m_harmony, "NoVegvisir");
+                enabledNamespaces.Add("NoVegvisir");
             }
 
             if (FinalModulesConfig.EnableDvergrCasino.Value)
             {
                 CasinoModule.Init(Logger);
-                PatchModuleNamespace(m_harmony, "DvergrCasino");
+                enabledNamespaces.Add("DvergrCasino");
             }
+
+            if (FinalModulesConfig.EnableHomesteadFarming.Value ||
+                FinalModulesConfig.EnableFreeBuilding.Value ||
+                FinalModulesConfig.EnableEnhancedWisplight.Value)
+            {
+                HomesteadModule.Init(Logger);
+                enabledNamespaces.Add("FinalMod.Homestead");
+            }
+
+            if (FinalModulesConfig.EnableExtendedInventory.Value ||
+                FinalModulesConfig.EnableWorkshopChestCrafting.Value)
+            {
+                InventorySystemModule.Init(Logger);
+                enabledNamespaces.Add("FinalMod.InventorySystem");
+            }
+
+            PatchModuleNamespacesSinglePass(m_harmony, enabledNamespaces);
 
             Logger.LogInfo(string.Format("{0} v{1} loaded successfully!", PluginName, PluginVersion));
         }
@@ -100,6 +128,14 @@ namespace FinalMod
             {
                 CasinoModule.UpdateTick();
             }
+            if (HomesteadModule.IsAnySubSystemEnabled)
+            {
+                HomesteadModule.UpdateTick();
+            }
+            if (InventorySystemModule.IsAnySubSystemEnabled)
+            {
+                InventorySystemModule.UpdateTick();
+            }
         }
 
         private void OnDestroy()
@@ -110,6 +146,8 @@ namespace FinalMod
             CoarstalsEitrArmorPlugin.Shutdown();
             EnemyOverhaulModule.Shutdown();
             CasinoModule.Shutdown();
+            HomesteadModule.Shutdown();
+            InventorySystemModule.Shutdown();
 
             if (m_harmony != null)
             {
@@ -124,17 +162,26 @@ namespace FinalMod
             return RPClassEvolutionManager.HasBeggarNode(buyer, RPClassEvolutionManager.NodeB2);
         }
 
-        private static void PatchModuleNamespace(Harmony harmony, string targetNamespace)
+        private static void PatchModuleNamespacesSinglePass(Harmony harmony, List<string> targetNamespaces)
         {
-            if (harmony == null || string.IsNullOrEmpty(targetNamespace)) return;
+            if (harmony == null || targetNamespaces == null || targetNamespaces.Count == 0) return;
+
+            Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < targetNamespaces.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(targetNamespaces[i]))
+                {
+                    counts[targetNamespaces[i]] = 0;
+                }
+            }
 
             Type[] allTypes = AccessTools.GetTypesFromAssembly(typeof(PathOfTheFallenPlugin).Assembly);
-            int patchedClasses = 0;
-
             for (int i = 0; i < allTypes.Length; i++)
             {
                 Type t = allTypes[i];
-                if (t == null || t.Namespace != targetNamespace) continue;
+                if (t == null || string.IsNullOrEmpty(t.Namespace)) continue;
+                int prevCount;
+                if (!counts.TryGetValue(t.Namespace, out prevCount)) continue;
 
                 try
                 {
@@ -142,7 +189,7 @@ namespace FinalMod
                     if (harmonyAttrs != null && harmonyAttrs.Count > 0)
                     {
                         new PatchClassProcessor(harmony, t).Patch();
-                        patchedClasses++;
+                        counts[t.Namespace] = prevCount + 1;
                     }
                 }
                 catch (Exception ex)
@@ -156,7 +203,13 @@ namespace FinalMod
 
             if (ModLogger != null)
             {
-                ModLogger.LogInfo(string.Format("[PathOfTheFallen] Patched {0} Harmony class(es) in namespace '{1}'.", patchedClasses, targetNamespace));
+                for (int i = 0; i < targetNamespaces.Count; i++)
+                {
+                    string ns = targetNamespaces[i];
+                    if (string.IsNullOrEmpty(ns)) continue;
+                    int patchedClasses = counts[ns];
+                    ModLogger.LogInfo(string.Format("[PathOfTheFallen] Patched {0} Harmony class(es) in namespace '{1}'.", patchedClasses, ns));
+                }
             }
         }
     }

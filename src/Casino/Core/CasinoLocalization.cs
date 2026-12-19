@@ -36,7 +36,7 @@ namespace DvergrCasino
                 { "cas_location_name", "House of Vegasir" },
                 { "cas_pin_name", "Dvergr Casino" },
                 { "cas_item_chip", "Dvergr Casino Chip" },
-                { "cas_item_chip_desc", "A heavy gold-inlaid black marble gaming token minted by <color=#FFD700>Vegasir</color> in the Mistlands.\n• Exchangeable 1:1 at the 1st-floor Cashier (<color=#FFD700>1 Chip = {0} Coins</color>)\n• Wagered on the 2nd floor at Roulette, Blackjack, Poker, Dice & Slots\n• Accepted on the 3rd floor by <color=#FF6666>Hazardor</color> for Blessed Idols & Idols of Destruction." },
+                { "cas_item_chip_desc", "A heavy gold-inlaid black marble gaming token minted by <color=#FFD700>Vegasir</color> in the Mistlands.\n• Exchangeable 1:1 at Vegasir's Cashier (<color=#FFD700>1 Chip = {0} Coins</color>)\n• Wagered in the gaming hall at Roulette, Blackjack, Poker, Monopoly & Slots\n• Accepted by <color=#FF6666>Hazardor</color> at the Relic Counter for Sacred Idols, Trophies & Gemstones." },
 
                 // 3 NPCs
                 { "cas_npc_vegasir", "Vegasir" },
@@ -52,12 +52,12 @@ namespace DvergrCasino
                 // NPC Ambient Barks
                 { "cas_bark_vegasir_1", "Leave your weapons at the threshold, traveller. Inside my dome, only gold speaks!" },
                 { "cas_bark_vegasir_2", "Ten coins to a chip, ten coins back — the fairest vault in all the Mistlands." },
-                { "cas_bark_vegasir_3", "Win big upstairs and climb to the third floor... Hazardor keeps relics worthy of Odin." },
+                { "cas_bark_vegasir_3", "Win big at the tables and visit Hazardor's counter across the hall... he keeps relics worthy of Odin." },
                 { "cas_bark_croupir_1", "Place your chips! Thirty-seven pockets on the wheel, and fortune favours the bold!" },
-                { "cas_bark_croupir_2", "Pull up a stool with your companions — Poker, Twenty-One, Dice, or the Eitr Slots!" },
+                { "cas_bark_croupir_2", "Pull up a stool with your companions — Poker, Twenty-One, Monopoly, or the Eitr Slots!" },
                 { "cas_bark_croupir_3", "The wheel turns for jarl and beggar alike!" },
                 { "cas_bark_croupir_bigwin", "By Odin's beard! {0} just won {1} chips at {2}!" },
-                { "cas_bark_hazardor_1", "Coins mean nothing up here. Bring me Vegasir's chips if you seek the Idols." },
+                { "cas_bark_hazardor_1", "Coins mean nothing at my counter. Bring me Vegasir's chips if you seek the Idols." },
                 { "cas_bark_hazardor_2", "When my stock of a realm runs dry, only the blood of its Forsaken Lord draws new relics forth." },
                 { "cas_bark_hazardor_3", "Blessed gold to spare your blade... crimson Destruction to defy failure itself." },
 
@@ -90,7 +90,7 @@ namespace DvergrCasino
                 { "cas_ui_board", "Board" },
                 { "cas_ui_your_hand", "Your Hand" },
                 { "cas_ui_not_enough_coins", "Not enough Coins!" },
-                { "cas_ui_not_enough_chips", "Not enough Casino Chips! Exchange Coins on the 1st floor." },
+                { "cas_ui_not_enough_chips", "Not enough Casino Chips! Exchange Coins at Vegasir's Cashier." },
                 { "cas_ui_max_bet_msg", "Maximum table bet reached ({0} Chips)!" },
                 { "cas_ui_inv_full", "Not enough room in your inventory!" },
                 { "cas_msg_pvp_blocked", "Violence is forbidden inside Vegasir's Sanctuary!" },
@@ -203,7 +203,7 @@ namespace DvergrCasino
                 { "cas_board_row_burned_fmt", "<color=#FF7868>Burned: <b>{0:N0}</b> Chips</color>  <size=13><color=#FFD868>(Casino +{1:N0} Coins)</color></size>" },
                 { "cas_board_row_beating_fmt", "<color=#58FF98>Beating House: <b>+{0:N0}</b> Chips</color>  <size=13><color=#B8F0D0>({1:N0} Coins)</color></size>" },
                 { "cas_board_row_even", "<color=#D8D0B8>Break-even (0 Chips)</color>" },
-                { "cas_board_empty", "No wagers have been settled yet. Sit at the 2nd-floor tables to test your luck!" },
+                { "cas_board_empty", "No wagers have been settled yet. Sit at the gaming tables in the hall to test your luck!" },
 
                 // Biome & Boss Labels for Shop
                 { "cas_biome_t0", "Meadows (Wooden)" },
@@ -440,7 +440,7 @@ namespace DvergrCasino
                 { "cas_location_name", "Игорный дом Вегасира" },
                 { "cas_pin_name", "Казино двергов" },
                 { "cas_item_chip", "Фишка казино двергов" },
-                { "cas_item_chip_desc", "Увесистый жетон из чёрного мрамора с золотой чеканкой <color=#FFD700>Вегасира</color>.\n• Обменивается 1:1 в кассе на 1-м этаже (<color=#FFD700>1 фишка = {0} монет</color>)\n• Ставится в играх на 2-м этаже (Рулетка, Блэкджек, Покер, Монополия и Слоты)\n• Принимается <color=#FF6666>Азартором</color> на 3-м этаже в оплату Благословенных идолов и Идолов Разрушения." },
+                { "cas_item_chip_desc", "Увесистый жетон из чёрного мрамора с золотой чеканкой <color=#FFD700>Вегасира</color>.\n• Обменивается 1:1 в кассе Вегасира (<color=#FFD700>1 фишка = {0} монет</color>)\n• Ставится за столами в зале казино (Рулетка, Блэкджек, Покер, Монополия и Слоты)\n• Принимается <color=#FF6666>Азартором</color> у прилавка реликвий за священные идолы, трофеи и самоцветы." },
 
                 // 3 НПС
                 { "cas_npc_vegasir", "Вегасир" },
@@ -456,7 +456,7 @@ namespace DvergrCasino
                 // Реплики НПС
                 { "cas_bark_vegasir_1", "Оставь топор у порога, викинг! Под моим куполом звенят только монеты и фишки!" },
                 { "cas_bark_vegasir_2", "Десять монет за фишку, десять монет обратно — честнее кассы в Десятом мире не сыщешь." },
-                { "cas_bark_vegasir_3", "Сорвёшь куш на втором этаже — поднимайся на третий к Азартору. Его идолы спасают лучшее снаряжение." },
+                { "cas_bark_vegasir_3", "Сорвёшь куш за столами — загляни к прилавку Азартора в соседнем углу зала. Его идолы спасают лучшее снаряжение." },
                 { "cas_bark_croupir_1", "Делайте ставки, господа викинги! Тридцать семь секторов — и пусть Один направит шарик!" },
                 { "cas_bark_croupir_2", "Садитесь за столы всей дружиной: Покер, Блэкджек, Монополия или наш эйтр-автомат в углу!" },
                 { "cas_bark_croupir_3", "Колесо фортуны крутится одинаково и для ярла, и для бродяги!" },
@@ -494,7 +494,7 @@ namespace DvergrCasino
                 { "cas_ui_board", "Стол" },
                 { "cas_ui_your_hand", "Ваши карты" },
                 { "cas_ui_not_enough_coins", "Недостаточно золотых монет!" },
-                { "cas_ui_not_enough_chips", "Не хватает фишек казино! Обменяйте монеты у Вегасира на 1-м этаже." },
+                { "cas_ui_not_enough_chips", "Не хватает фишек казино! Обменяйте монеты в кассе у Вегасира." },
                 { "cas_ui_max_bet_msg", "Достигнут лимит ставки стола ({0} фишек)!" },
                 { "cas_ui_inv_full", "В инвентаре нет свободного места!" },
                 { "cas_msg_pvp_blocked", "Под куполом казино Вегасира кровопролитие запрещено!" },
@@ -607,7 +607,7 @@ namespace DvergrCasino
                 { "cas_board_row_burned_fmt", "<color=#FF7868>Прогорел: <b>{0:N0}</b> фишек</color>  <size=13><color=#FFD868>(Казино +{1:N0} монет)</color></size>" },
                 { "cas_board_row_beating_fmt", "<color=#58FF98>Обыграл казино: <b>+{0:N0}</b> фишек</color>  <size=13><color=#B8F0D0>({1:N0} монет)</color></size>" },
                 { "cas_board_row_even", "<color=#D8D0B8>При своих (0 фишек)</color>" },
-                { "cas_board_empty", "Пока ни один викинг не оставил фишки за столами. Садитесь за игру на 2-м этаже!" },
+                { "cas_board_empty", "Пока ни один викинг не оставил фишки за столами. Садитесь за любой стол в зале казино!" },
 
                 // Названия тиров и боссов
                 { "cas_biome_t0", "Луга (Деревянный)" },

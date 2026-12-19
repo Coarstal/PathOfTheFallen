@@ -71,6 +71,35 @@ namespace DvergrCasino
             return false;
         }
 
+        /// <summary>
+        /// Checks whether `worldPos` lies inside the physical 3-story Casino building footprint
+        /// (blueprint bounds X=[-12.37..+12.38], Z=[-12.41..+12.39], Y=[-4..+17.50]),
+        /// leaving the outer 12.9m..23.0m Sanctuary Dome courtyard open for player portals & chests.
+        /// </summary>
+        public static bool IsPositionInsideAnyCasinoBuilding(Vector3 worldPos, float extraMargin = 0.45f)
+        {
+            float halfExtent = 12.45f + extraMargin;
+            for (int i = s_activeDomes.Count - 1; i >= 0; i--)
+            {
+                CasinoSanctuaryDome d = s_activeDomes[i];
+                if (d == null)
+                {
+                    s_activeDomes.RemoveAt(i);
+                    continue;
+                }
+
+                Vector3 local = Quaternion.Inverse(d.transform.rotation) * (worldPos - d.transform.position);
+                if (Mathf.Abs(local.x) <= halfExtent &&
+                    Mathf.Abs(local.z) <= halfExtent &&
+                    local.y >= -6.0f &&
+                    local.y <= 19.5f)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public static CasinoSanctuaryDome GetNearestActiveDome(Vector3 fromPos)
         {
             CasinoSanctuaryDome best = null;
@@ -92,6 +121,11 @@ namespace DvergrCasino
         private void Awake()
         {
             m_configuredRadius = CasinoConfig.BarrierRadius != null ? CasinoConfig.BarrierRadius.Value : 23f;
+            Location loc = GetComponent<Location>();
+            if (loc != null)
+            {
+                loc.m_noBuild = false;
+            }
             BuildDomeVisualsAndDemister();
         }
 
@@ -371,8 +405,14 @@ namespace DvergrCasino
                 target.GetComponentInChildren<MineRock5>(false) != null ||
                 target.GetComponentInChildren<MineRock>(false) != null;
 
-            // Protect player-built Hammer Pieces (unless someone somehow flagged a rock/root)
+            // Protect player-built Hammer/Cultivator pieces and any player-created ZDOs in the courtyard
             if (!isNaturalRockRootOrTree && target.GetComponent<Piece>() != null)
+            {
+                return;
+            }
+            ZNetView creatorCheckNv = target.GetComponent<ZNetView>();
+            if (creatorCheckNv != null && creatorCheckNv.IsValid() && creatorCheckNv.GetZDO() != null &&
+                creatorCheckNv.GetZDO().GetLong(ZDOVars.s_creator, 0L) != 0L)
             {
                 return;
             }
@@ -776,6 +816,11 @@ namespace DvergrCasino
         {
             return CasinoSanctuaryDome.IsPositionInsideAnyCasinoDome(worldPos, extraMargin);
         }
+
+        public static bool IsPositionInsideAnyCasinoBuilding(Vector3 worldPos, float extraMargin = 0.45f)
+        {
+            return CasinoSanctuaryDome.IsPositionInsideAnyCasinoBuilding(worldPos, extraMargin);
+        }
     }
 
     // ========================================================================
@@ -884,7 +929,7 @@ namespace DvergrCasino
         public static void Postfix(Vector3 point, ref bool __result)
         {
             if (__result || !CasinoModule.IsActive) return;
-            if (CasinoSanctuaryDome.IsPositionInsideAnyCasinoDome(point, 0.25f))
+            if (CasinoSanctuaryDome.IsPositionInsideAnyCasinoBuilding(point, 0.45f))
             {
                 __result = true;
             }

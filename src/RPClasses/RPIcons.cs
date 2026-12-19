@@ -25,6 +25,7 @@ namespace CoarstalsRPClasses
         private static Sprite s_hudSorcererFreeCastIcon;
         private static Sprite s_hudThiefSunIcon;
         private static Sprite s_hudThiefMoonIcon;
+        private static Sprite s_skillTreeHudIcon;
 
         public static Sprite GetClassIcon(RPClassType cls)
         {
@@ -159,6 +160,15 @@ namespace CoarstalsRPClasses
                 }
             }
             return s_rebirthScrollIcon;
+        }
+
+        public static Sprite GetSkillTreeHudIcon()
+        {
+            if (s_skillTreeHudIcon == null)
+            {
+                s_skillTreeHudIcon = LoadEmbeddedEvolutionSprite("RPIcon_skill_tree.png");
+            }
+            return s_skillTreeHudIcon;
         }
 
         public static Sprite GetHudArmorShieldIcon()

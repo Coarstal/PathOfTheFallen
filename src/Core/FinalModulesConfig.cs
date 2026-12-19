@@ -14,6 +14,12 @@ namespace FinalMod
         public static ConfigEntry<bool> EnableEnemyOverhaul;
         public static ConfigEntry<bool> EnableNoVegvisir;
         public static ConfigEntry<bool> EnableDvergrCasino;
+        public static ConfigEntry<bool> EnableHomesteadFarming;
+        public static ConfigEntry<bool> EnableFreeBuilding;
+        public static ConfigEntry<bool> EnableEnhancedWisplight;
+        public static ConfigEntry<bool> EnableExtendedInventory;
+        public static ConfigEntry<bool> EnableWorkshopChestCrafting;
+        public static ConfigEntry<bool> EnableFastStartup;
 
         public static void Bind(ConfigFile config)
         {
@@ -59,7 +65,43 @@ namespace FinalMod
                 SectionName,
                 "EnableDvergrCasino",
                 true,
-                new ConfigDescription("Включить модуль 3-этажного Казино двергов в Туманных землях (DvergrCasino: Вегасир 1-й этаж, Крупьир и мультиплеерные игры 2-й этаж, лавка Священных Идолов Азартора 3-й этаж).", null, adminAttr));
+                new ConfigDescription("Включить модуль Казино двергов в Туманных землях (DvergrCasino: Касса и Банк Вегасира, Крупьир и 5 мультиплеерных 3D-игр, Лавка Священных Идолов Азартора).", null, adminAttr));
+
+            EnableHomesteadFarming = config.Bind(
+                SectionName,
+                "EnableHomesteadFarming",
+                true,
+                new ConfigDescription("Включить модуль расширенного земледелия и флоры Культиватора (посадка ягодных кустов, грибов, трав, редких и декоративных деревьев, рост культур по 30 мин. в любом биоме, удаление спавнеров веток/камней навсегда).", null, adminAttr));
+
+            EnableFreeBuilding = config.Bind(
+                SectionName,
+                "EnableFreeBuilding",
+                true,
+                new ConfigDescription("Включить модуль свободного строительства в обычных/очищенных подземельях, у защищённых локаций и во внешнем дворе купола Казино (с защитой здания Казино и активных Проклятых подземелий).", null, adminAttr));
+
+            EnableEnhancedWisplight = config.Bind(
+                SectionName,
+                "EnableEnhancedWisplight",
+                true,
+                new ConfigDescription("Включить модуль увеличенного радиуса рассеивания тумана для Светлячка, меча Туманника и Факелов светлячка.", null, adminAttr));
+
+            EnableExtendedInventory = config.Bind(
+                SectionName,
+                "EnableExtendedInventory",
+                true,
+                new ConfigDescription("Включить модуль панели снаряжения и бижутерии (5 слотов брони + 5 слотов бижутерии L2 в едином окне с Ремеслом, Рунный замок Alt+ЛКМ, Сортировка, Летопись Героя и Иллюзия Валькирии).", null, adminAttr));
+
+            EnableWorkshopChestCrafting = config.Bind(
+                SectionName,
+                "EnableWorkshopChestCrafting",
+                true,
+                new ConfigDescription("Включить модуль Склада Мастерской (автоматический крафт, стройка, зачарование душ и загрузка печей/костров/кухни/баллист напрямую из ближайших сундуков + загрузка до максимума по Shift+E).", null, adminAttr));
+
+            EnableFastStartup = config.Bind(
+                SectionName,
+                "EnableFastStartup",
+                true,
+                new ConfigDescription("Включить ускоренный запуск Valheim и вход в мир (пропуск ванильной вступительной записи и логотипов при запуске, снятие искусственной 8-секундной задержки спавна и многопоточная предзагрузка 3D-мешей).", null, adminAttr));
         }
     }
 }

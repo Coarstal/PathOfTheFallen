@@ -173,11 +173,10 @@ namespace DvergrCasino
                 CustomLocation customLoc = new CustomLocation(s_locationContainer, false, locCfg);
                 ZoneManager.Instance.AddCustomLocation(customLoc);
 
-                // Configure vanilla Location fields for discover banner & no-build protection
+                // Configure vanilla Location fields for discover banner (no-build is enforced strictly on the building box so the 12.9m..23m dome courtyard allows portals/chests!)
                 if (customLoc.Location != null)
                 {
-                    customLoc.Location.m_noBuild = true;
-                    customLoc.Location.m_noBuildRadiusOverride = CasinoConfig.BarrierRadius != null ? CasinoConfig.BarrierRadius.Value : 23f;
+                    customLoc.Location.m_noBuild = false;
                     customLoc.Location.m_clearArea = true;
                     customLoc.Location.m_discoverLabel = "$cas_location_name";
                     customLoc.Location.m_applyRandomDamage = false;
