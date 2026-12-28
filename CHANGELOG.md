@@ -1,6 +1,28 @@
 # Changelog — Valheim: Path of the Fallen
 
-All notable changes to **Path of the Fallen** (`com.coarstal.pathofthefallen`) from `v1.0.0` onward are documented in this file (in both **English** and **Russian**).
+All notable changes to **Path of the Fallen** from `v1.0.0` onward are documented in this file (in both **English** and **Russian**).
+
+---
+
+## [1.2.4] — 2026-12-28
+
+### English
+- **Zaken's Ship Module Integrated (`[00. Modules] -> EnableZakenShip`, `[13. Zaken Ship]`):**
+  - Merged the persistent world-roaming ghost ship Epic Boss **Zaken's Ship** (commanded by **Immortal Zaken** with 4 Lineage 2 undead companions, Candle Barrel puzzle, naval cannon chase, grappling boarding chains, lootable supply barrels, 60s sinking window, and original L2 audio).
+  - Added **Zaken's Earring** (`20%` drop from Zaken's Chest) and **Immortal Zaken's Earring** (`5%` drop from Zaken's Chest) with articulated 3D ear-worn pendulum visuals, passive stats applied silently via Harmony `SEMan` patches (no HUD StatusEffect icon/text), and Forge-of-Potential-exclusive upgrading up to **`+12`** (ready for dedicated future Earring Idols).
+  - Overhauled all 20 ship supply barrels into 6 themed cargo archetypes (Foundry, Munitions, Galley & Spices, Rigging & Sea, Contraband, Mistlands Alchemy — richer in the Great Cabin) and upgraded Zaken's Chest into a high-value Mistlands hoard (Coins, Casino Chips, jewels, guaranteed Sacred Idol & regional Forge Idols, Mistlands arcane materials, naval feasts, enchantment trophies, elite meads, Soul Crystal, Rebirth Scroll, post-Fader Ashlands gemstone), with automatic floating-chest rescue of any unlooted items when the ship sinks.
+  - Added the 3D **Cursed Compass of Zaken** (`PotF_ZakenSeaChart`, sculpted brass-and-iron Blender model with runic cyan dial, live magnetic needle pointing toward Zaken's Ship when dropped, and studio-rendered `256×256` icon) sold after Bonemass is defeated by **Haldor** and **Hildir** (`1500` Coins) and **Vegasir** in the Dvergr Casino (`150` Casino Chips, Beggar discount applies). Zaken's Ship roaming map area stays hidden until the player carries the compass or attunes it permanently via Right-Click.
+  - Fixed the Great Cabin / Poop Deck floor collider gap beside Zaken's Chest, switched the floating chest to 5-point live ocean wave buoyancy (`Floating.GetLiquidLevel`, `-0.44m` draft), and added wood-splinter crumble VFX (`sfx_wood_destroyed`, `vfx_SawDust`, debris burst) as soon as either chest is emptied.
+  - Cleaned legacy plugin/ship/boss log strings and switched plugin GUID to `com.valheim.pathofthefallen` (with automatic config migration from the previous file).
+
+### Русский
+- **Интегрирован модуль «Корабль Закена» (`[00. Modules] -> EnableZakenShip`, `[13. Zaken Ship]`):**
+  - В основной мод вшит мировой морской босс **«Корабль Закена»** (капитан **Бессмертный Закен**, 4 вида нежити-компаньонов из Lineage 2, загадка 12 бочек со свечами, морской бой с пушками и абордажными цепями, лутаемые корабельные бочки, 60-сек. таймер затопления и оригинальный звук L2).
+  - Добавлены **«Серьга Закена»** (шанс выпадения из Сундука Закена **`20%`**) и **«Серьга Бессмертного Закена»** (**`5%`**) с физикой подвеса на ушах, пассивными статами напрямую через `SEMan` (без иконки/текста эффекта в HUD) и улучшением исключительно в Кузнице возможностей до **`+12`** под отдельные будущие идолы.
+  - Переработан лут всех 20 корабельных бочек по 6 тематическим категориям груза (кузница/руда, боеприпасы, камбуз/пряности, такелаж/море, контрабанда, оккультный груз Туманных земель; бочки в каюте Закена богаче и не бывают пустыми), а Сундук Закена наполнен ценным кладом (монеты, фишки казино, драгоценности, гарантированный Священный идол и обычные идолы закалки, редкие ресурсы Туманных земель, морские пиры, трофеи для чар, элитный мёд, Кристалл души, Свиток Перерождения и камень Пепельных земель после Фейдера) с авто-спасением незабранного лута во всплывающий сундук при затоплении корабля.
+  - Добавлен 3D-предмет **«Проклятый компас Закена»** (`PotF_ZakenSeaChart`, модель из Blender с латунным корпусом, тёмным железом, руническим циферблатом, живой магнитной стрелкой, поворачивающейся к Кораблю Закена на земле, и рендер-иконкой `256×256`), продающийся после победы над Массой Костей у **Хальдора** и **Хильдир** (`1500` монет) и у **Вегасира** в Казино Двергов (`150` фишек, работает скидка Нищего). Блуждающий круг поиска Корабля Закена на карте мира скрыт, пока игрок не держит компас в инвентаре или не настроится на него навсегда через ПКМ.
+  - Закрыта дыра в коллайдере пола каюты Закена и верхней кормовой палубы, плавающий сундук переведён на 5-точечный замер реальных океанских волн (`Floating.GetLiquidLevel`, осадка `-0.44 м`), а при опустошении (в том числе по «Взять всё») оба сундука рассыпаются на доски, железные полосы и искры с эффектами `sfx_wood_destroyed` и `vfx_SawDust`.
+  - Убраны упоминания ника автора и старые названия корабля/босса из логов, конфига, команд и метаданных; GUID обновлён на `com.valheim.pathofthefallen` с автоматической миграцией конфига.
 
 ---
 

@@ -40,6 +40,9 @@ namespace DvergrCasino
         private static Text s_buyHdrText;
         private static Text s_sellHdrText;
         private static Text s_customOpenBtnText;
+        private static RectTransform s_exchangeCustomBtnRect;
+        private static Button s_buyZakenChartBtn;
+        private static Text s_buyZakenChartBtnText;
         private static readonly int[] QuickAmounts = new int[] { 1, 10, 100, 500 };
         private static readonly Text[] s_buyBtnLabels = new Text[5];
         private static readonly Text[] s_sellBtnLabels = new Text[5];
@@ -304,6 +307,26 @@ namespace DvergrCasino
                     s_sellBtnLabels[4].text = string.Format("{0}\n<size=14><color=#FFE670>(+{1:N0})</color></size>",
                         CasinoLocalization.Loc("$cas_cash_btn_sell_max"), chips * rate);
                 }
+
+                bool showChart = FinalMod.Pirates.PiratesModule.IsActive && FinalMod.Pirates.ZakenSeaChartSystem.IsChartUnlockedInWorld();
+                if (s_buyZakenChartBtn != null)
+                {
+                    s_buyZakenChartBtn.gameObject.SetActive(showChart);
+                }
+                if (s_exchangeCustomBtnRect != null)
+                {
+                    s_exchangeCustomBtnRect.anchoredPosition = showChart ? new Vector2(-209f, -210f) : new Vector2(0f, -210f);
+                    s_exchangeCustomBtnRect.sizeDelta = showChart ? new Vector2(402f, 54f) : new Vector2(440f, 54f);
+                }
+                if (showChart && s_buyZakenChartBtn != null && s_buyZakenChartBtnText != null)
+                {
+                    int chartChips = FinalMod.Pirates.ZakenSeaChartSystem.GetCasinoChipPrice(local);
+                    s_buyZakenChartBtn.interactable = (chips >= chartChips);
+                    string tok = FinalMod.Pirates.ZakenSeaChartSystem.HasLearnedSeaChart(local)
+                        ? "$pir_vegasir_chart_owned"
+                        : "$pir_vegasir_chart_buy";
+                    s_buyZakenChartBtnText.text = FinalMod.Pirates.PiratesLocalization.LocFmt(tok, chartChips);
+                }
             }
             else
             {
@@ -510,6 +533,45 @@ namespace DvergrCasino
             local.Message(MessageHud.MessageType.Center, msg);
         }
 
+        private static void ExecuteBuyZakenChart()
+        {
+            Player local = Player.m_localPlayer;
+            if (local == null) return;
+
+            int chartChips = FinalMod.Pirates.ZakenSeaChartSystem.GetCasinoChipPrice(local);
+            long chips = CasinoChipSystem.CountChipsLong(local);
+            if (chips < chartChips)
+            {
+                string noChips = CasinoLocalization.Loc("$cas_ui_not_enough_chips");
+                s_feedbackText.text = "<color=#FF6868>" + noChips + "</color>";
+                local.Message(MessageHud.MessageType.Center, noChips);
+                return;
+            }
+
+            if (!FinalMod.Pirates.ZakenSeaChartSystem.CanAddChartToPlayer(local))
+            {
+                string fullMsg = FinalMod.Pirates.PiratesLocalization.Loc("$pir_vegasir_chart_inv_full");
+                s_feedbackText.text = "<color=#FF6868>" + fullMsg + "</color>";
+                local.Message(MessageHud.MessageType.Center, fullMsg);
+                return;
+            }
+
+            if (!CasinoChipSystem.TrySpendChipsLong(local, chartChips))
+            {
+                string noChips = CasinoLocalization.Loc("$cas_ui_not_enough_chips");
+                s_feedbackText.text = "<color=#FF6868>" + noChips + "</color>";
+                local.Message(MessageHud.MessageType.Center, noChips);
+                return;
+            }
+
+            FinalMod.Pirates.ZakenSeaChartSystem.GiveSeaChartToPlayer(local, false);
+            CasinoMusicAndSfx.PlayWinChime(local.transform.position, false);
+            string okMsg = FinalMod.Pirates.PiratesLocalization.LocFmt("$pir_vegasir_chart_bought", chartChips);
+            s_feedbackText.text = "<color=#60F098>" + okMsg + "</color>";
+            local.Message(MessageHud.MessageType.Center, okMsg);
+            RefreshView();
+        }
+
         private static void EnsureBuilt()
         {
             if (s_canvasObj != null) return;
@@ -592,6 +654,12 @@ namespace DvergrCasino
             Button btnCustom = CasinoUiBuilder.CreateStyledButton(s_exchangeRoot.transform, "BtnOpenCustomConvert", "", 18,
                 new Vector2(0f, -210f), new Vector2(440f, 54f), CasinoBtnStyle.Gold, () => OpenCustomModal(false));
             s_customOpenBtnText = btnCustom.GetComponentInChildren<Text>();
+            s_exchangeCustomBtnRect = btnCustom.GetComponent<RectTransform>();
+
+            s_buyZakenChartBtn = CasinoUiBuilder.CreateStyledButton(s_exchangeRoot.transform, "BtnBuyZakenChart", "", 15,
+                new Vector2(209f, -210f), new Vector2(402f, 54f), CasinoBtnStyle.Emerald, ExecuteBuyZakenChart);
+            s_buyZakenChartBtnText = s_buyZakenChartBtn.GetComponentInChildren<Text>();
+            s_buyZakenChartBtn.gameObject.SetActive(false);
 
             // ================================================================
             // TAB 1: VEGASIR'S BANK VAULT (Deposit & Withdraw Chips)

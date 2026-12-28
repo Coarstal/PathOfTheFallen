@@ -109,6 +109,25 @@ if ($LASTEXITCODE -eq 0) {
     Compress-Archive -Path $zipFiles -DestinationPath "PathOfTheFallen-$modVer.zip" -CompressionLevel Optimal -Force
     Copy-Item -Force "PathOfTheFallen-$modVer.zip" "PathOfTheFallen.zip"
     Write-Host "Created Thunderstore archives: PathOfTheFallen-$modVer.zip & PathOfTheFallen.zip ($((Get-Item PathOfTheFallen.zip).Length) bytes)"
+
+    # Lock-safe deploy to Thunderstore profile plugin folder
+    $pluginsRoot = Join-Path $bepRoot "plugins"
+    $existingDir = Get-ChildItem -Path $pluginsRoot -Directory -Filter "*-Path_of_the_Fallen" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $targetDir = if ($existingDir) { $existingDir.FullName } else { Join-Path $pluginsRoot "Unknown-Path_of_the_Fallen" }
+    if (-not (Test-Path $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }
+    $targetDll = Join-Path $targetDir "PathOfTheFallen.dll"
+    if (Test-Path $targetDll) {
+        try { Remove-Item -Force $targetDll }
+        catch {
+            $quarantine = Join-Path $env:TEMP ("PathOfTheFallen_old_" + [Guid]::NewGuid().ToString("N") + ".old")
+            Move-Item -Force $targetDll $quarantine
+            Write-Host "Moved locked target DLL out to $quarantine"
+        }
+    }
+    foreach ($f in $zipFiles) {
+        Copy-Item -Force $f (Join-Path $targetDir $f)
+    }
+    Write-Host "Deployed PathOfTheFallen v$modVer -> $targetDir"
 }
 else {
     Write-Error "Build failed with exit code $LASTEXITCODE"

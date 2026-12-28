@@ -20,7 +20,7 @@ namespace CoarstalsEnemyOverhaul
     {
         public abstract InjuryType Type { get; }
 
-        public const string InjuryCategoryTag = "CoarstalCombatInjury";
+        public const string InjuryCategoryTag = "PotFCombatInjury";
 
         public bool HalveRemainingDuration()
         {

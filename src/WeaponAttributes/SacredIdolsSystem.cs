@@ -61,11 +61,13 @@ namespace WeaponAttributesMod
 
         public static int GetMaxForgeQuality(ItemDrop.ItemData item)
         {
+            if (FinalMod.Pirates.ZakenEarringItems.IsZakenEarring(item)) return FinalMod.Pirates.ZakenEarringStats.MaxForgeQuality;
             return IsArmorOrShieldItem(item) ? MaxArmorForgeQuality : MaxWeaponForgeQuality;
         }
 
         public static int GetMaxSacredIdolQuality(ItemDrop.ItemData item)
         {
+            if (FinalMod.Pirates.ZakenEarringItems.IsZakenEarring(item)) return FinalMod.Pirates.ZakenEarringStats.MaxSacredIdolQuality;
             return IsArmorOrShieldItem(item) ? MaxArmorSacredIdolQuality : MaxWeaponSacredIdolQuality;
         }
 

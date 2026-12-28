@@ -20,6 +20,7 @@ namespace FinalMod
         public static ConfigEntry<bool> EnableExtendedInventory;
         public static ConfigEntry<bool> EnableWorkshopChestCrafting;
         public static ConfigEntry<bool> EnableFastStartup;
+        public static ConfigEntry<bool> EnableZakenShip;
 
         public static void Bind(ConfigFile config)
         {
@@ -102,6 +103,12 @@ namespace FinalMod
                 "EnableFastStartup",
                 true,
                 new ConfigDescription("Включить ускоренный запуск Valheim и вход в мир (пропуск ванильной вступительной записи и логотипов при запуске, снятие искусственной 8-секундной задержки спавна и многопоточная предзагрузка 3D-мешей).", null, adminAttr));
+
+            EnableZakenShip = config.Bind(
+                SectionName,
+                "EnableZakenShip",
+                true,
+                new ConfigDescription("Включить модуль Корабля Закена в океане (Бессмертный Закен, нежить-экипаж L2, загадка 12 бочек со свечами, абордажные цепи, Сундук Закена и Серьги Закена с закалкой до +12 в Кузнице возможностей).", null, adminAttr));
         }
     }
 }

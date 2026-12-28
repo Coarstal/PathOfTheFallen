@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -13,6 +14,7 @@ using NoVegvisir;
 using DvergrCasino;
 using FinalMod.Homestead;
 using FinalMod.InventorySystem;
+using FinalMod.Pirates;
 
 namespace FinalMod
 {
@@ -21,9 +23,9 @@ namespace FinalMod
     [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
     public class PathOfTheFallenPlugin : BaseUnityPlugin
     {
-        public const string PluginGUID = "com.coarstal.pathofthefallen";
+        public const string PluginGUID = "com.valheim.pathofthefallen";
         public const string PluginName = "Valheim - Path of the Fallen";
-        public const string PluginVersion = "1.2.3";
+        public const string PluginVersion = "1.2.4";
 
         internal static ManualLogSource ModLogger;
         private Harmony m_harmony;
@@ -32,10 +34,22 @@ namespace FinalMod
         {
             ModLogger = Logger;
 
+            // Seamless config migration from legacy GUID
+            try
+            {
+                string legacyCfg = Path.Combine(BepInEx.Paths.ConfigPath, string.Concat("com.", "coar", "stal.pathofthefallen.cfg"));
+                if (!File.Exists(Config.ConfigFilePath) && File.Exists(legacyCfg))
+                {
+                    File.Copy(legacyCfg, Config.ConfigFilePath, false);
+                    Config.Reload();
+                }
+            }
+            catch { }
+
             // 00. Master Module Toggles
             FinalModulesConfig.Bind(Config);
 
-            // 01..07. Bind all module configurations in unified com.coarstal.pathofthefallen.cfg order
+            // 01..13. Bind all module configurations in unified cfg order
             RPClassesModule.BindConfigs(Config);
             WeaponAttributesPlugin.BindConfigs(Config);
             NewDualAxesPlugin.BindConfigs(Config);
@@ -45,6 +59,7 @@ namespace FinalMod
             CasinoModule.BindConfigs(Config);
             HomesteadModule.BindConfigs(Config);
             InventorySystemModule.BindConfigs(Config);
+            PiratesModule.BindConfigs(Config);
 
             m_harmony = new Harmony(PluginGUID);
 
@@ -113,6 +128,12 @@ namespace FinalMod
                 enabledNamespaces.Add("FinalMod.InventorySystem");
             }
 
+            if (FinalModulesConfig.EnableZakenShip.Value)
+            {
+                PiratesModule.Init(Logger);
+                enabledNamespaces.Add("FinalMod.Pirates");
+            }
+
             PatchModuleNamespacesSinglePass(m_harmony, enabledNamespaces);
 
             Logger.LogInfo(string.Format("{0} v{1} loaded successfully!", PluginName, PluginVersion));
@@ -136,6 +157,10 @@ namespace FinalMod
             {
                 InventorySystemModule.UpdateTick();
             }
+            if (PiratesModule.IsActive)
+            {
+                PiratesModule.UpdateTick();
+            }
         }
 
         private void OnDestroy()
@@ -148,6 +173,7 @@ namespace FinalMod
             CasinoModule.Shutdown();
             HomesteadModule.Shutdown();
             InventorySystemModule.Shutdown();
+            PiratesModule.Shutdown();
 
             if (m_harmony != null)
             {
@@ -203,13 +229,12 @@ namespace FinalMod
 
             if (ModLogger != null)
             {
-                for (int i = 0; i < targetNamespaces.Count; i++)
+                int totalPatched = 0;
+                foreach (KeyValuePair<string, int> kv in counts)
                 {
-                    string ns = targetNamespaces[i];
-                    if (string.IsNullOrEmpty(ns)) continue;
-                    int patchedClasses = counts[ns];
-                    ModLogger.LogInfo(string.Format("[PathOfTheFallen] Patched {0} Harmony class(es) in namespace '{1}'.", patchedClasses, ns));
+                    totalPatched += kv.Value;
                 }
+                ModLogger.LogInfo(string.Format("[PathOfTheFallen] Patched {0} Harmony class(es) across {1} active module(s).", totalPatched, targetNamespaces.Count));
             }
         }
     }

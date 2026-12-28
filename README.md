@@ -10,7 +10,7 @@
 
 ## 🇬🇧 English Overview
 
-> **Valheim — Path of the Fallen** is a comprehensive, modular action-RPG overhaul by **Coarstal** built for solo play and multiplayer servers. Choose one of **6 Roleplay Classes**, unlock full **Mage progression starting right in the Meadows** (5 custom 3D Staves, Dual Axes, pre-Mistlands Eitr Armor & 6 Eitr Foods), infuse **7 Forsaken Boss Souls** into your weapons at a custom 3D Enchanting Table, and survive a deadlier Tenth World featuring **Named Hunt Champions**, **6 Tactical Combat Injuries**, **Sealed Cursed Dungeons**, and **organic boss hunting without Vegvisirs**.
+> **Valheim — Path of the Fallen** is a comprehensive, modular action-RPG overhaul built for solo play and multiplayer servers. Choose one of **6 Roleplay Classes**, unlock full **Mage progression starting right in the Meadows** (5 custom 3D Staves, Dual Axes, pre-Mistlands Eitr Armor & 6 Eitr Foods), infuse **7 Forsaken Boss Souls** into your weapons at a custom 3D Enchanting Table, and survive a deadlier Tenth World featuring **Named Hunt Champions**, **6 Tactical Combat Injuries**, **Sealed Cursed Dungeons**, **Zaken's Ship & Earrings**, and **organic boss hunting without Vegvisirs**.
 
 Every single module can be toggled independently in `[00. Modules]`, and over **150 balance & recipe settings** synchronize automatically from server to clients!
 
@@ -123,7 +123,7 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 ### ⚙️ Installation & Configuration
 1. Install **BepInExPack Valheim** and **Jötunn**.
 2. Install **Path of the Fallen** via Thunderstore Mod Manager / r2modman (or extract `PathOfTheFallen.dll` into `BepInEx/plugins/`).
-3. Configure any module or stat in `BepInEx/config/com.coarstal.pathofthefallen.cfg`.
+3. Configure any module or stat in `BepInEx/config/com.valheim.pathofthefallen.cfg`.
 
 ### ⌨️ Console Commands & Prefab IDs (EN)
 > Press `F5` and enter `devcommands`. Spawn items with: **`spawn <PrefabID> [amount] [quality_level]`** *(e.g. `spawn StaffBlackForest 1 4`)*.
@@ -170,7 +170,7 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 
 ## 🇷🇺 Описание на русском
 
-> **Valheim — Path of the Fallen *(Путь Павших)*** — масштабный модульный RPG-оверхол для **Valheim** от **Coarstal**, превращающий выживание в глубокую кооперативную экшен-RPG. Выберите один из **6 ролевых классов**, откройте полноценный путь мага с самых **Лугов** (5 уникальных посохов, парные топоры, ранняя Эйтр-броня и кулинария), вплетайте **души 7 боссов** в оружие на кастомном Столе зачарования и бросьте вызов опасному миру: с **Именными Чемпионами Охоты**, **6 боевыми травмами**, **запечатанными Проклятыми подземельями** и честным поиском алтарей **без камней-вегвизиров**.
+> **Valheim — Path of the Fallen *(Путь Павших)*** — масштабный модульный RPG-оверхол для **Valheim**, превращающий выживание в глубокую кооперативную экшен-RPG. Выберите один из **6 ролевых классов**, откройте полноценный путь мага с самых **Лугов** (5 уникальных посохов, парные топоры, ранняя Эйтр-броня и кулинария), вплетайте **души 7 боссов** в оружие на кастомном Столе зачарования и бросьте вызов опасному миру: с **Именными Чемпионами Охоты**, **6 боевыми травмами**, **запечатанными Проклятыми подземельями**, **Кораблём Закена и его серьгами** и честным поиском алтарей **без камней-вегвизиров**.
 
 Каждый модуль можно независимо включить или отключить в секции `[00. Modules]`, а более **150 параметров баланса и рецептов** автоматически синхронизируются между сервером и клиентами!
 
@@ -282,7 +282,7 @@ Discover a protected Dvergr gaming hall in the Mistlands shielded by a magic san
 ### ⚙️ Установка и настройка
 1. Установите **BepInExPack Valheim** и **Jötunn**.
 2. Установите **Path of the Fallen** через Thunderstore Mod Manager / r2modman (или поместите `PathOfTheFallen.dll` в `BepInEx/plugins/`).
-3. Файл конфигурации: `BepInEx/config/com.coarstal.pathofthefallen.cfg`.
+3. Файл конфигурации: `BepInEx/config/com.valheim.pathofthefallen.cfg`.
 
 ---
 
